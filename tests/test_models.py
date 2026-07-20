@@ -23,11 +23,10 @@ def test_showing_required_fields():
         theater_external_id="cnp-001",
         movie_external_id="mov-123",
         show_date="2026-07-20",
-        show_time="19:30",
     )
     assert s.theater_external_id == "cnp-001"
-    assert s.show_time == "19:30"
-    assert s.format is None
+    assert s.show_date == "2026-07-20"
+    assert s.formats is None
 
 
 def test_scrape_run_has_status():

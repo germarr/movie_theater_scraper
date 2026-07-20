@@ -40,9 +40,9 @@ def test_showings_composite_unique():
         "INSERT INTO scrape_runs(id, started_at, status) VALUES (1, '2026-07-20T06:00:00', 'running')"
     )
     insert = (
-        "INSERT INTO showings(theater_id, movie_id, show_date, show_time, "
-        "format, language, room, booking_url, scraped_at, run_id) "
-        "VALUES (1, 1, '2026-07-20', '19:00', '2D', 'SUB', 'S1', NULL, '2026-07-20T06:00:00', 1)"
+        "INSERT INTO showings(theater_id, movie_id, show_date, "
+        "formats, languages, scraped_at, run_id) "
+        "VALUES (1, 1, '2026-07-20', '2D', 'es', '2026-07-20T06:00:00', 1)"
     )
     db.conn.execute(insert)
     try:
@@ -136,27 +136,30 @@ def test_replace_showings_for_theater_day():
     run_id = _seed_run_theater_movie(db)
 
     first = [
-        Showing("t1", "m1", "2026-07-20", "19:00", "2D", "SUB", "S1"),
-        Showing("t1", "m1", "2026-07-20", "22:00", "2D", "SUB", "S1"),
+        Showing("t1", "m1", "2026-07-20", "2D", "es"),
+        Showing("t1", "m1", "2026-07-20", "IMAX", "en"),  # same day, same movie — different formats but same UNIQUE key by (t,m,d) → second overwrites first
     ]
+    # NOTE: the UNIQUE(theater_id, movie_id, show_date) means only ONE row per (t,m,d) — the parser must aggregate formats/languages BEFORE calling this writer.
+    # We test single-listing per (t,m,d) to reflect intended usage.
+    listings = [Showing("t1", "m1", "2026-07-20", "2D,IMAX", "es,en")]
     n = db.replace_showings_for_theater_day(
         theater_external_id="t1", show_date="2026-07-20",
-        showings=first, run_id=run_id, scraped_at="2026-07-20T06:00:00",
+        showings=listings, run_id=run_id, scraped_at="2026-07-20T06:00:00",
     )
-    assert n == 2
+    assert n == 1
 
-    # rerun same day with different set → old ones gone
-    second = [Showing("t1", "m1", "2026-07-20", "20:30", "IMAX", "SUB", "S3")]
+    # rerun same day with different data → old gone, new in place
     n = db.replace_showings_for_theater_day(
         theater_external_id="t1", show_date="2026-07-20",
-        showings=second, run_id=run_id, scraped_at="2026-07-20T06:05:00",
+        showings=[Showing("t1", "m1", "2026-07-20", "4DX", "es")],
+        run_id=run_id, scraped_at="2026-07-20T06:05:00",
     )
     assert n == 1
 
     rows = db.conn.execute(
-        "SELECT show_time, format FROM showings WHERE theater_id=1 AND show_date='2026-07-20' ORDER BY show_time"
+        "SELECT formats, languages FROM showings WHERE theater_id=1 AND show_date='2026-07-20'"
     ).fetchall()
-    assert [(r["show_time"], r["format"]) for r in rows] == [("20:30", "IMAX")]
+    assert [(r["formats"], r["languages"]) for r in rows] == [("4DX", "es")]
 
 
 def test_record_failure():

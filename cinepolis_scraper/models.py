@@ -30,12 +30,9 @@ class Movie:
 class Showing:
     theater_external_id: str
     movie_external_id: str
-    show_date: str  # YYYY-MM-DD
-    show_time: str  # HH:MM
-    format: str | None = None
-    language: str | None = None
-    room: str | None = None
-    booking_url: str | None = None
+    show_date: str          # YYYY-MM-DD
+    formats: str | None = None      # CSV, e.g. "2D,IMAX"
+    languages: str | None = None    # CSV, e.g. "es,en"
 
 
 @dataclass

@@ -48,14 +48,11 @@ CREATE TABLE IF NOT EXISTS showings (
     theater_id   INTEGER NOT NULL REFERENCES theaters(id),
     movie_id     INTEGER NOT NULL REFERENCES movies(id),
     show_date    TEXT NOT NULL,
-    show_time    TEXT NOT NULL,
-    format       TEXT,
-    language     TEXT,
-    room         TEXT,
-    booking_url  TEXT,
+    formats      TEXT,            -- CSV: "2D,IMAX"
+    languages    TEXT,            -- CSV: "es,en"
     scraped_at   TEXT NOT NULL,
     run_id       INTEGER NOT NULL REFERENCES scrape_runs(id),
-    UNIQUE(theater_id, movie_id, show_date, show_time, format, language, room)
+    UNIQUE(theater_id, movie_id, show_date)
 );
 
 CREATE INDEX IF NOT EXISTS ix_showings_date         ON showings(show_date);
@@ -204,14 +201,12 @@ class Database:
                     raise ValueError(f"unknown movie external_id={s.movie_external_id!r}")
                 self.conn.execute(
                     """
-                    INSERT INTO showings (theater_id, movie_id, show_date, show_time,
-                                          format, language, room, booking_url,
-                                          scraped_at, run_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO showings (theater_id, movie_id, show_date,
+                                          formats, languages, scraped_at, run_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (theater_id, mrow["id"], s.show_date, s.show_time,
-                     s.format, s.language, s.room, s.booking_url,
-                     scraped_at, run_id),
+                    (theater_id, mrow["id"], s.show_date,
+                     s.formats, s.languages, scraped_at, run_id),
                 )
                 written += 1
             return written
