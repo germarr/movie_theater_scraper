@@ -293,3 +293,52 @@ Not installed automatically. README documents a sample entry:
 - No automatic Cloudflare-challenge solving.
 - No public/exported API — the DB is the interface.
 - No dashboard or reporting UI — analysis is done externally (SQL, notebooks).
+
+## Amendment 2026-07-20 — Times descoped
+
+Reconnaissance during implementation showed that per-showing times
+(`HH:MM`) are not accessible via the site's publicly-fetchable HTML or
+GraphQL. The `api-g.cinepolis.com/v2/billboards/graphql` `movies` query
+returns per-cinema movie listings with `formats`, `languages`, `length`,
+`genre`, `rating`, `synopsis` — but a `showtimes: []` array that is
+always empty. Actual showtimes live in the Cloudflare-protected
+`schedules-mf.cinepolis.com` microfrontend, which only fetches after a
+user interaction (cinema selection) that could not be reliably automated
+from Playwright: direct `fetch()` from the browser context is CF-blocked
+even non-headless, and the required PubSub trigger doesn't fire without
+an authenticated session.
+
+**Revised scope:** per (theater, movie, date), we record `formats` and
+`languages` as CSV lists — but no `show_time`, `room`, or `booking_url`.
+
+**Data source:** two Next.js SSR-hydrated `<script>` blocks embedded in
+the rendered HTML:
+
+- `<script id="__CINEPOLIS_LOCATIONS_DATA__">` on `https://cinepolis.com/mx`
+  — GraphQL response with 154 cities × 499 cinemas, each with `id`,
+  `name`, `cityId`, `lat`, `lng`, `vistaId`, `type`, `businessType`.
+- `<script id="__CINEPOLIS_BILLBOARD_DATA__">` on
+  `https://cinepolis.com/mx/complejo/<slug>` — movie catalog for that
+  cinema with fields: `id`, `name`, `originalName`, `distributor`,
+  `rating`, `ratingDescription`, `genre`, `synopsis`, `length`,
+  `languages`, `formats`, `releaseDate`, `categories`, `experiences`.
+
+**Schema changes (versus original spec):**
+
+- `showings.show_time` — dropped
+- `showings.room` — dropped
+- `showings.booking_url` — dropped
+- `showings.formats` (TEXT, CSV) — added
+- `showings.languages` (TEXT, CSV) — added
+- UNIQUE constraint becomes `(theater_id, movie_id, show_date)`
+- Table name unchanged (`showings`); semantics: "one row per movie
+  playing at a theater on a date, with the formats and languages that
+  cinema offers for that movie."
+
+**Approach change:** parsers extract embedded JSON (via regex on `<script>`
+tag) rather than walking the DOM.
+
+**Future work:** if the schedules-mf microfrontend becomes automatable
+(mobile-app API sniffing, session cookies, MX-geolocated proxy), we can
+add a `showings_detail` table with time-level rows without invalidating
+this design.

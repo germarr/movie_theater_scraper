@@ -2021,3 +2021,752 @@ Spec-coverage cross-check performed after writing:
 Known unknowns baked into the plan:
 - Task 8 requires human inspection of live HTML to pick selectors — parsers are drafted with adjustable regexes. If real HTML diverges, adjust `_THEATER_URL_RE`, `_MOVIE_URL_RE`, and the format/language token latching logic. This is a legitimate discovery step, not a placeholder.
 - If the JS-rendered locations page paginates (Task 11 smoke shows <400 theaters), extend `discovery.py` with a click-to-load-more loop; add this as a follow-up task only if observed.
+
+---
+
+# Revision 2026-07-20 — Option A (times descoped)
+
+Reconnaissance in Task 8 revealed that per-showing times cannot be
+reliably scraped from the site (details in
+`docs/superpowers/specs/2026-07-20-cinepolis-scraper-design.md`
+"Amendment 2026-07-20 — Times descoped"). Tasks 9-15 below are
+**superseded** by the revised tasks in this section. Task 8's captured
+fixtures (`locations_page.html`, `theater_page.html`) remain valid and
+are the parsing input.
+
+**What changed:**
+- Parsers now extract the embedded `<script id="__CINEPOLIS_*_DATA__">`
+  JSON blobs, not DOM elements.
+- `showings` table drops `show_time`, `room`, `booking_url`. Adds
+  `formats` (CSV) and `languages` (CSV). UNIQUE key becomes
+  `(theater_id, movie_id, show_date)`.
+- `Showing` dataclass reflects the same changes.
+- `replace_showings_for_theater_day` signature reflects the same changes.
+- Theater fetch loops once per theater (not per movie/time).
+
+**What stays:**
+- Tasks 1-7 committed code and tests remain intact.
+- Task 8 fixtures remain valid.
+- `Theater`, `Movie`, `ScrapeRun` dataclasses unchanged.
+- `theaters`, `movies`, `scrape_runs`, `theater_scrape_failures` tables
+  unchanged.
+- Config, browser, CLI orchestration shape all unchanged.
+
+---
+
+## Task 8b: Amend schema, Showing model, and replace_showings writer
+
+**Files:**
+- Modify: `cinepolis_scraper/db.py` (SCHEMA + `replace_showings_for_theater_day`)
+- Modify: `cinepolis_scraper/models.py` (`Showing`)
+- Modify: `tests/test_db.py` (update existing showings tests)
+
+- [ ] **Step 1: Update the `showings` table in `cinepolis_scraper/db.py`**
+
+Replace the `CREATE TABLE IF NOT EXISTS showings (...)` block and the
+three `CREATE INDEX IF NOT EXISTS ix_showings_*` statements with:
+
+```sql
+CREATE TABLE IF NOT EXISTS showings (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    theater_id   INTEGER NOT NULL REFERENCES theaters(id),
+    movie_id     INTEGER NOT NULL REFERENCES movies(id),
+    show_date    TEXT NOT NULL,
+    formats      TEXT,            -- CSV: "2D,IMAX"
+    languages    TEXT,            -- CSV: "es,en"
+    scraped_at   TEXT NOT NULL,
+    run_id       INTEGER NOT NULL REFERENCES scrape_runs(id),
+    UNIQUE(theater_id, movie_id, show_date)
+);
+
+CREATE INDEX IF NOT EXISTS ix_showings_date         ON showings(show_date);
+CREATE INDEX IF NOT EXISTS ix_showings_theater_date ON showings(theater_id, show_date);
+CREATE INDEX IF NOT EXISTS ix_showings_movie_date   ON showings(movie_id, show_date);
+```
+
+- [ ] **Step 2: Update `Showing` in `cinepolis_scraper/models.py`**
+
+Replace the `Showing` dataclass with:
+
+```python
+@dataclass
+class Showing:
+    theater_external_id: str
+    movie_external_id: str
+    show_date: str          # YYYY-MM-DD
+    formats: str | None = None      # CSV, e.g. "2D,IMAX"
+    languages: str | None = None    # CSV, e.g. "es,en"
+```
+
+- [ ] **Step 3: Update `replace_showings_for_theater_day` in `cinepolis_scraper/db.py`**
+
+Replace the method body with (signature stays the same — but INSERT columns change):
+
+```python
+    def replace_showings_for_theater_day(
+        self,
+        *,
+        theater_external_id: str,
+        show_date: str,
+        showings,
+        run_id: int,
+        scraped_at: str,
+    ) -> int:
+        theater_row = self.conn.execute(
+            "SELECT id FROM theaters WHERE external_id=?", (theater_external_id,)
+        ).fetchone()
+        if not theater_row:
+            raise ValueError(f"unknown theater external_id={theater_external_id!r}")
+        theater_id = theater_row["id"]
+
+        with self.conn:
+            self.conn.execute(
+                "DELETE FROM showings WHERE theater_id=? AND show_date=?",
+                (theater_id, show_date),
+            )
+            written = 0
+            for s in showings:
+                mrow = self.conn.execute(
+                    "SELECT id FROM movies WHERE external_id=?", (s.movie_external_id,)
+                ).fetchone()
+                if not mrow:
+                    raise ValueError(f"unknown movie external_id={s.movie_external_id!r}")
+                self.conn.execute(
+                    """
+                    INSERT INTO showings (theater_id, movie_id, show_date,
+                                          formats, languages, scraped_at, run_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (theater_id, mrow["id"], s.show_date,
+                     s.formats, s.languages, scraped_at, run_id),
+                )
+                written += 1
+            return written
+```
+
+- [ ] **Step 4: Update test_db.py**
+
+Two changes in `tests/test_db.py`:
+
+**4a.** In `test_showings_composite_unique`, adjust the INSERT literal:
+
+```python
+    insert = (
+        "INSERT INTO showings(theater_id, movie_id, show_date, "
+        "formats, languages, scraped_at, run_id) "
+        "VALUES (1, 1, '2026-07-20', '2D', 'es', '2026-07-20T06:00:00', 1)"
+    )
+```
+
+**4b.** Replace `test_replace_showings_for_theater_day` with:
+
+```python
+def test_replace_showings_for_theater_day():
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    first = [
+        Showing("t1", "m1", "2026-07-20", "2D", "es"),
+        Showing("t1", "m1", "2026-07-20", "IMAX", "en"),  # same day, same movie — different formats but same UNIQUE key by (t,m,d) → second overwrites first
+    ]
+    # NOTE: the UNIQUE(theater_id, movie_id, show_date) means only ONE row per (t,m,d) — the parser must aggregate formats/languages BEFORE calling this writer.
+    # We test single-listing per (t,m,d) to reflect intended usage.
+    listings = [Showing("t1", "m1", "2026-07-20", "2D,IMAX", "es,en")]
+    n = db.replace_showings_for_theater_day(
+        theater_external_id="t1", show_date="2026-07-20",
+        showings=listings, run_id=run_id, scraped_at="2026-07-20T06:00:00",
+    )
+    assert n == 1
+
+    # rerun same day with different data → old gone, new in place
+    n = db.replace_showings_for_theater_day(
+        theater_external_id="t1", show_date="2026-07-20",
+        showings=[Showing("t1", "m1", "2026-07-20", "4DX", "es")],
+        run_id=run_id, scraped_at="2026-07-20T06:05:00",
+    )
+    assert n == 1
+
+    rows = db.conn.execute(
+        "SELECT formats, languages FROM showings WHERE theater_id=1 AND show_date='2026-07-20'"
+    ).fetchall()
+    assert [(r["formats"], r["languages"]) for r in rows] == [("4DX", "es")]
+```
+
+- [ ] **Step 5: Delete the existing `data/cinepolis.db` if present**
+
+The old schema is incompatible.
+
+```bash
+rm -f data/cinepolis.db
+```
+
+- [ ] **Step 6: Run all tests**
+
+```bash
+uv run pytest -v
+```
+
+Expected: all pass (test_config, test_models with unchanged models, test_db with revised showings tests).
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add cinepolis_scraper/db.py cinepolis_scraper/models.py tests/test_db.py
+git commit -m "refactor(scope): drop show_time/room/booking_url; add formats/languages"
+```
+
+---
+
+## Task 9 (revised): Parser — locations JSON → theaters
+
+**Files:**
+- Create: `cinepolis_scraper/parse.py`
+- Create: `tests/test_parse.py`
+
+- [ ] **Step 1: Write failing test**
+
+Create `tests/test_parse.py`:
+
+```python
+from cinepolis_scraper.parse import parse_locations_page
+
+
+def test_parse_locations_returns_theaters(load_fixture):
+    html = load_fixture("locations_page.html")
+    theaters = parse_locations_page(html)
+
+    # Recon showed 499 cinemas across 154 cities
+    assert len(theaters) >= 400, f"expected >=400 theaters, got {len(theaters)}"
+
+    for t in theaters:
+        assert t.external_id           # cinema slug
+        assert t.name
+        assert t.city                  # city name populated
+        # latitude/longitude may be None for some entries — allow both
+
+    ids = [t.external_id for t in theaters]
+    assert len(ids) == len(set(ids)), "duplicate external_ids"
+
+
+def test_parse_locations_shape_of_first(load_fixture):
+    """Sanity check: first theater has expected shape."""
+    html = load_fixture("locations_page.html")
+    theaters = parse_locations_page(html)
+    t = theaters[0]
+    # Fixture has 'plaza-acambaro' as first city's first cinema
+    assert isinstance(t.external_id, str)
+    assert t.url and t.url.startswith("https://cinepolis.com/mx/complejo/")
+```
+
+- [ ] **Step 2: Run, verify failure**
+
+```bash
+uv run pytest tests/test_parse.py -v
+```
+
+Expected: `ModuleNotFoundError: No module named 'cinepolis_scraper.parse'`.
+
+- [ ] **Step 3: Implement `cinepolis_scraper/parse.py` — locations only**
+
+```python
+"""Extract theaters, movies, and listings from Cinépolis SSR-hydrated JSON."""
+from __future__ import annotations
+import json
+import re
+from typing import List
+
+from .models import Movie, Showing, Theater
+
+_BASE = "https://cinepolis.com"
+
+_LOCATIONS_RE = re.compile(
+    r'<script[^>]*id="__CINEPOLIS_LOCATIONS_DATA__"[^>]*>(.*?)</script>',
+    re.DOTALL,
+)
+_BILLBOARD_RE = re.compile(
+    r'<script[^>]*id="__CINEPOLIS_BILLBOARD_DATA__"[^>]*>(.*?)</script>',
+    re.DOTALL,
+)
+
+
+def _parse_float(v) -> float | None:
+    if v in (None, ""):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_locations_page(html: str) -> List[Theater]:
+    m = _LOCATIONS_RE.search(html)
+    if not m:
+        raise ValueError("locations JSON not found in page")
+    data = json.loads(m.group(1).strip())
+
+    theaters: list[Theater] = []
+    edges = data["data"]["cities"]["edges"]
+    for edge in edges:
+        city = edge["node"]
+        city_name = city.get("name") or city.get("id")
+        for cinema in city.get("cinemas") or []:
+            slug = cinema.get("id")
+            if not slug:
+                continue
+            theaters.append(
+                Theater(
+                    external_id=slug,
+                    name=cinema.get("name") or slug,
+                    city=city_name,
+                    state=None,             # not present in this JSON
+                    address=None,           # not present
+                    latitude=_parse_float(cinema.get("lat")),
+                    longitude=_parse_float(cinema.get("lng")),
+                    url=f"{_BASE}/mx/complejo/{slug}",
+                )
+            )
+    return theaters
+
+
+def parse_theater_page(html: str, *, show_date: str) -> tuple[list[Movie], list[Showing]]:
+    """Parse a theater's page (implemented in Task 10)."""
+    raise NotImplementedError
+```
+
+- [ ] **Step 4: Run, verify pass**
+
+```bash
+uv run pytest tests/test_parse.py -v
+```
+
+Expected: both locations tests pass.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add cinepolis_scraper/parse.py tests/test_parse.py
+git commit -m "feat(parse): locations JSON → Theater list"
+```
+
+---
+
+## Task 10 (revised): Parser — theater billboard JSON → movies + listings
+
+**Files:**
+- Modify: `cinepolis_scraper/parse.py`
+- Modify: `tests/test_parse.py`
+
+- [ ] **Step 1: Add failing test**
+
+Append to `tests/test_parse.py`:
+
+```python
+from cinepolis_scraper.parse import parse_theater_page
+
+
+def test_parse_theater_produces_movies_and_listings(load_fixture):
+    html = load_fixture("theater_page.html")
+    movies, listings = parse_theater_page(html, show_date="2026-07-20")
+
+    # Fixture theater (Ajusco) has 8 movies in __CINEPOLIS_BILLBOARD_DATA__
+    assert len(movies) == len(listings), "one listing per movie"
+    assert len(movies) >= 1
+
+    for m in movies:
+        assert m.external_id
+        assert m.title
+        # duration_min derived from strings like '172 min'
+        if m.duration_min is not None:
+            assert m.duration_min > 0
+
+    for l in listings:
+        assert l.theater_external_id == ""  # parser doesn't know theater id yet
+        assert l.movie_external_id
+        assert l.show_date == "2026-07-20"
+        # formats & languages are CSV strings when present
+        if l.formats is not None:
+            assert "," in l.formats or len(l.formats) >= 2
+        if l.languages is not None:
+            assert "," in l.languages or len(l.languages) >= 2
+
+    known = {m.external_id for m in movies}
+    for l in listings:
+        assert l.movie_external_id in known
+```
+
+- [ ] **Step 2: Run, verify failure**
+
+```bash
+uv run pytest tests/test_parse.py::test_parse_theater_produces_movies_and_listings -v
+```
+
+Expected: `NotImplementedError`.
+
+- [ ] **Step 3: Implement `parse_theater_page`**
+
+Replace the `NotImplementedError` stub in `cinepolis_scraper/parse.py` with:
+
+```python
+_LENGTH_RE = re.compile(r"(\d+)\s*min", re.IGNORECASE)
+
+
+def _duration_min(length: str | None) -> int | None:
+    if not length:
+        return None
+    m = _LENGTH_RE.search(length)
+    return int(m.group(1)) if m else None
+
+
+def _csv(seq) -> str | None:
+    if not seq:
+        return None
+    return ",".join(str(x) for x in seq)
+
+
+def parse_theater_page(html: str, *, show_date: str) -> tuple[list[Movie], list[Showing]]:
+    m = _BILLBOARD_RE.search(html)
+    if not m:
+        raise ValueError("billboard JSON not found in page")
+    data = json.loads(m.group(1).strip())
+
+    edges = data["data"]["movies"]["edges"]
+    movies: list[Movie] = []
+    listings: list[Showing] = []
+    for edge in edges:
+        node = edge["node"]
+        slug = node.get("id")
+        if not slug:
+            continue
+        movies.append(
+            Movie(
+                external_id=slug,
+                title=node.get("name") or slug,
+                duration_min=_duration_min(node.get("length")),
+                rating=node.get("rating"),
+                genre=_csv(node.get("genre")),
+                synopsis=node.get("synopsis"),
+                poster_url=None,   # not in this JSON
+            )
+        )
+        listings.append(
+            Showing(
+                theater_external_id="",   # filled by caller
+                movie_external_id=slug,
+                show_date=show_date,
+                formats=_csv(node.get("formats")),
+                languages=_csv(node.get("languages")),
+            )
+        )
+    return movies, listings
+```
+
+- [ ] **Step 4: Run, verify pass**
+
+```bash
+uv run pytest tests/test_parse.py -v
+```
+
+Expected: all parser tests pass.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add cinepolis_scraper/parse.py tests/test_parse.py
+git commit -m "feat(parse): billboard JSON → movies + per-theater listings"
+```
+
+---
+
+## Task 11 (revised): Discovery module
+
+Same shape as original Task 11, but the wait selector reflects the new
+data source (JSON-in-script-tag) and the fallback error message.
+
+**Files:**
+- Create: `cinepolis_scraper/discovery.py`
+
+- [ ] **Step 1: Implement `cinepolis_scraper/discovery.py`**
+
+```python
+"""Discover the full list of Cinépolis MX theaters."""
+from __future__ import annotations
+import structlog
+
+from .browser import BrowserPool
+from .models import Theater
+from .parse import parse_locations_page
+
+LOCATIONS_URL = "https://cinepolis.com/mx"
+
+log = structlog.get_logger(__name__)
+
+
+async def discover_theaters(pool: BrowserPool) -> list[Theater]:
+    async with pool.context() as ctx:
+        page = await ctx.new_page()
+        log.info("discovery.navigate", url=LOCATIONS_URL)
+        await page.goto(LOCATIONS_URL, wait_until="networkidle", timeout=45_000)
+        # Wait for the SSR-hydrated locations JSON to be present.
+        try:
+            await page.wait_for_selector(
+                "script#__CINEPOLIS_LOCATIONS_DATA__", timeout=15_000, state="attached"
+            )
+        except Exception:  # noqa: BLE001
+            log.warning("discovery.selector_missing")
+        html = await page.content()
+    theaters = parse_locations_page(html)
+    log.info("discovery.complete", count=len(theaters))
+    if not theaters:
+        raise RuntimeError("discovery produced 0 theaters — aborting run")
+    return theaters
+```
+
+- [ ] **Step 2: Smoke-run against live site**
+
+```bash
+uv run python -c "
+import asyncio
+from cinepolis_scraper.browser import BrowserPool
+from cinepolis_scraper.discovery import discover_theaters
+
+async def main():
+    bp = BrowserPool(headless=True)
+    await bp.start()
+    try:
+        theaters = await discover_theaters(bp)
+        print(f'discovered {len(theaters)} theaters')
+        for t in theaters[:5]:
+            print(f'  {t.external_id}: {t.name} ({t.city})')
+    finally:
+        await bp.stop()
+
+asyncio.run(main())
+"
+```
+
+Expected: prints ~400+ theaters. If it prints 0 or errors on the selector, try `headless=False` — Cloudflare may reject headless.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add cinepolis_scraper/discovery.py
+git commit -m "feat(discovery): enumerate theaters via locations JSON"
+```
+
+---
+
+## Task 12 (revised): Theater fetch module
+
+Same shape and retry policy as original Task 12, but wait selector and
+parser call updated. No time processing.
+
+**Files:**
+- Create: `cinepolis_scraper/theater.py`
+
+- [ ] **Step 1: Implement `cinepolis_scraper/theater.py`**
+
+```python
+"""Scrape one theater's movie catalog for a given date."""
+from __future__ import annotations
+import asyncio
+import random
+
+import structlog
+from playwright.async_api import TimeoutError as PWTimeout
+
+from .browser import BrowserPool
+from .models import Movie, Showing, Theater
+from .parse import parse_theater_page
+
+log = structlog.get_logger(__name__)
+
+_CHALLENGE_MARKERS = ("Attention Required", "Just a moment", "Cloudflare")
+_BACKOFFS = (1.0, 3.0)  # up to 3 attempts: initial + 2 retries
+
+
+def _looks_like_challenge(html: str) -> bool:
+    head = html[:2000]
+    return any(m in head for m in _CHALLENGE_MARKERS)
+
+
+async def scrape_theater(
+    pool: BrowserPool,
+    theater: Theater,
+    *,
+    show_date: str,
+) -> tuple[list[Movie], list[Showing]]:
+    if not theater.url:
+        raise ValueError(f"theater {theater.external_id!r} has no url")
+
+    last_err: Exception | None = None
+    for attempt in range(len(_BACKOFFS) + 1):
+        if attempt > 0:
+            await asyncio.sleep(_BACKOFFS[attempt - 1])
+        try:
+            async with pool.context() as ctx:
+                page = await ctx.new_page()
+                await page.goto(theater.url, wait_until="networkidle", timeout=30_000)
+                await page.wait_for_selector(
+                    "script#__CINEPOLIS_BILLBOARD_DATA__",
+                    timeout=15_000, state="attached",
+                )
+                html = await page.content()
+
+            if _looks_like_challenge(html):
+                raise RuntimeError("cloudflare challenge detected")
+
+            movies, listings = parse_theater_page(html, show_date=show_date)
+            for l in listings:
+                l.theater_external_id = theater.external_id
+            log.info(
+                "theater.scraped",
+                external_id=theater.external_id,
+                movies=len(movies),
+                listings=len(listings),
+                attempt=attempt + 1,
+            )
+            await asyncio.sleep(0.5 + random.random() * 0.5)
+            return movies, listings
+
+        except (PWTimeout, RuntimeError) as e:
+            last_err = e
+            log.warning(
+                "theater.retry",
+                external_id=theater.external_id,
+                attempt=attempt + 1,
+                error=str(e),
+            )
+    assert last_err is not None
+    raise last_err
+```
+
+- [ ] **Step 2: Smoke-run against one theater**
+
+```bash
+uv run python -c "
+import asyncio
+from cinepolis_scraper.browser import BrowserPool
+from cinepolis_scraper.discovery import discover_theaters
+from cinepolis_scraper.theater import scrape_theater
+
+async def main():
+    bp = BrowserPool(headless=True)
+    await bp.start()
+    try:
+        theaters = await discover_theaters(bp)
+        movies, listings = await scrape_theater(bp, theaters[0], show_date='2026-07-20')
+        print(f'{theaters[0].name}: {len(movies)} movies, {len(listings)} listings')
+        for m, l in zip(movies[:5], listings[:5]):
+            print(f'  {m.title} — formats={l.formats} langs={l.languages}')
+    finally:
+        await bp.stop()
+
+asyncio.run(main())
+"
+```
+
+Expected: prints movies/listings for the first theater. If HTTP 500 or challenge on this specific theater, try `theaters[1]` etc.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add cinepolis_scraper/theater.py
+git commit -m "feat(theater): scrape catalog for one theater w/ retry"
+```
+
+---
+
+## Task 13 (revised): CLI orchestrator
+
+Identical to original Task 13 EXCEPT:
+- The log field for the second value returned by `scrape_theater` is `listings` (not `showings`).
+- `_process_theater` still calls `db.replace_showings_for_theater_day(...)`; parameter names are unchanged.
+
+Use the code from Task 13 in the original section above **verbatim** — no other changes needed. The only difference is that `movies, listings = await scrape_theater(...)` (rename the local var if you prefer clarity) and the passed `showings=listings` reflects the semantic change without changing DB-side names.
+
+Optionally: pass `headless=cfg.headless` and support a `--headed` CLI flag exactly as in the original.
+
+- [ ] **Step 1-4:** Follow Task 13 above verbatim, replacing:
+
+```python
+movies, showings = await scrape_theater(pool, theater, show_date=show_date)
+```
+
+with:
+
+```python
+movies, listings = await scrape_theater(pool, theater, show_date=show_date)
+```
+
+and in the DB call:
+
+```python
+written = db.replace_showings_for_theater_day(
+    theater_external_id=theater.external_id,
+    show_date=show_date,
+    showings=listings,           # rename local var above; DB kwarg stays the same
+    run_id=run_id,
+    scraped_at=scraped_at,
+)
+```
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add cinepolis_scraper/cli.py main.py
+git commit -m "feat(cli): orchestrator wiring browser+discovery+db"
+```
+
+---
+
+## Task 14 (revised): README
+
+Identical to original Task 14 EXCEPT the "Data model" note should
+mention "per (theater, movie, date) listings — no per-showing times;
+see spec Amendment 2026-07-20 for background."
+
+Use the original Task 14 README content, with the "Data model" paragraph
+replaced by:
+
+```markdown
+## Data model
+
+Tables: `theaters`, `movies`, `showings`, `scrape_runs`,
+`theater_scrape_failures`. Each `showings` row is one (theater, movie,
+date) listing with `formats` and `languages` as CSV strings — per-showing
+times are not scraped (see the "Amendment 2026-07-20 — Times descoped"
+section in `docs/superpowers/specs/2026-07-20-cinepolis-scraper-design.md`
+for why).
+```
+
+- [ ] **Step 1-2:** Write README with the revised data-model note, commit.
+
+---
+
+## Task 15 (revised): End-to-end smoke test
+
+Identical to original Task 15 EXCEPT the assertions do not check for
+`show_time`. Use the original Task 15 test code — since it only asserts
+`isinstance(movies, list)` and `isinstance(showings, list)`, no change
+is strictly required. But rename the local var for clarity:
+
+```python
+movies, listings = await scrape_theater(pool, target, show_date="2026-07-20")
+assert isinstance(movies, list)
+assert isinstance(listings, list)
+```
+
+- [ ] **Step 1-4:** Follow original Task 15 with the rename above.
+
+---
+
+## Revised self-review notes
+
+- Tasks 1-7 committed code unchanged — still valid.
+- Task 8 fixtures unchanged — used by revised Tasks 9-10.
+- Task 8b (new) reconciles schema/model/writer with the descoped scope.
+- Revised Tasks 9-15 replace the corresponding originals. Do not execute
+  the original Task 9-15 blocks.
+- Concurrency, retries, Cloudflare detection, run bookkeeping, logging,
+  cron sample — all unchanged conceptually; the code snippets in the
+  revised tasks reflect the same policies.
