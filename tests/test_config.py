@@ -1,0 +1,43 @@
+import os
+
+import pytest
+
+from cinepolis_scraper.config import Config
+
+
+def test_defaults(monkeypatch):
+    for k in list(os.environ):
+        if k.startswith("CINEPOLIS_"):
+            monkeypatch.delenv(k)
+
+    cfg = Config.from_env()
+
+    assert cfg.db_path == "./data/cinepolis.db"
+    assert cfg.concurrency == 3
+    assert cfg.headless is True
+    assert cfg.log_path == "./logs/scraper.log"
+    assert cfg.log_level == "INFO"
+    assert cfg.max_run_minutes == 45
+
+
+def test_env_overrides(monkeypatch):
+    monkeypatch.setenv("CINEPOLIS_DB_PATH", "/tmp/x.db")
+    monkeypatch.setenv("CINEPOLIS_CONCURRENCY", "7")
+    monkeypatch.setenv("CINEPOLIS_HEADLESS", "false")
+    monkeypatch.setenv("CINEPOLIS_MAX_RUN_MINUTES", "10")
+
+    cfg = Config.from_env()
+
+    assert cfg.db_path == "/tmp/x.db"
+    assert cfg.concurrency == 7
+    assert cfg.headless is False
+    assert cfg.max_run_minutes == 10
+
+
+@pytest.mark.parametrize("val,expected", [
+    ("true", True), ("True", True), ("1", True), ("yes", True),
+    ("false", False), ("False", False), ("0", False), ("no", False),
+])
+def test_headless_parsing(monkeypatch, val, expected):
+    monkeypatch.setenv("CINEPOLIS_HEADLESS", val)
+    assert Config.from_env().headless is expected

@@ -1,0 +1,29 @@
+"""Runtime configuration loaded from environment."""
+from __future__ import annotations
+from dataclasses import dataclass
+import os
+
+
+def _bool(raw: str) -> bool:
+    return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+@dataclass(frozen=True)
+class Config:
+    db_path: str = "./data/cinepolis.db"
+    concurrency: int = 3
+    headless: bool = True
+    log_path: str = "./logs/scraper.log"
+    log_level: str = "INFO"
+    max_run_minutes: int = 45
+
+    @classmethod
+    def from_env(cls) -> "Config":
+        return cls(
+            db_path=os.environ.get("CINEPOLIS_DB_PATH", cls.db_path),
+            concurrency=int(os.environ.get("CINEPOLIS_CONCURRENCY", cls.concurrency)),
+            headless=_bool(os.environ.get("CINEPOLIS_HEADLESS", "true")),
+            log_path=os.environ.get("CINEPOLIS_LOG_PATH", cls.log_path),
+            log_level=os.environ.get("CINEPOLIS_LOG_LEVEL", cls.log_level),
+            max_run_minutes=int(os.environ.get("CINEPOLIS_MAX_RUN_MINUTES", cls.max_run_minutes)),
+        )
