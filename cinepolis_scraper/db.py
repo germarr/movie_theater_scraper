@@ -87,3 +87,56 @@ class Database:
 
     def close(self) -> None:
         self.conn.close()
+
+    def upsert_theater(self, t, today: str) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT INTO theaters (external_id, name, city, state, address,
+                                      latitude, longitude, url,
+                                      first_seen_date, last_seen_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(external_id) DO UPDATE SET
+                    name           = excluded.name,
+                    city           = excluded.city,
+                    state          = excluded.state,
+                    address        = excluded.address,
+                    latitude       = excluded.latitude,
+                    longitude      = excluded.longitude,
+                    url            = excluded.url,
+                    last_seen_date = excluded.last_seen_date
+                """,
+                (t.external_id, t.name, t.city, t.state, t.address,
+                 t.latitude, t.longitude, t.url, today, today),
+            )
+            if cur.lastrowid and cur.rowcount == 1:
+                return cur.lastrowid
+            row = self.conn.execute(
+                "SELECT id FROM theaters WHERE external_id=?", (t.external_id,)
+            ).fetchone()
+            return row["id"]
+
+    def upsert_movie(self, m, today: str) -> int:
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO movies (external_id, title, duration_min, rating,
+                                    genre, synopsis, poster_url,
+                                    first_seen_date, last_seen_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(external_id) DO UPDATE SET
+                    title          = excluded.title,
+                    duration_min   = excluded.duration_min,
+                    rating         = excluded.rating,
+                    genre          = excluded.genre,
+                    synopsis       = excluded.synopsis,
+                    poster_url     = excluded.poster_url,
+                    last_seen_date = excluded.last_seen_date
+                """,
+                (m.external_id, m.title, m.duration_min, m.rating,
+                 m.genre, m.synopsis, m.poster_url, today, today),
+            )
+            row = self.conn.execute(
+                "SELECT id FROM movies WHERE external_id=?", (m.external_id,)
+            ).fetchone()
+            return row["id"]
