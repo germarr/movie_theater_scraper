@@ -99,3 +99,73 @@ def test_upsert_movie_inserts_and_updates():
     assert row["duration_min"] == 165
     assert row["first_seen_date"] == "2026-07-20"
     assert row["last_seen_date"] == "2026-07-21"
+
+
+from cinepolis_scraper.models import Showing
+
+
+def test_start_and_finish_run():
+    db = _fresh_db()
+    run_id = db.start_run(started_at="2026-07-20T06:00:00")
+    row = db.conn.execute("SELECT * FROM scrape_runs WHERE id=?", (run_id,)).fetchone()
+    assert row["status"] == "running"
+
+    db.finish_run(run_id, finished_at="2026-07-20T06:10:00", status="ok",
+                  theaters_total=100, theaters_scraped=98, theaters_failed=2,
+                  showings_written=1234)
+    row = db.conn.execute("SELECT * FROM scrape_runs WHERE id=?", (run_id,)).fetchone()
+    assert row["status"] == "ok"
+    assert row["theaters_scraped"] == 98
+    assert row["showings_written"] == 1234
+
+
+def _seed_run_theater_movie(db):
+    db.conn.execute(
+        "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date) "
+        "VALUES (1, 't1', 'T1', '2026-07-20', '2026-07-20')"
+    )
+    db.conn.execute(
+        "INSERT INTO movies(id, external_id, title, first_seen_date, last_seen_date) "
+        "VALUES (1, 'm1', 'M1', '2026-07-20', '2026-07-20')"
+    )
+    return db.start_run(started_at="2026-07-20T06:00:00")
+
+
+def test_replace_showings_for_theater_day():
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    first = [
+        Showing("t1", "m1", "2026-07-20", "19:00", "2D", "SUB", "S1"),
+        Showing("t1", "m1", "2026-07-20", "22:00", "2D", "SUB", "S1"),
+    ]
+    n = db.replace_showings_for_theater_day(
+        theater_external_id="t1", show_date="2026-07-20",
+        showings=first, run_id=run_id, scraped_at="2026-07-20T06:00:00",
+    )
+    assert n == 2
+
+    # rerun same day with different set → old ones gone
+    second = [Showing("t1", "m1", "2026-07-20", "20:30", "IMAX", "SUB", "S3")]
+    n = db.replace_showings_for_theater_day(
+        theater_external_id="t1", show_date="2026-07-20",
+        showings=second, run_id=run_id, scraped_at="2026-07-20T06:05:00",
+    )
+    assert n == 1
+
+    rows = db.conn.execute(
+        "SELECT show_time, format FROM showings WHERE theater_id=1 AND show_date='2026-07-20' ORDER BY show_time"
+    ).fetchall()
+    assert [(r["show_time"], r["format"]) for r in rows] == [("20:30", "IMAX")]
+
+
+def test_record_failure():
+    db = _fresh_db()
+    run_id = db.start_run(started_at="2026-07-20T06:00:00")
+    db.record_failure(run_id=run_id, theater_ref="cnp-999", error="timeout", attempt=1)
+    db.record_failure(run_id=run_id, theater_ref="cnp-999", error="challenge", attempt=2)
+
+    rows = db.conn.execute(
+        "SELECT attempt, error FROM theater_scrape_failures WHERE theater_ref='cnp-999' ORDER BY attempt"
+    ).fetchall()
+    assert [(r["attempt"], r["error"]) for r in rows] == [(1, "timeout"), (2, "challenge")]

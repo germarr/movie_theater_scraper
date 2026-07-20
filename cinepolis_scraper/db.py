@@ -140,3 +140,89 @@ class Database:
                 "SELECT id FROM movies WHERE external_id=?", (m.external_id,)
             ).fetchone()
             return row["id"]
+
+    def start_run(self, started_at: str) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO scrape_runs (started_at, status) VALUES (?, 'running')",
+                (started_at,),
+            )
+            return cur.lastrowid
+
+    def finish_run(
+        self,
+        run_id: int,
+        *,
+        finished_at: str,
+        status: str,
+        theaters_total: int | None = None,
+        theaters_scraped: int | None = None,
+        theaters_failed: int | None = None,
+        showings_written: int | None = None,
+        error: str | None = None,
+    ) -> None:
+        with self.conn:
+            self.conn.execute(
+                """
+                UPDATE scrape_runs
+                   SET finished_at=?, status=?, theaters_total=?,
+                       theaters_scraped=?, theaters_failed=?,
+                       showings_written=?, error=?
+                 WHERE id=?
+                """,
+                (finished_at, status, theaters_total, theaters_scraped,
+                 theaters_failed, showings_written, error, run_id),
+            )
+
+    def replace_showings_for_theater_day(
+        self,
+        *,
+        theater_external_id: str,
+        show_date: str,
+        showings,
+        run_id: int,
+        scraped_at: str,
+    ) -> int:
+        theater_row = self.conn.execute(
+            "SELECT id FROM theaters WHERE external_id=?", (theater_external_id,)
+        ).fetchone()
+        if not theater_row:
+            raise ValueError(f"unknown theater external_id={theater_external_id!r}")
+        theater_id = theater_row["id"]
+
+        with self.conn:
+            self.conn.execute(
+                "DELETE FROM showings WHERE theater_id=? AND show_date=?",
+                (theater_id, show_date),
+            )
+            written = 0
+            for s in showings:
+                mrow = self.conn.execute(
+                    "SELECT id FROM movies WHERE external_id=?", (s.movie_external_id,)
+                ).fetchone()
+                if not mrow:
+                    raise ValueError(f"unknown movie external_id={s.movie_external_id!r}")
+                self.conn.execute(
+                    """
+                    INSERT INTO showings (theater_id, movie_id, show_date, show_time,
+                                          format, language, room, booking_url,
+                                          scraped_at, run_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (theater_id, mrow["id"], s.show_date, s.show_time,
+                     s.format, s.language, s.room, s.booking_url,
+                     scraped_at, run_id),
+                )
+                written += 1
+            return written
+
+    def record_failure(self, *, run_id: int, theater_ref: str, error: str, attempt: int) -> None:
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT OR REPLACE INTO theater_scrape_failures
+                    (run_id, theater_ref, error, attempt)
+                VALUES (?, ?, ?, ?)
+                """,
+                (run_id, theater_ref, error, attempt),
+            )
