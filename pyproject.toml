@@ -1,7 +1,7 @@
 [project]
 name = "cinepolis-scrapper"
 version = "0.1.0"
-description = "Daily scraper for Cinépolis Mexico theaters and showtimes"
+description = "Daily scraper for Cinépolis Mexico theaters and movie catalog"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

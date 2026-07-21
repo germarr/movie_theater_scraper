@@ -15,6 +15,7 @@ class Config:
     headless: bool = True
     log_path: str = "./logs/scraper.log"
     log_level: str = "INFO"
+    # Parsed for future use; not currently enforced by cli.run().
     max_run_minutes: int = 45
 
     @classmethod
