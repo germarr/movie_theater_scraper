@@ -158,7 +158,7 @@ async def run(cfg: Config) -> int:
             total=total,
             scraped=scraped_ok,
             failed=total - scraped_ok,
-            listings=listings_written,
+            showings_written=listings_written,
         )
         return 0
     except Exception as e:  # noqa: BLE001
