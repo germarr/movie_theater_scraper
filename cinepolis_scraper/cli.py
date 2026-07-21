@@ -5,6 +5,7 @@ import asyncio
 import datetime as dt
 import logging
 import logging.handlers
+import random
 import sys
 from pathlib import Path
 
@@ -195,6 +196,10 @@ async def run(
                 t for t in theaters
                 if state_by_slug.get(t.external_id, "") in wanted
             ]
+        # Shuffle so transient failures spread randomly instead of clustering
+        # at the tail (e.g. alphabetical order puts all VIP theaters last —
+        # they'd all fail together when the site starts throttling).
+        random.shuffle(theaters)
         if limit is not None:
             theaters = theaters[:limit]
         total = len(theaters)
