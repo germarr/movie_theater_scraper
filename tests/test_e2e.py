@@ -7,7 +7,7 @@ import pytest
 
 from cinepolis_scraper.browser import BrowserPool
 from cinepolis_scraper.discovery import discover_theaters
-from cinepolis_scraper.theater import scrape_theater
+from cinepolis_scraper.theater import TheaterFetcher
 
 
 @pytest.mark.e2e
@@ -19,8 +19,14 @@ async def test_discover_and_scrape_one_theater():
         assert len(theaters) >= 20
 
         target = theaters[0]
-        movies, listings = await scrape_theater(pool, target, show_date="2026-07-20")
-        # A closed theater or off-day may return zero — allow but the shape must be right
+        async with pool.context() as ctx:
+            fetcher = TheaterFetcher(ctx)
+            await fetcher.warmup()
+            try:
+                movies, listings = await fetcher.fetch(target, show_date="2026-07-20")
+            finally:
+                await fetcher.close()
+        # A closed theater or off-day may return zero — shape must be right
         assert isinstance(movies, list)
         assert isinstance(listings, list)
     finally:

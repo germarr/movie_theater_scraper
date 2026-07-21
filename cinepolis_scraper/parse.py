@@ -1,4 +1,11 @@
-"""Extract theaters, movies, and listings from Cinépolis SSR-hydrated JSON."""
+"""Extract theaters, movies, and listings from Cinépolis data.
+
+Two entry points per shape:
+- `parse_*_page(html)` — pull data out of the SSR-hydrated `<script>` tag
+  (used by the fixture-based tests and by the initial reconnaissance).
+- `parse_*_data(data)` — parse an already-decoded GraphQL JSON dict
+  (used at runtime when we intercept the SPA's network responses).
+"""
 from __future__ import annotations
 import json
 import re
@@ -17,6 +24,8 @@ _BILLBOARD_RE = re.compile(
     re.DOTALL,
 )
 
+_LENGTH_RE = re.compile(r"(\d+)\s*min", re.IGNORECASE)
+
 
 def _parse_float(v) -> float | None:
     if v in (None, ""):
@@ -25,39 +34,6 @@ def _parse_float(v) -> float | None:
         return float(v)
     except (TypeError, ValueError):
         return None
-
-
-def parse_locations_page(html: str) -> List[Theater]:
-    m = _LOCATIONS_RE.search(html)
-    if not m:
-        raise ValueError("locations JSON not found in page")
-    data = json.loads(m.group(1).strip())
-
-    theaters: list[Theater] = []
-    edges = data["data"]["cities"]["edges"]
-    for edge in edges:
-        city = edge["node"]
-        city_name = city.get("name") or city.get("id")
-        for cinema in city.get("cinemas") or []:
-            slug = cinema.get("id")
-            if not slug:
-                continue
-            theaters.append(
-                Theater(
-                    external_id=slug,
-                    name=cinema.get("name") or slug,
-                    city=city_name,
-                    state=None,             # not present in this JSON
-                    address=None,           # not present
-                    latitude=_parse_float(cinema.get("lat")),
-                    longitude=_parse_float(cinema.get("lng")),
-                    url=f"{_BASE}/mx/complejo/{slug}",
-                )
-            )
-    return theaters
-
-
-_LENGTH_RE = re.compile(r"(\d+)\s*min", re.IGNORECASE)
 
 
 def _duration_min(length: str | None) -> int | None:
@@ -73,12 +49,38 @@ def _csv(seq) -> str | None:
     return ",".join(str(x) for x in seq)
 
 
-def parse_theater_page(html: str, *, show_date: str) -> tuple[list[Movie], list[Showing]]:
-    m = _BILLBOARD_RE.search(html)
-    if not m:
-        raise ValueError("billboard JSON not found in page")
-    data = json.loads(m.group(1).strip())
+# --- Dict-based (runtime intercept path) -----------------------------------
 
+def parse_cities_data(data: dict) -> List[Theater]:
+    """Build Theater list from a `cities` GraphQL response."""
+    theaters: list[Theater] = []
+    edges = data["data"]["cities"]["edges"]
+    for edge in edges:
+        city = edge["node"]
+        city_name = city.get("name") or city.get("id")
+        for cinema in city.get("cinemas") or []:
+            slug = cinema.get("id")
+            if not slug:
+                continue
+            theaters.append(
+                Theater(
+                    external_id=slug,
+                    name=cinema.get("name") or slug,
+                    city=city_name,
+                    state=None,
+                    address=None,
+                    latitude=_parse_float(cinema.get("lat")),
+                    longitude=_parse_float(cinema.get("lng")),
+                    url=f"{_BASE}/mx/complejo/{slug}",
+                )
+            )
+    return theaters
+
+
+def parse_movies_data(
+    data: dict, *, show_date: str
+) -> tuple[list[Movie], list[Showing]]:
+    """Build (Movies, Showings) from a `movies` billboard GraphQL response."""
     edges = data["data"]["movies"]["edges"]
     movies: list[Movie] = []
     listings: list[Showing] = []
@@ -95,12 +97,12 @@ def parse_theater_page(html: str, *, show_date: str) -> tuple[list[Movie], list[
                 rating=node.get("rating"),
                 genre=_csv(node.get("genre")),
                 synopsis=node.get("synopsis"),
-                poster_url=None,   # not in this JSON
+                poster_url=None,
             )
         )
         listings.append(
             Showing(
-                theater_external_id="",   # filled by caller
+                theater_external_id="",
                 movie_external_id=slug,
                 show_date=show_date,
                 formats=_csv(node.get("formats")),
@@ -108,3 +110,21 @@ def parse_theater_page(html: str, *, show_date: str) -> tuple[list[Movie], list[
             )
         )
     return movies, listings
+
+
+# --- HTML-based (fixture/reconnaissance path) ------------------------------
+
+def parse_locations_page(html: str) -> List[Theater]:
+    m = _LOCATIONS_RE.search(html)
+    if not m:
+        raise ValueError("locations JSON not found in page")
+    return parse_cities_data(json.loads(m.group(1).strip()))
+
+
+def parse_theater_page(
+    html: str, *, show_date: str
+) -> tuple[list[Movie], list[Showing]]:
+    m = _BILLBOARD_RE.search(html)
+    if not m:
+        raise ValueError("billboard JSON not found in page")
+    return parse_movies_data(json.loads(m.group(1).strip()), show_date=show_date)

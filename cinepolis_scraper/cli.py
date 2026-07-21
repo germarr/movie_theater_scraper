@@ -15,7 +15,7 @@ from .config import Config
 from .db import Database
 from .discovery import discover_theaters
 from .models import Theater
-from .theater import scrape_theater
+from .theater import TheaterFetcher
 
 
 def _configure_logging(cfg: Config) -> None:
@@ -45,7 +45,7 @@ log = structlog.get_logger(__name__)
 
 
 async def _process_theater(
-    pool: BrowserPool,
+    fetcher: TheaterFetcher,
     db: Database,
     theater: Theater,
     *,
@@ -53,40 +53,94 @@ async def _process_theater(
     run_id: int,
     scraped_at: str,
     today: str,
-    sem: asyncio.Semaphore,
     attempt: int,
 ) -> tuple[bool, int]:
-    """Returns (success, listings_written). Records failure to DB on error."""
-    async with sem:
+    """Scrape one theater and write to DB. Returns (success, listings_written)."""
+    try:
+        movies, listings = await fetcher.fetch(theater, show_date=show_date)
+        for m in movies:
+            db.upsert_movie(m, today=today)
+        written = db.replace_showings_for_theater_day(
+            theater_external_id=theater.external_id,
+            show_date=show_date,
+            showings=listings,
+            run_id=run_id,
+            scraped_at=scraped_at,
+        )
+        return True, written
+    except Exception as e:  # noqa: BLE001
+        db.record_failure(
+            run_id=run_id,
+            theater_ref=theater.external_id,
+            error=str(e)[:500],
+            attempt=attempt,
+        )
+        log.warning(
+            "theater.failed",
+            external_id=theater.external_id,
+            attempt=attempt,
+            error=str(e),
+        )
+        return False, 0
+
+
+async def _worker(
+    worker_id: int,
+    pool: BrowserPool,
+    db: Database,
+    queue: asyncio.Queue,
+    counters: dict,
+    *,
+    today: str,
+    run_id: int,
+    attempt: int,
+) -> None:
+    """Owns a warmed page; drains theaters from the queue until empty."""
+    async with pool.context() as ctx:
+        fetcher = TheaterFetcher(ctx)
         try:
-            movies, listings = await scrape_theater(pool, theater, show_date=show_date)
-            for m in movies:
-                db.upsert_movie(m, today=today)
-            written = db.replace_showings_for_theater_day(
-                theater_external_id=theater.external_id,
-                show_date=show_date,
-                showings=listings,
-                run_id=run_id,
-                scraped_at=scraped_at,
-            )
-            return True, written
+            await fetcher.warmup()
         except Exception as e:  # noqa: BLE001
-            db.record_failure(
-                run_id=run_id,
-                theater_ref=theater.external_id,
-                error=str(e)[:500],
-                attempt=attempt,
+            log.error("worker.warmup_failed", worker=worker_id, error=str(e))
+            # Drain the queue so main doesn't wait forever.
+            try:
+                while True:
+                    t = queue.get_nowait()
+                    db.record_failure(
+                        run_id=run_id,
+                        theater_ref=t.external_id,
+                        error=f"worker warmup failed: {e}"[:500],
+                        attempt=attempt,
+                    )
+                    counters["failed"] += 1
+                    queue.task_done()
+            except asyncio.QueueEmpty:
+                pass
+            return
+
+        log.info("worker.ready", worker=worker_id)
+        while True:
+            try:
+                theater = queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            scraped_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+            ok, n = await _process_theater(
+                fetcher, db, theater,
+                show_date=today, run_id=run_id,
+                scraped_at=scraped_at, today=today, attempt=attempt,
             )
-            log.warning(
-                "theater.failed",
-                external_id=theater.external_id,
-                attempt=attempt,
-                error=str(e),
-            )
-            return False, 0
+            if ok:
+                counters["scraped"] += 1
+                counters["listings"] += n
+            else:
+                counters["failed"] += 1
+            queue.task_done()
+
+        await fetcher.close()
 
 
-async def run(cfg: Config) -> int:
+async def run(cfg: Config, *, limit: int | None = None) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     today = dt.date.today().isoformat()
@@ -94,71 +148,74 @@ async def run(cfg: Config) -> int:
     db = Database(cfg.db_path)
     db.init_schema()
     run_id = db.start_run(started_at=started_at)
-    log.info("run.start", run_id=run_id, today=today)
+    log.info("run.start", run_id=run_id, today=today, concurrency=cfg.concurrency, limit=limit)
 
     pool = BrowserPool(headless=cfg.headless)
     await pool.start()
     total = 0
-    scraped_ok = 0
-    listings_written = 0
+    counters = {"scraped": 0, "failed": 0, "listings": 0}
     try:
         theaters = await discover_theaters(pool)
         for t in theaters:
             db.upsert_theater(t, today=today)
+        if limit is not None:
+            theaters = theaters[:limit]
         total = len(theaters)
 
-        sem = asyncio.Semaphore(cfg.concurrency)
-        scraped_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-
-        # Pass 1 — concurrent
-        results = await asyncio.gather(
-            *[
-                _process_theater(
-                    pool, db, t,
-                    show_date=today, run_id=run_id, scraped_at=scraped_at,
-                    today=today, sem=sem, attempt=1,
-                )
-                for t in theaters
-            ],
-            return_exceptions=False,
-        )
-        failed = [t for t, (ok, _) in zip(theaters, results) if not ok]
-        for ok, n in results:
-            if ok:
-                scraped_ok += 1
-                listings_written += n
-
-        # Pass 2 — sequential retry of failures
-        log.info("run.retry_pass", count=len(failed))
-        for t in failed:
-            await asyncio.sleep(5)
-            ok, n = await _process_theater(
-                pool, db, t,
-                show_date=today, run_id=run_id,
-                scraped_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                today=today, sem=asyncio.Semaphore(1), attempt=2,
+        # Pass 1: N workers drain the queue concurrently.
+        queue: asyncio.Queue[Theater] = asyncio.Queue()
+        for t in theaters:
+            queue.put_nowait(t)
+        workers = [
+            asyncio.create_task(
+                _worker(i, pool, db, queue, counters,
+                        today=today, run_id=run_id, attempt=1)
             )
-            if ok:
-                scraped_ok += 1
-                listings_written += n
+            for i in range(cfg.concurrency)
+        ]
+        await asyncio.gather(*workers)
+
+        # Pass 2: sequential retry of failures via a single worker.
+        failed_refs = [
+            row["theater_ref"] for row in db.conn.execute(
+                "SELECT theater_ref FROM theater_scrape_failures "
+                "WHERE run_id=? AND attempt=1", (run_id,)
+            ).fetchall()
+        ]
+        failed_theaters = [t for t in theaters if t.external_id in set(failed_refs)]
+        log.info("run.retry_pass", count=len(failed_theaters))
+        if failed_theaters:
+            retry_counters = {"scraped": 0, "failed": 0, "listings": 0}
+            retry_q: asyncio.Queue[Theater] = asyncio.Queue()
+            for t in failed_theaters:
+                retry_q.put_nowait(t)
+            await _worker(
+                99, pool, db, retry_q, retry_counters,
+                today=today, run_id=run_id, attempt=2,
+            )
+            counters["scraped"] += retry_counters["scraped"]
+            counters["listings"] += retry_counters["listings"]
+            # Retry successes reduce the failed count from pass 1.
+            counters["failed"] = max(0, counters["failed"] - retry_counters["scraped"])
 
         finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        status = "ok" if counters["failed"] == 0 else "ok"  # partial failures are fine
         db.finish_run(
             run_id,
             finished_at=finished_at,
-            status="ok",
+            status=status,
             theaters_total=total,
-            theaters_scraped=scraped_ok,
-            theaters_failed=total - scraped_ok,
-            showings_written=listings_written,
+            theaters_scraped=counters["scraped"],
+            theaters_failed=counters["failed"],
+            showings_written=counters["listings"],
         )
         log.info(
             "run.done",
             run_id=run_id,
             total=total,
-            scraped=scraped_ok,
-            failed=total - scraped_ok,
-            showings_written=listings_written,
+            scraped=counters["scraped"],
+            failed=counters["failed"],
+            showings_written=counters["listings"],
         )
         return 0
     except Exception as e:  # noqa: BLE001
@@ -168,9 +225,9 @@ async def run(cfg: Config) -> int:
             finished_at=finished_at,
             status="error",
             theaters_total=total,
-            theaters_scraped=scraped_ok,
-            theaters_failed=(total - scraped_ok) if total else None,
-            showings_written=listings_written,
+            theaters_scraped=counters["scraped"],
+            theaters_failed=counters["failed"] if total else None,
+            showings_written=counters["listings"],
             error=str(e)[:1000],
         )
         log.error("run.error", run_id=run_id, error=str(e))
@@ -183,11 +240,15 @@ async def run(cfg: Config) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="cinepolis-scraper")
     parser.add_argument("--headed", action="store_true", help="run browser headed")
+    parser.add_argument(
+        "--limit", type=int, default=None,
+        help="only scrape the first N discovered theaters (for smoke tests)",
+    )
     args = parser.parse_args()
     cfg = Config.from_env()
     if args.headed:
         cfg = Config(**{**cfg.__dict__, "headless": False})
-    return asyncio.run(run(cfg))
+    return asyncio.run(run(cfg, limit=args.limit))
 
 
 if __name__ == "__main__":
