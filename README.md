@@ -43,12 +43,49 @@ Add to `crontab -e` (adjust hour to taste — 6 AM local shown):
 
 ## Data model
 
-Tables: `theaters`, `movies`, `showings`, `scrape_runs`,
-`theater_scrape_failures`. Each `showings` row is one (theater, movie,
-date) listing with `formats` and `languages` as CSV strings — per-showing
-times are not scraped (see the "Amendment 2026-07-20 — Times descoped"
-section in `docs/superpowers/specs/2026-07-20-cinepolis-scraper-design.md`
-for why).
+Tables:
+
+- `theaters` — one row per Cinépolis theater
+- `movies` — one row per movie currently in circulation
+- `showings` — one (theater, movie, date) row with `formats` and `languages`
+  as CSV; today only
+- `showtimes` — **opt-in via `--showtimes` flag**; one row per actual
+  showing (theater × movie × datetime × format × language × screen);
+  ~16-25 days ahead per theater
+- `scrape_runs` — one row per invocation, with counts and status
+- `theater_scrape_failures` — per-run, per-theater failure log
+
+## Targeting a subset of theaters
+
+```bash
+# By slug (inline or via file)
+uv run python main.py --headed --theaters cinepolis-ajusco-cdmx,cinepolis-vip-mitikah-cdmx
+uv run python main.py --headed --theaters-file theaters.csv
+
+# By city (case-insensitive)
+uv run python main.py --headed --city CDMX
+uv run python main.py --headed --city CDMX,Monterrey,Guadalajara
+
+# By state
+uv run python main.py --headed --state "Ciudad de México,Jalisco"
+
+# Also scrape per-showing times into the showtimes table
+uv run python main.py --headed --city CDMX --showtimes
+```
+
+## Regenerating theaters.csv
+
+```bash
+sqlite3 -header -csv data/cinepolis.db \
+  "SELECT external_id, name, city, state, latitude, longitude, url
+   FROM theaters ORDER BY state, city, name;" > theaters.csv
+```
+
+Or fill in the `state` column from lat/lng via Nominatim reverse geocoding:
+
+```bash
+uv run python scripts/backfill_state.py --csv theaters.csv
+```
 
 ## Tests
 

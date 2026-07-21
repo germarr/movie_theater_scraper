@@ -1,4 +1,10 @@
-from cinepolis_scraper.parse import parse_locations_page, parse_theater_page
+import json
+
+from cinepolis_scraper.parse import (
+    parse_billboard_by_cinema_data,
+    parse_locations_page,
+    parse_theater_page,
+)
 
 
 def test_parse_locations_returns_theaters(load_fixture):
@@ -56,3 +62,30 @@ def test_parse_theater_produces_movies_and_listings(load_fixture):
     known = {m.external_id for m in movies}
     for l in listings:
         assert l.movie_external_id in known
+
+
+def test_parse_billboard_by_cinema(load_fixture):
+    """Verify the flattener on a real billboardByCinema fixture."""
+    payload = json.loads(load_fixture("billboard_by_cinema.json"))
+    showtimes = parse_billboard_by_cinema_data(payload, theater_external_id="ajusco-x")
+
+    assert len(showtimes) > 100, f"expected many showtimes, got {len(showtimes)}"
+
+    for st in showtimes:
+        assert st.theater_external_id == "ajusco-x"
+        assert st.movie_external_id
+        # datetime string split into date + time
+        assert len(st.show_date) == 10 and st.show_date[4] == "-"
+        assert len(st.show_time) == 5 and st.show_time[2] == ":"
+        assert st.show_datetime.startswith(st.show_date)
+        # format is typically populated
+        # language may be present (ESP/SUB/...)
+
+    # Every showtime's date is in the future or today (fixture from live)
+    dates = sorted({st.show_date for st in showtimes})
+    assert len(dates) >= 3, f"expected multi-day horizon, got dates {dates}"
+
+    # Each showtime's session_id is unique per (theater, datetime, screen)
+    keys = [(st.session_id, st.show_datetime, st.screen) for st in showtimes if st.session_id]
+    # sessionId should be unique within a scrape response
+    assert len(set(keys)) == len(keys), "duplicate sessionId+datetime+screen"

@@ -11,7 +11,7 @@ import json
 import re
 from typing import List
 
-from .models import Movie, Showing, Theater
+from .models import Movie, Showing, Showtime, Theater
 
 _BASE = "https://cinepolis.com"
 
@@ -110,6 +110,55 @@ def parse_movies_data(
             )
         )
     return movies, listings
+
+
+def parse_billboard_by_cinema_data(
+    data: dict, *, theater_external_id: str,
+) -> list[Showtime]:
+    """Flatten a `billboardByCinema` response into a list of Showtime rows.
+
+    The response shape is:
+        data.billboardByCinema.schedules[].dates[].languages[].showtimes[]
+    Each innermost `showtimes` entry carries the format, screen, sessionId,
+    Vista IDs, and an ISO datetime in the cinema's local timezone.
+    """
+    out: list[Showtime] = []
+    bbc = (data.get("data") or {}).get("billboardByCinema") or {}
+    for sched in bbc.get("schedules") or []:
+        movie_slug = sched.get("movieId")
+        if not movie_slug:
+            continue
+        for date_entry in sched.get("dates") or []:
+            for lang_entry in date_entry.get("languages") or []:
+                lang_code = lang_entry.get("language")
+                for st in lang_entry.get("showtimes") or []:
+                    datetime_str = st.get("datetime")
+                    if not datetime_str or "T" not in datetime_str:
+                        continue
+                    show_date, show_time_full = datetime_str.split("T", 1)
+                    show_time = show_time_full[:5]  # HH:MM
+                    fmt = (st.get("format") or {}).get("name")
+                    # `experience` is null OR a dict {icon, name, __typename} —
+                    # store just the name string.
+                    exp_raw = st.get("experience")
+                    exp = exp_raw.get("name") if isinstance(exp_raw, dict) else exp_raw
+                    out.append(
+                        Showtime(
+                            theater_external_id=theater_external_id,
+                            movie_external_id=movie_slug,
+                            show_datetime=datetime_str,
+                            show_date=show_date,
+                            show_time=show_time,
+                            format=fmt,
+                            language=lang_code,
+                            screen=st.get("screen"),
+                            session_id=st.get("sessionId"),
+                            experience=exp,
+                            movie_vista_id=st.get("movieVistaId"),
+                            cinema_vista_id=st.get("cinemaVistaId"),
+                        )
+                    )
+    return out
 
 
 # --- HTML-based (fixture/reconnaissance path) ------------------------------

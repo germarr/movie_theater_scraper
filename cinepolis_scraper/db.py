@@ -66,6 +66,32 @@ CREATE TABLE IF NOT EXISTS theater_scrape_failures (
     attempt      INTEGER NOT NULL,
     PRIMARY KEY (run_id, theater_ref, attempt)
 );
+
+-- Per-showing data (one row per {theater, movie, datetime, format, language, screen}).
+-- Populated by the optional `--showtimes` pass; up to ~16 days ahead per theater.
+CREATE TABLE IF NOT EXISTS showtimes (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    theater_id      INTEGER NOT NULL REFERENCES theaters(id),
+    movie_id        INTEGER NOT NULL REFERENCES movies(id),
+    show_date       TEXT    NOT NULL,              -- YYYY-MM-DD
+    show_time       TEXT    NOT NULL,              -- HH:MM
+    show_datetime   TEXT    NOT NULL,              -- YYYY-MM-DDTHH:MM:SS (cinema local)
+    format          TEXT,                          -- e.g. "2D", "IMAX"
+    language        TEXT,                          -- e.g. "ESP", "SUB"
+    screen          TEXT,                          -- auditorium number
+    session_id      TEXT,                          -- Vista session id
+    experience      TEXT,                          -- e.g. "VIP", null when regular
+    movie_vista_id  TEXT,
+    cinema_vista_id TEXT,
+    scraped_at      TEXT    NOT NULL,
+    run_id          INTEGER NOT NULL REFERENCES scrape_runs(id),
+    UNIQUE(theater_id, movie_id, show_datetime, format, language, screen)
+);
+
+CREATE INDEX IF NOT EXISTS ix_showtimes_date         ON showtimes(show_date);
+CREATE INDEX IF NOT EXISTS ix_showtimes_theater_date ON showtimes(theater_id, show_date);
+CREATE INDEX IF NOT EXISTS ix_showtimes_movie_date   ON showtimes(movie_id, show_date);
+CREATE INDEX IF NOT EXISTS ix_showtimes_datetime     ON showtimes(show_datetime);
 """
 
 
@@ -210,6 +236,69 @@ class Database:
                 )
                 written += 1
             return written
+
+    def replace_showtimes_for_theater(
+        self,
+        *,
+        theater_external_id: str,
+        from_date: str,
+        showtimes,
+        run_id: int,
+        scraped_at: str,
+    ) -> tuple[int, int]:
+        """Replace all showtimes for a theater from `from_date` onwards.
+
+        Skips (silently drops) any showtime whose movie_external_id isn't in
+        the movies table — this filters out non-movie entries like themed
+        food menus that Cinepolis serves through the same billboard call.
+
+        Returns (written, skipped_unknown_movie).
+        """
+        theater_row = self.conn.execute(
+            "SELECT id FROM theaters WHERE external_id=?", (theater_external_id,)
+        ).fetchone()
+        if not theater_row:
+            raise ValueError(f"unknown theater external_id={theater_external_id!r}")
+        theater_id = theater_row["id"]
+
+        # Cache movie lookups.
+        movie_ids: dict[str, int | None] = {}
+
+        def movie_id_for(slug: str) -> int | None:
+            if slug not in movie_ids:
+                row = self.conn.execute(
+                    "SELECT id FROM movies WHERE external_id=?", (slug,)
+                ).fetchone()
+                movie_ids[slug] = row["id"] if row else None
+            return movie_ids[slug]
+
+        with self.conn:
+            self.conn.execute(
+                "DELETE FROM showtimes WHERE theater_id=? AND show_date>=?",
+                (theater_id, from_date),
+            )
+            written = 0
+            skipped = 0
+            for s in showtimes:
+                mid = movie_id_for(s.movie_external_id)
+                if mid is None:
+                    skipped += 1
+                    continue
+                self.conn.execute(
+                    """
+                    INSERT INTO showtimes (theater_id, movie_id, show_date,
+                                           show_time, show_datetime, format,
+                                           language, screen, session_id,
+                                           experience, movie_vista_id,
+                                           cinema_vista_id, scraped_at, run_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (theater_id, mid, s.show_date, s.show_time, s.show_datetime,
+                     s.format, s.language, s.screen, s.session_id, s.experience,
+                     s.movie_vista_id, s.cinema_vista_id, scraped_at, run_id),
+                )
+                written += 1
+            return written, skipped
 
     def record_failure(self, *, run_id: int, theater_ref: str, error: str, attempt: int) -> None:
         with self.conn:

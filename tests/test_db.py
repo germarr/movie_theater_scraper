@@ -15,6 +15,7 @@ def test_init_creates_all_tables():
     assert names >= {
         "theaters", "movies", "showings",
         "scrape_runs", "theater_scrape_failures",
+        "showtimes",
     }
 
 
@@ -172,3 +173,62 @@ def test_record_failure():
         "SELECT attempt, error FROM theater_scrape_failures WHERE theater_ref='cnp-999' ORDER BY attempt"
     ).fetchall()
     assert [(r["attempt"], r["error"]) for r in rows] == [(1, "timeout"), (2, "challenge")]
+
+
+from cinepolis_scraper.models import Showtime
+
+
+def test_replace_showtimes_writes_and_filters_unknown_movies():
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    times = [
+        Showtime("t1", "m1", "2026-07-25T18:00:00", "2026-07-25", "18:00",
+                 format="2D", language="ESP", screen="5", session_id="s1"),
+        Showtime("t1", "m1", "2026-07-25T21:00:00", "2026-07-25", "21:00",
+                 format="IMAX", language="SUB", screen="7", session_id="s2"),
+        # Should be filtered out — movie 'menu-tematico-x' isn't in movies table
+        Showtime("t1", "menu-tematico-x", "2026-07-25T20:00:00", "2026-07-25", "20:00",
+                 format="2D", language="ESP", screen="2", session_id="s3"),
+    ]
+    written, skipped = db.replace_showtimes_for_theater(
+        theater_external_id="t1", from_date="2026-07-25",
+        showtimes=times, run_id=run_id, scraped_at="2026-07-25T06:00:00",
+    )
+    assert written == 2
+    assert skipped == 1
+
+    all_rows = db.conn.execute(
+        "SELECT show_date, show_time, format, language, screen, session_id "
+        "FROM showtimes ORDER BY show_datetime"
+    ).fetchall()
+    assert [tuple(r) for r in all_rows] == [
+        ("2026-07-25", "18:00", "2D", "ESP", "5", "s1"),
+        ("2026-07-25", "21:00", "IMAX", "SUB", "7", "s2"),
+    ]
+
+
+def test_replace_showtimes_deletes_future_before_insert():
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    # Pre-seed a stale showtime for a future date.
+    db.conn.execute(
+        "INSERT INTO showtimes (theater_id, movie_id, show_date, show_time, "
+        "show_datetime, format, scraped_at, run_id) "
+        "VALUES (1, 1, '2026-07-28', '10:00', '2026-07-28T10:00:00', '2D', "
+        "'2026-07-25T06:00:00', ?)", (run_id,),
+    )
+    db.conn.commit()
+
+    fresh = [Showtime("t1", "m1", "2026-07-25T18:00:00", "2026-07-25", "18:00",
+                     format="2D", language="ESP")]
+    db.replace_showtimes_for_theater(
+        theater_external_id="t1", from_date="2026-07-25",
+        showtimes=fresh, run_id=run_id, scraped_at="2026-07-26T06:00:00",
+    )
+    remaining = db.conn.execute(
+        "SELECT show_date FROM showtimes WHERE theater_id=1 ORDER BY show_date"
+    ).fetchall()
+    # The stale 2026-07-28 row must be gone.
+    assert [r["show_date"] for r in remaining] == ["2026-07-25"]

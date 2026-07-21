@@ -36,6 +36,22 @@ class Showing:
 
 
 @dataclass
+class Showtime:
+    theater_external_id: str
+    movie_external_id: str
+    show_datetime: str      # "YYYY-MM-DDTHH:MM:SS" in cinema local timezone
+    show_date: str          # YYYY-MM-DD, derived from show_datetime
+    show_time: str          # HH:MM, derived from show_datetime
+    format: str | None = None       # e.g. "2D", "3D", "IMAX"
+    language: str | None = None     # e.g. "ESP", "SUB"
+    screen: str | None = None       # auditorium number
+    session_id: str | None = None   # Vista booking session id
+    experience: str | None = None   # e.g. "VIP", "MacroXE"
+    movie_vista_id: str | None = None
+    cinema_vista_id: str | None = None
+
+
+@dataclass
 class ScrapeRun:
     id: int
     started_at: str

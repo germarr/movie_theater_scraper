@@ -16,6 +16,7 @@ from .config import Config
 from .db import Database
 from .discovery import discover_theaters
 from .models import Theater
+from .showtimes import ShowtimesFetcher
 from .theater import TheaterFetcher
 
 
@@ -141,6 +142,60 @@ async def _worker(
         await fetcher.close()
 
 
+async def _showtimes_worker(
+    worker_id: int,
+    pool: BrowserPool,
+    db: Database,
+    queue: asyncio.Queue,
+    counters: dict,
+    *,
+    from_date: str,
+    run_id: int,
+    attempt: int,
+) -> None:
+    """Second pass: for each theater, fetch the full 16-day showtimes."""
+    async with pool.context() as ctx:
+        fetcher = ShowtimesFetcher(ctx)
+        log.info("showtimes_worker.ready", worker=worker_id)
+        while True:
+            try:
+                theater = queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            scraped_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+            try:
+                showtimes = await fetcher.fetch(theater)
+                written, skipped = db.replace_showtimes_for_theater(
+                    theater_external_id=theater.external_id,
+                    from_date=from_date,
+                    showtimes=showtimes,
+                    run_id=run_id,
+                    scraped_at=scraped_at,
+                )
+                counters["scraped"] += 1
+                counters["showtimes"] += written
+                counters["skipped_unknown_movie"] += skipped
+                log.info(
+                    "showtimes.written",
+                    external_id=theater.external_id,
+                    written=written, skipped=skipped,
+                )
+            except Exception as e:  # noqa: BLE001
+                db.record_failure(
+                    run_id=run_id,
+                    theater_ref=theater.external_id,
+                    error=f"showtimes: {e}"[:500],
+                    attempt=attempt,
+                )
+                counters["failed"] += 1
+                log.warning(
+                    "showtimes.failed",
+                    external_id=theater.external_id,
+                    attempt=attempt, error=str(e),
+                )
+            queue.task_done()
+
+
 async def run(
     cfg: Config,
     *,
@@ -148,6 +203,7 @@ async def run(
     only_slugs: set[str] | None = None,
     only_cities: set[str] | None = None,
     only_states: set[str] | None = None,
+    with_showtimes: bool = False,
 ) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -241,6 +297,63 @@ async def run(
             # Retry successes reduce the failed count from pass 1.
             counters["failed"] = max(0, counters["failed"] - retry_counters["scraped"])
 
+        # Pass 3 (opt-in): showtimes — one billboardByCinema call per theater
+        # yields ~16 days of per-showing detail.
+        showtimes_counters = {
+            "scraped": 0, "failed": 0,
+            "showtimes": 0, "skipped_unknown_movie": 0,
+        }
+        if with_showtimes and theaters:
+            log.info("showtimes_pass.start", count=len(theaters))
+            st_q: asyncio.Queue[Theater] = asyncio.Queue()
+            for t in theaters:
+                st_q.put_nowait(t)
+            st_workers = [
+                asyncio.create_task(
+                    _showtimes_worker(
+                        i, pool, db, st_q, showtimes_counters,
+                        from_date=today, run_id=run_id, attempt=1,
+                    )
+                )
+                for i in range(cfg.concurrency)
+            ]
+            await asyncio.gather(*st_workers)
+
+            # Sequential retry for showtimes failures.
+            st_failed_refs = [
+                row["theater_ref"] for row in db.conn.execute(
+                    "SELECT DISTINCT theater_ref FROM theater_scrape_failures "
+                    "WHERE run_id=? AND error LIKE 'showtimes: %' "
+                    "AND theater_ref NOT IN (SELECT external_id FROM theaters t "
+                    "  JOIN showtimes s ON s.theater_id=t.id WHERE s.run_id=?)",
+                    (run_id, run_id),
+                ).fetchall()
+            ]
+            st_failed_theaters = [
+                t for t in theaters if t.external_id in set(st_failed_refs)
+            ]
+            if st_failed_theaters:
+                log.info("showtimes_pass.retry", count=len(st_failed_theaters))
+                retry_counters = {
+                    "scraped": 0, "failed": 0,
+                    "showtimes": 0, "skipped_unknown_movie": 0,
+                }
+                st_retry_q: asyncio.Queue[Theater] = asyncio.Queue()
+                for t in st_failed_theaters:
+                    st_retry_q.put_nowait(t)
+                await _showtimes_worker(
+                    99, pool, db, st_retry_q, retry_counters,
+                    from_date=today, run_id=run_id, attempt=2,
+                )
+                showtimes_counters["scraped"] += retry_counters["scraped"]
+                showtimes_counters["showtimes"] += retry_counters["showtimes"]
+                showtimes_counters["skipped_unknown_movie"] += (
+                    retry_counters["skipped_unknown_movie"]
+                )
+                showtimes_counters["failed"] = max(
+                    0, showtimes_counters["failed"] - retry_counters["scraped"]
+                )
+
         finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         status = "ok" if counters["failed"] == 0 else "ok"  # partial failures are fine
         db.finish_run(
@@ -259,6 +372,12 @@ async def run(
             scraped=counters["scraped"],
             failed=counters["failed"],
             showings_written=counters["listings"],
+            showtimes_scraped=showtimes_counters["scraped"] if with_showtimes else None,
+            showtimes_written=showtimes_counters["showtimes"] if with_showtimes else None,
+            showtimes_failed=showtimes_counters["failed"] if with_showtimes else None,
+            showtimes_skipped_unknown_movie=(
+                showtimes_counters["skipped_unknown_movie"] if with_showtimes else None
+            ),
         )
         return 0
     except Exception as e:  # noqa: BLE001
@@ -324,6 +443,11 @@ def main() -> int:
         help="comma-separated state names (case-insensitive), "
              "e.g. 'Ciudad de México,Jalisco'",
     )
+    parser.add_argument(
+        "--showtimes", action="store_true",
+        help="also scrape per-showing times (~16 days ahead per theater) "
+             "into the showtimes table",
+    )
     args = parser.parse_args()
 
     only_slugs: set[str] | None = None
@@ -351,6 +475,7 @@ def main() -> int:
         only_slugs=only_slugs,
         only_cities=only_cities,
         only_states=only_states,
+        with_showtimes=args.showtimes,
     ))
 
 
