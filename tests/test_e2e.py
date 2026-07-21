@@ -5,29 +5,26 @@ Run with:
 """
 import pytest
 
-from cinepolis_scraper.browser import BrowserPool
+from cinepolis_scraper.api import ApiClient
+from cinepolis_scraper.apikey import ApiKeyStore
 from cinepolis_scraper.discovery import discover_theaters
-from cinepolis_scraper.theater import TheaterFetcher
+from cinepolis_scraper.showtimes import scrape_theater_showtimes
+from cinepolis_scraper.theater import scrape_theater_catalog
 
 
 @pytest.mark.e2e
-async def test_discover_and_scrape_one_theater():
-    pool = BrowserPool(headless=True)
-    await pool.start()
-    try:
-        theaters = await discover_theaters(pool)
+async def test_discover_scrape_and_showtimes(tmp_path):
+    apikey_store = ApiKeyStore(tmp_path / "apikey.txt")
+    async with ApiClient(apikey_store) as api:
+        theaters = await discover_theaters(api)
         assert len(theaters) >= 20
 
         target = theaters[0]
-        async with pool.context() as ctx:
-            fetcher = TheaterFetcher(ctx)
-            await fetcher.warmup()
-            try:
-                movies, listings = await fetcher.fetch(target, show_date="2026-07-20")
-            finally:
-                await fetcher.close()
-        # A closed theater or off-day may return zero — shape must be right
+        movies, listings = await scrape_theater_catalog(
+            api, target, show_date="2026-07-21",
+        )
         assert isinstance(movies, list)
         assert isinstance(listings, list)
-    finally:
-        await pool.stop()
+
+        showtimes = await scrape_theater_showtimes(api, target)
+        assert isinstance(showtimes, list)

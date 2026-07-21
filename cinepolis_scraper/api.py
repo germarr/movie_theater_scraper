@@ -1,0 +1,176 @@
+"""Direct GraphQL calls to Cinépolis's api-g backend.
+
+Bypasses the browser entirely by using `curl_cffi` to impersonate Chrome's
+TLS fingerprint (defeats Cloudflare's JA3/JA4 check) plus the SPA's
+static `x-apikey` header. Order-of-magnitude faster than Playwright.
+
+If a call returns HTTP 401, we call `ApiKeyStore.refresh()` (which opens
+a headed Chromium via Playwright, sniffs the current key, and saves it)
+and retry once.
+"""
+from __future__ import annotations
+import asyncio
+import random
+from typing import Any
+
+import structlog
+from curl_cffi import requests as cffi_requests
+
+from .apikey import ApiKeyStore
+
+log = structlog.get_logger(__name__)
+
+API_HOST = "https://api-g.cinepolis.com"
+CITIES_URL = f"{API_HOST}/shared-services/locations/graphql"
+MOVIES_URL = f"{API_HOST}/v2/billboards/graphql"
+BILLBOARD_URL = f"{API_HOST}/v1/billboards/graphql"
+
+_IMPERSONATE = "chrome124"
+_TIMEOUT_S = 20
+_BACKOFFS = (1.0, 3.0)  # up to 3 attempts on transient errors
+
+_CITIES_QUERY = """
+query Cities($countryId: String!) {
+  cities(country_id: $countryId) {
+    edges {
+      node {
+        id name timezone
+        cinemas {
+          id vistaId type name cityId lat lng businessType alias regionId
+        }
+        regions { regionId regionName }
+      }
+    }
+  }
+}
+""".strip()
+
+_MOVIES_QUERY = """
+query Movies($countryId: String!, $category: String, $cinemas: String, $limit: Int) {
+  movies(countryId: $countryId, category: $category, cinemas: $cinemas, limit: $limit) {
+    totalCount
+    edges {
+      node {
+        id name originalName rating ratingDescription
+        genre synopsis length languages formats
+      }
+    }
+  }
+}
+""".strip()
+
+_BILLBOARD_QUERY = """
+query Billboard($countryId: String!, $cinemaId: String!, $timezone: String!, $isOffSelectorDays: Boolean!) {
+  billboardByCinema(countryId: $countryId, cinemaId: $cinemaId, timezone: $timezone, isOffSelectorDays: $isOffSelectorDays) {
+    dates
+    schedules {
+      cinemaId cityId movieId
+      dates {
+        date
+        languages {
+          language displayLanguage
+          showtimes {
+            format { name }
+            sessionId datetime screen
+            experience { name }
+            movieVistaId cinemaVistaId
+          }
+        }
+      }
+    }
+  }
+}
+""".strip()
+
+
+class ApiClient:
+    """Wraps a curl_cffi AsyncSession + our ApiKeyStore.
+
+    Reuse one instance for the whole scrape — the session pools TCP
+    connections to api-g.cinepolis.com.
+    """
+
+    def __init__(self, apikey_store: ApiKeyStore) -> None:
+        self._store = apikey_store
+        self._session: cffi_requests.AsyncSession | None = None
+
+    async def __aenter__(self) -> "ApiClient":
+        self._session = cffi_requests.AsyncSession(
+            impersonate=_IMPERSONATE, timeout=_TIMEOUT_S,
+        )
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        if self._session is not None:
+            await self._session.close()
+            self._session = None
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "x-apikey": self._store.key,
+            "country-id": "MX",
+            "language": "es",
+            "origin": "https://cinepolis.com",
+            "referer": "https://cinepolis.com/",
+        }
+
+    async def _post(self, url: str, payload: dict[str, Any]) -> dict:
+        """POST with retry: transient errors get backoff; 401 triggers key refresh."""
+        assert self._session is not None, "ApiClient not entered"
+
+        last_err: Exception | None = None
+        refreshed_once = False
+
+        for attempt in range(len(_BACKOFFS) + 1):
+            if attempt > 0:
+                await asyncio.sleep(_BACKOFFS[attempt - 1] * (0.8 + random.random() * 0.4))
+            try:
+                r = await self._session.post(url, json=payload, headers=self._headers())
+                if r.status_code == 401 and not refreshed_once:
+                    log.warning("api.unauthorized_refreshing_key", url=url)
+                    await self._store.refresh()
+                    refreshed_once = True
+                    # Retry immediately with the new key, don't consume an attempt.
+                    r = await self._session.post(url, json=payload, headers=self._headers())
+                if r.status_code == 200:
+                    return r.json()
+                raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+                log.warning(
+                    "api.retry", url=url, attempt=attempt + 1, error=str(e)[:200],
+                )
+        assert last_err is not None
+        raise last_err
+
+    async def fetch_cities(self) -> dict:
+        return await self._post(CITIES_URL, {
+            "operationName": "Cities",
+            "variables": {"countryId": "MX"},
+            "query": _CITIES_QUERY,
+        })
+
+    async def fetch_movies_for_cinema(self, cinema_slug: str, *, category: str = "now-playing") -> dict:
+        return await self._post(MOVIES_URL, {
+            "operationName": "Movies",
+            "variables": {
+                "countryId": "MX",
+                "category": category,
+                "cinemas": cinema_slug,
+                "limit": 100,
+            },
+            "query": _MOVIES_QUERY,
+        })
+
+    async def fetch_billboard_for_cinema(self, cinema_slug: str, *,
+                                         timezone: str = "America/Mexico_City") -> dict:
+        return await self._post(BILLBOARD_URL, {
+            "operationName": "Billboard",
+            "variables": {
+                "countryId": "MX",
+                "cinemaId": cinema_slug,
+                "timezone": timezone,
+                "isOffSelectorDays": True,
+            },
+            "query": _BILLBOARD_QUERY,
+        })

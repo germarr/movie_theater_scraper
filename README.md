@@ -1,24 +1,52 @@
 # Cinépolis MX Scraper
 
-Daily scraper for Cinépolis Mexico. Uses Playwright to visit every theater
-page and record today's movie catalog (with formats and languages) into a
-local SQLite database for later analysis.
+Daily scraper for Cinépolis Mexico. Calls the site's own GraphQL API
+directly (bypassing Cloudflare via `curl_cffi` Chrome TLS impersonation
+and the SPA's static `x-apikey`) to collect:
+
+- **Theaters** — every Cinépolis cinema in Mexico with city, state, coordinates
+- **Movie catalog** — today's movies playing at each theater with formats + languages
+- **Showtimes (opt-in)** — per-showing datetime, format, language, screen for
+  the next ~16-25 days per theater
+
+Data lands in local SQLite for later analysis (e.g. with the included
+marimo notebook).
 
 ## Setup
 
 ```bash
 uv sync --extra dev
+# Only needed if you expect the api-key to rotate (fallback path):
 uv run playwright install chromium
 ```
 
-## Run once (ad-hoc)
+## Run
 
 ```bash
+# Full scrape — catalog only, all theaters
 uv run python main.py
+
+# Catalog + per-showing times (opt-in)
+uv run python main.py --showtimes
 ```
 
-Data lands in `data/cinepolis.db`. Logs stream to stderr and to
-`logs/scraper.log` (10 MB × 5 rotated files).
+No browser windows open under normal operation. Data lands in
+`data/cinepolis.db`. Logs stream to stderr and `logs/scraper.log`.
+
+**Performance:** ~500 theaters, catalog + showtimes, concurrency 3 → under
+30 seconds total. Bump `CINEPOLIS_CONCURRENCY` for faster runs if the API
+tolerates it.
+
+## API-key auto-refresh
+
+The scraper reads Cinépolis's static `x-apikey` from `./data/apikey.txt`
+(or falls back to a bundled default on first run). If Cinépolis rotates
+the key, the next request will return HTTP 401 — the scraper then opens
+Chromium via Playwright, sniffs the current key from a real request, and
+saves it to disk. Subsequent runs use the refreshed key.
+
+If refresh fails (Playwright not installed, browser can't launch, etc.),
+the whole run fails with an informative error.
 
 ## Configuration
 
@@ -27,18 +55,19 @@ All settings are optional environment variables:
 | Variable                       | Default                | Purpose                          |
 |--------------------------------|------------------------|----------------------------------|
 | `CINEPOLIS_DB_PATH`            | `./data/cinepolis.db`  | SQLite file location             |
-| `CINEPOLIS_CONCURRENCY`        | `3`                    | Concurrent browser contexts      |
-| `CINEPOLIS_HEADLESS`           | `true`                 | Run Chromium headless            |
+| `CINEPOLIS_CONCURRENCY`        | `3`                    | Concurrent API request workers   |
 | `CINEPOLIS_LOG_PATH`           | `./logs/scraper.log`   | JSON log destination             |
 | `CINEPOLIS_LOG_LEVEL`          | `INFO`                 | structlog level                  |
 | `CINEPOLIS_MAX_RUN_MINUTES`    | `45`                   | Whole-run soft limit             |
 
+(The `CINEPOLIS_HEADLESS` variable is unused now that the runtime path
+doesn't open a browser; only the api-key refresh does, and it forces
+headed because the site blocks headless.)
+
 ## Cron (daily)
 
-Add to `crontab -e` (adjust hour to taste — 6 AM local shown):
-
 ```
-0 6 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python main.py >> logs/cron.log 2>&1
+0 6 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python main.py --showtimes >> logs/cron.log 2>&1
 ```
 
 ## Data model
@@ -59,18 +88,18 @@ Tables:
 
 ```bash
 # By slug (inline or via file)
-uv run python main.py --headed --theaters cinepolis-ajusco-cdmx,cinepolis-vip-mitikah-cdmx
-uv run python main.py --headed --theaters-file theaters.csv
+uv run python main.py --theaters cinepolis-ajusco-cdmx,cinepolis-vip-mitikah-cdmx
+uv run python main.py --theaters-file theaters.csv
 
 # By city (case-insensitive)
-uv run python main.py --headed --city CDMX
-uv run python main.py --headed --city CDMX,Monterrey,Guadalajara
+uv run python main.py --city CDMX
+uv run python main.py --city CDMX,Monterrey,Guadalajara
 
 # By state
-uv run python main.py --headed --state "Ciudad de México,Jalisco"
+uv run python main.py --state "Ciudad de México,Jalisco"
 
-# Also scrape per-showing times into the showtimes table
-uv run python main.py --headed --city CDMX --showtimes
+# Also scrape per-showing times
+uv run python main.py --city CDMX --showtimes
 ```
 
 ## Regenerating theaters.csv
@@ -90,6 +119,6 @@ uv run python scripts/backfill_state.py --csv theaters.csv
 ## Tests
 
 ```bash
-uv run pytest                # unit tests (parser + db)
+uv run pytest                # unit tests (parser + db + models + config)
 uv run pytest -m e2e         # opt-in live smoke test
 ```
