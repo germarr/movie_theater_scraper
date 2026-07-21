@@ -140,7 +140,12 @@ async def _worker(
         await fetcher.close()
 
 
-async def run(cfg: Config, *, limit: int | None = None) -> int:
+async def run(
+    cfg: Config,
+    *,
+    limit: int | None = None,
+    only_slugs: set[str] | None = None,
+) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     today = dt.date.today().isoformat()
@@ -148,7 +153,11 @@ async def run(cfg: Config, *, limit: int | None = None) -> int:
     db = Database(cfg.db_path)
     db.init_schema()
     run_id = db.start_run(started_at=started_at)
-    log.info("run.start", run_id=run_id, today=today, concurrency=cfg.concurrency, limit=limit)
+    log.info(
+        "run.start", run_id=run_id, today=today,
+        concurrency=cfg.concurrency, limit=limit,
+        only_slugs=len(only_slugs) if only_slugs else None,
+    )
 
     pool = BrowserPool(headless=cfg.headless)
     await pool.start()
@@ -158,6 +167,12 @@ async def run(cfg: Config, *, limit: int | None = None) -> int:
         theaters = await discover_theaters(pool)
         for t in theaters:
             db.upsert_theater(t, today=today)
+        if only_slugs is not None:
+            discovered = {t.external_id for t in theaters}
+            missing = only_slugs - discovered
+            if missing:
+                log.warning("run.unknown_slugs", missing=sorted(missing))
+            theaters = [t for t in theaters if t.external_id in only_slugs]
         if limit is not None:
             theaters = theaters[:limit]
         total = len(theaters)
@@ -237,6 +252,26 @@ async def run(cfg: Config, *, limit: int | None = None) -> int:
         db.close()
 
 
+def _load_slugs(path: str) -> set[str]:
+    """Parse a slug list file. Accepts a CSV with an `external_id` column
+    (as produced by `sqlite3 -header -csv`), or one slug per line."""
+    p = Path(path)
+    text = p.read_text(encoding="utf-8").strip()
+    if not text:
+        return set()
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    header = lines[0]
+    if "," in header and "external_id" in header.lower():
+        cols = [c.strip().lower() for c in header.split(",")]
+        try:
+            idx = cols.index("external_id")
+        except ValueError:
+            idx = 0
+        return {ln.split(",")[idx].strip().strip('"') for ln in lines[1:]}
+    # Plain newline-delimited slugs.
+    return set(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="cinepolis-scraper")
     parser.add_argument("--headed", action="store_true", help="run browser headed")
@@ -244,11 +279,27 @@ def main() -> int:
         "--limit", type=int, default=None,
         help="only scrape the first N discovered theaters (for smoke tests)",
     )
+    parser.add_argument(
+        "--theaters", type=str, default=None,
+        help="comma-separated theater slugs to scrape (e.g. 'plaza-acambaro,acapulco-renacimiento')",
+    )
+    parser.add_argument(
+        "--theaters-file", type=str, default=None,
+        help="path to a CSV (with external_id column) or newline-delimited slug list",
+    )
     args = parser.parse_args()
+
+    only_slugs: set[str] | None = None
+    if args.theaters:
+        only_slugs = {s.strip() for s in args.theaters.split(",") if s.strip()}
+    if args.theaters_file:
+        file_slugs = _load_slugs(args.theaters_file)
+        only_slugs = file_slugs if only_slugs is None else (only_slugs | file_slugs)
+
     cfg = Config.from_env()
     if args.headed:
         cfg = Config(**{**cfg.__dict__, "headless": False})
-    return asyncio.run(run(cfg, limit=args.limit))
+    return asyncio.run(run(cfg, limit=args.limit, only_slugs=only_slugs))
 
 
 if __name__ == "__main__":
