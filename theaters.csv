@@ -1,500 +1,500 @@
-external_id,name,city,latitude,longitude,url
-acapulco-renacimiento,"Acapulco Renacimiento",Acapulco,16.9,-99.832,https://cinepolis.com/mx/complejo/acapulco-renacimiento
-cinepolis-galerias-diana-acapulco,"Diana Acapulco",Acapulco,16.861,-99.873,https://cinepolis.com/mx/complejo/cinepolis-galerias-diana-acapulco
-cinepolis-vip-galerias-diana-acapulco,"Diana Acapulco",Acapulco,16.861,99.873,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-diana-acapulco
-cinepolis-galerias-acapulco,"Galerías Acapulco",Acapulco,16.861,-99.883,https://cinepolis.com/mx/complejo/cinepolis-galerias-acapulco
-cinepolis-patio-acapulco,"Patio Acapulco",Acapulco,16.832813512801,-99.810525778558,https://cinepolis.com/mx/complejo/cinepolis-patio-acapulco
-cinepolis-pie-de-la-cuesta,"Pie de la Cuesta",Acapulco,16.858,-99.916,https://cinepolis.com/mx/complejo/cinepolis-pie-de-la-cuesta
-cinepolis-la-florida-acayucan,"La Florida",Acayucan,17.939588,-94.909798,https://cinepolis.com/mx/complejo/cinepolis-la-florida-acayucan
-plaza-acambaro,"Plaza Acámbaro","Acámbaro",20.0380333,-100.711999,https://cinepolis.com/mx/complejo/plaza-acambaro
-cinepolis-aguascalientes,Aguascalientes,Aguascalientes,21.903,-102.315,https://cinepolis.com/mx/complejo/cinepolis-aguascalientes
-cinepolis-altaria-aguascalientes,Altaria,Aguascalientes,21.925,-102.29,https://cinepolis.com/mx/complejo/cinepolis-altaria-aguascalientes
-cinepolis-vip-altaria-aguascalientes,Altaria,Aguascalientes,21.925,-102.29,https://cinepolis.com/mx/complejo/cinepolis-vip-altaria-aguascalientes
-cinepolis-espacio-aguascalientes,"Espacio Aguascalientes",Aguascalientes,21.880299,-102.260243,https://cinepolis.com/mx/complejo/cinepolis-espacio-aguascalientes
-cinepolis-sur-aguascalientes,"Sur Aguascalientes",Aguascalientes,21.852,-102.293,https://cinepolis.com/mx/complejo/cinepolis-sur-aguascalientes
-cinepolis-velaria-mall-aguascalientes,"Velaria Mall",Aguascalientes,21.85884,-102.315839,https://cinepolis.com/mx/complejo/cinepolis-velaria-mall-aguascalientes
-cinepolis-plaza-paseo-akia-apatzingan,"Plaza Paseo Akia Apatzingán","Apatzingán",19.087008,-102.374092,https://cinepolis.com/mx/complejo/cinepolis-plaza-paseo-akia-apatzingan
-cinepolis-plaza-comercial-apizaco,"Plaza Comercial Apizaco",Apizaco,19.412358,-98.13135,https://cinepolis.com/mx/complejo/cinepolis-plaza-comercial-apizaco
-cinepolis-galerias-metropolitana-autlan-autlan-de-navarro,"Galerías Metropolitana Autlán","Autlán de Navarro",19.766685,-104.350731,https://cinepolis.com/mx/complejo/cinepolis-galerias-metropolitana-autlan-autlan-de-navarro
-cinepolis-ajusco-cdmx,Ajusco,CDMX,19.299,-99.213,https://cinepolis.com/mx/complejo/cinepolis-ajusco-cdmx
-cinepolis-anfora-cdmx,Anfora,CDMX,19.436186,-99.109684,https://cinepolis.com/mx/complejo/cinepolis-anfora-cdmx
-cinepolis-city-center-zona-esmeralda-cdmx,"City Center Zona Esmeralda",CDMX,19.548425,-99.288006,https://cinepolis.com/mx/complejo/cinepolis-city-center-zona-esmeralda-cdmx
-cinepolis-copilco-cdmx,Copilco,CDMX,19.335388,-99.157622,https://cinepolis.com/mx/complejo/cinepolis-copilco-cdmx
-cinepolis-diana-cdmx,Diana,CDMX,19.426,-99.171,https://cinepolis.com/mx/complejo/cinepolis-diana-cdmx
-cinepolis-encuentro-fortuna-cdmx,"Encuentro Fortuna",CDMX,19.483086,-99.133411,https://cinepolis.com/mx/complejo/cinepolis-encuentro-fortuna-cdmx
-cinepolis-vip-encuentro-fortuna-cdmx,"Encuentro Fortuna",CDMX,19.483086,-99.133411,https://cinepolis.com/mx/complejo/cinepolis-vip-encuentro-fortuna-cdmx
-cinepolis-encuentro-tlalnepantla-cdmx,"Encuentro Tlalnepantla",CDMX,19.532049,-99.172937,https://cinepolis.com/mx/complejo/cinepolis-encuentro-tlalnepantla-cdmx
-cinepolis-ermita-cdmx,Ermita,CDMX,19.347,-99.018,https://cinepolis.com/mx/complejo/cinepolis-ermita-cdmx
-cinepolis-forum-buenavista-cdmx,"Fórum Buenavista",CDMX,19.44737,-99.15205,https://cinepolis.com/mx/complejo/cinepolis-forum-buenavista-cdmx
-cinepolis-galerias-atizapan-cdmx,"Galerías Atizapán",CDMX,19.549,-99.274,https://cinepolis.com/mx/complejo/cinepolis-galerias-atizapan-cdmx
-cinepolis-vip-galerias-atizapan-cdmx,"Galerías Atizapán",CDMX,19.549,-99.274,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-atizapan-cdmx
-cinepolis-gran-terraza-coapa-cdmx,"Gran Terraza Coapa",CDMX,19.294729,-99.127679,https://cinepolis.com/mx/complejo/cinepolis-gran-terraza-coapa-cdmx
-cinepolis-vip-gran-terraza-coapa-cdmx,"Gran Terraza Coapa",CDMX,19.294617,-99.127679,https://cinepolis.com/mx/complejo/cinepolis-vip-gran-terraza-coapa-cdmx
-cinepolis-gustavo-baz-cdmx,"Gustavo Baz",CDMX,19.509692,-99.220031,https://cinepolis.com/mx/complejo/cinepolis-gustavo-baz-cdmx
-cinepolis-hollywood-cdmx,Hollywood,CDMX,19.4532251,-99.2206401,https://cinepolis.com/mx/complejo/cinepolis-hollywood-cdmx
-cinepolis-vip-interlomas-cdmx,Interlomas,CDMX,19.402,-99.269,https://cinepolis.com/mx/complejo/cinepolis-vip-interlomas-cdmx
-cinepolis-la-cuspide-cdmx,"La Cúspide",CDMX,19.515,-99.268,https://cinepolis.com/mx/complejo/cinepolis-la-cuspide-cdmx
-cinepolis-vip-la-cuspide-cdmx,"La Cúspide",CDMX,19.515,-99.268,https://cinepolis.com/mx/complejo/cinepolis-vip-la-cuspide-cdmx
-cinepolis-las-antenas-cdmx,"Las Antenas",CDMX,19.31379,-99.076371,https://cinepolis.com/mx/complejo/cinepolis-las-antenas-cdmx
-cinepolis-magno-centro-interlomas-cdmx,"Magno Centro Interlomas",CDMX,19.406915,-99.272069,https://cinepolis.com/mx/complejo/cinepolis-magno-centro-interlomas-cdmx
-cinepolis-miramontes-cdmx,Miramontes,CDMX,19.309,-99.125,https://cinepolis.com/mx/complejo/cinepolis-miramontes-cdmx
-cinepolis-vip-miyana-polanco-cdmx,"Miyana Polanco",CDMX,19.438951,-99.199661,https://cinepolis.com/mx/complejo/cinepolis-vip-miyana-polanco-cdmx
-cinepolis-mitikah-cdmx,"Mítikah",CDMX,19.360721308837,-99.167936885684,https://cinepolis.com/mx/complejo/cinepolis-mitikah-cdmx
-cinepolis-vip-mitikah-cdmx,"Mítikah",CDMX,19.360721308837,-99.167936885684,https://cinepolis.com/mx/complejo/cinepolis-vip-mitikah-cdmx
-cinepolis-oasis-coyoacan-cdmx,"Oasis Coyoacán",CDMX,19.345815,-99.179914,https://cinepolis.com/mx/complejo/cinepolis-oasis-coyoacan-cdmx
-cinepolis-vip-oasis-coyoacan-cdmx,"Oasis Coyoacán",CDMX,19.345815,-99.179914,https://cinepolis.com/mx/complejo/cinepolis-vip-oasis-coyoacan-cdmx
-cinepolis-pabellon-cuemanco-cdmx,"Pabellón Cuemanco",CDMX,19.295,-99.108184,https://cinepolis.com/mx/complejo/cinepolis-pabellon-cuemanco-cdmx
-cinepolis-pabellon-rio-de-los-remedios-cdmx,"Pabellón Río de los Remedios",CDMX,19.519311,-99.117738,https://cinepolis.com/mx/complejo/cinepolis-pabellon-rio-de-los-remedios-cdmx
-cinepolis-parque-jardin-azcapotzalco-cdmx,"Parque Jardín Azcapotzalco",CDMX,19.468083,-99.160611,https://cinepolis.com/mx/complejo/cinepolis-parque-jardin-azcapotzalco-cdmx
-cinepolis-parque-tepeyac-cdmx,"Parque Tepeyac",CDMX,19.477328,-99.099956,https://cinepolis.com/mx/complejo/cinepolis-parque-tepeyac-cdmx
-cinepolis-parque-toreo-cdmx,"Parque Toreo",CDMX,19.454352,-99.219165,https://cinepolis.com/mx/complejo/cinepolis-parque-toreo-cdmx
-cinepolis-vip-parque-toreo-cdmx,"Parque Toreo",CDMX,19.454352,-99.219165,https://cinepolis.com/mx/complejo/cinepolis-vip-parque-toreo-cdmx
-cinepolis-paseo-acoxpa-cdmx,"Paseo Acoxpa",CDMX,19.297,-99.135,https://cinepolis.com/mx/complejo/cinepolis-paseo-acoxpa-cdmx
-cinepolis-vip-paseo-acoxpa-cdmx,"Paseo Acoxpa",CDMX,19.300465,-99.136577,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-acoxpa-cdmx
-cinepolis-vip-paseo-arcos-bosques-cdmx,"Paseo Arcos Bosques",CDMX,19.387,-99.252,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-arcos-bosques-cdmx
-cinepolis-paseo-interlomas-cdmx,"Paseo Interlomas",CDMX,19.397,-99.282,https://cinepolis.com/mx/complejo/cinepolis-paseo-interlomas-cdmx
-cinepolis-vip-paseo-interlomas-cdmx,"Paseo Interlomas",CDMX,19.397,-99.282,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-interlomas-cdmx
-cinepolis-patio-santa-fe-cdmx,"Patio Santa Fe",CDMX,19.377046,-99.254639,https://cinepolis.com/mx/complejo/cinepolis-patio-santa-fe-cdmx
-cinepolis-patio-tlalpan-cdmx,"Patio Tlalpan",CDMX,19.28413,-99.176627,https://cinepolis.com/mx/complejo/cinepolis-patio-tlalpan-cdmx
-cinepolis-patio-universidad-cdmx,"Patio Universidad",CDMX,19.365521,-99.167037,https://cinepolis.com/mx/complejo/cinepolis-patio-universidad-cdmx
-cinepolis-pedregal-atizapan-cdmx,"Pedregal Atizapán",CDMX,19.594,-99.263,https://cinepolis.com/mx/complejo/cinepolis-pedregal-atizapan-cdmx
-cinepolis-perisur-cdmx,Perisur,CDMX,19.304,-99.191,https://cinepolis.com/mx/complejo/cinepolis-perisur-cdmx
-cinepolis-vip-perisur-cdmx,Perisur,CDMX,19.304,-99.191,https://cinepolis.com/mx/complejo/cinepolis-vip-perisur-cdmx
-cinepolis-plaza-aeropuerto-cdmx,"Plaza Aeropuerto",CDMX,19.419,-99.094,https://cinepolis.com/mx/complejo/cinepolis-plaza-aeropuerto-cdmx
-cinepolis-plaza-carso-cdmx,"Plaza Carso",CDMX,19.441,-99.202,https://cinepolis.com/mx/complejo/cinepolis-plaza-carso-cdmx
-cinepolis-vip-plaza-carso-cdmx,"Plaza Carso",CDMX,19.441,-99.202,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-carso-cdmx
-cinepolis-plaza-central-cdmx,"Plaza Central",CDMX,19.377,-99.096,https://cinepolis.com/mx/complejo/cinepolis-plaza-central-cdmx
-cinepolis-plaza-crystal-atizapan-cdmx,"Plaza Crystal Atizapán",CDMX,19.562325,-99.242834,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-atizapan-cdmx
-cinepolis-plaza-cuitlahuac-cdmx,"Plaza Cuitláhuac",CDMX,19.460565,-99.177387,https://cinepolis.com/mx/complejo/cinepolis-plaza-cuitlahuac-cdmx
-cinepolis-plaza-oriente-cdmx,"Plaza Oriente",CDMX,19.4845,-99.0932,https://cinepolis.com/mx/complejo/cinepolis-plaza-oriente-cdmx
-cinepolis-vip-plaza-satelite-cdmx,"Plaza Satélite",CDMX,19.510061,-99.233435,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-satelite-cdmx
-cinepolis-plaza-tepeyac-cdmx,"Plaza Tepeyac",CDMX,19.4716,-99.1181,https://cinepolis.com/mx/complejo/cinepolis-plaza-tepeyac-cdmx
-cinepolis-plaza-tlatelolco-cdmx,"Plaza Tlatelolco",CDMX,19.450446,-99.140705,https://cinepolis.com/mx/complejo/cinepolis-plaza-tlatelolco-cdmx
-cinepolis-portal-centenario-cdmx,"Portal Centenario",CDMX,19.362244675606,-99.223874752221,https://cinepolis.com/mx/complejo/cinepolis-portal-centenario-cdmx
-cinepolis-portal-churubusco-cdmx,"Portal Churubusco",CDMX,19.369,-99.121,https://cinepolis.com/mx/complejo/cinepolis-portal-churubusco-cdmx
-cinepolis-portal-san-angel-cdmx,"Portal San Ángel",CDMX,19.361258,-99.19065,https://cinepolis.com/mx/complejo/cinepolis-portal-san-angel-cdmx
-cinepolis-vip-portal-san-angel-cdmx,"Portal San Ángel",CDMX,19.361258,-99.19065,https://cinepolis.com/mx/complejo/cinepolis-vip-portal-san-angel-cdmx
-cinepolis-puerta-aragon-cdmx,"Puerta Aragón",CDMX,19.480006121965,-99.065282777519,https://cinepolis.com/mx/complejo/cinepolis-puerta-aragon-cdmx
-cinepolis-puerta-tlatelolco-cdmx,"Puerta Tlatelolco",CDMX,19.4560316,-99.141879,https://cinepolis.com/mx/complejo/cinepolis-puerta-tlatelolco-cdmx
-cinepolis-punto-atizapan-cdmx,"Punto Atizapán",CDMX,19.567349,-99.25015,https://cinepolis.com/mx/complejo/cinepolis-punto-atizapan-cdmx
-cinepolis-vip-samara-cdmx,Samara,CDMX,19.367887,-99.259219,https://cinepolis.com/mx/complejo/cinepolis-vip-samara-cdmx
-cinepolis-satelite-cdmx,"Satélite",CDMX,19.51,-99.233,https://cinepolis.com/mx/complejo/cinepolis-satelite-cdmx
-cinepolis-sentura-tlalnepantla-cdmx,"Sentura Tlalnepantla",CDMX,19.539977,-99.215642,https://cinepolis.com/mx/complejo/cinepolis-sentura-tlalnepantla-cdmx
-cinepolis-vip-sentura-tlalnepantla-cdmx,"Sentura Tlalnepantla",CDMX,19.539977,-99.215642,https://cinepolis.com/mx/complejo/cinepolis-vip-sentura-tlalnepantla-cdmx
-cinepolis-torres-lindavista-cdmx,"Torres Lindavista",CDMX,19.506,-99.145,https://cinepolis.com/mx/complejo/cinepolis-torres-lindavista-cdmx
-cinepolis-town-center-el-rosario-cdmx,"Town Center El Rosario",CDMX,19.50253,-99.20369,https://cinepolis.com/mx/complejo/cinepolis-town-center-el-rosario-cdmx
-cinepolis-town-center-nicolas-romero-cdmx,"Town Center Nicolás Romero",CDMX,19.629353,-99.298402,https://cinepolis.com/mx/complejo/cinepolis-town-center-nicolas-romero-cdmx
-cinepolis-universidad-cdmx,Universidad,CDMX,19.367,-99.167,https://cinepolis.com/mx/complejo/cinepolis-universidad-cdmx
-cinepolis-vip-universidad-cdmx,Universidad,CDMX,19.367,-99.167,https://cinepolis.com/mx/complejo/cinepolis-vip-universidad-cdmx
-cinepolis-via-vallejo-cdmx,"Via Vallejo",CDMX,19.487002,-99.152464,https://cinepolis.com/mx/complejo/cinepolis-via-vallejo-cdmx
-cinepolis-vip-via-vallejo-cdmx,"Via Vallejo",CDMX,19.487002,-99.152464,https://cinepolis.com/mx/complejo/cinepolis-vip-via-vallejo-cdmx
-cinepolis-viaducto-cdmx,Viaducto,CDMX,19.4055432,-99.110605,https://cinepolis.com/mx/complejo/cinepolis-viaducto-cdmx
-cinepolis-vista-norte-cdmx,"Vista Norte",CDMX,19.501809,-99.121016,https://cinepolis.com/mx/complejo/cinepolis-vista-norte-cdmx
-cinepolis-caborca,Caborca,Caborca,30.709149,-112.1732,https://cinepolis.com/mx/complejo/cinepolis-caborca
-cinepolis-plaza-cadereyta,"Plaza Cadereyta",Cadereyta,25.574653,-100.002972,https://cinepolis.com/mx/complejo/cinepolis-plaza-cadereyta
-cinepolis-plaza-camargo,"Plaza Camargo",Camargo,27.667694,-105.170041,https://cinepolis.com/mx/complejo/cinepolis-plaza-camargo
-cinepolis-galerias-campeche,"Galerías Campeche",Campeche,19.856816,-90.522895,https://cinepolis.com/mx/complejo/cinepolis-galerias-campeche
-cinepolis-vip-galerias-campeche,"Galerías Campeche",Campeche,19.856816,-90.522895,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-campeche
-cinepolis-arco-norte-cancun,"Arco Norte","Cancún",21.175874,-86.91362,https://cinepolis.com/mx/complejo/cinepolis-arco-norte-cancun
-cinepolis-cancun-mall,"Cancún Mall","Cancún",21.182,-86.851,https://cinepolis.com/mx/complejo/cinepolis-cancun-mall
-cinepolis-la-gran-plaza-cancun,"La Gran Plaza Cancún","Cancún",21.134,-86.854,https://cinepolis.com/mx/complejo/cinepolis-la-gran-plaza-cancun
-cinepolis-las-tiendas-cancun,"Las Tiendas Cancún","Cancún",21.160304489023,-86.853485606824,https://cinepolis.com/mx/complejo/cinepolis-las-tiendas-cancun
-cinepolis-vip-plaza-las-americas-cancun,"Plaza Las Américas","Cancún",21.148,-86.824,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-las-americas-cancun
-cinepolis-plaza-las-americas-cancun,"Plaza Las Américas Cancún","Cancún",21.1481,-86.824,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-cancun
-cinepolis-puerto-cancun,"Puerto Cancún","Cancún",21.160439,-86.807806,https://cinepolis.com/mx/complejo/cinepolis-puerto-cancun
-cinepolis-vip-puerto-cancun,"Puerto Cancún","Cancún",21.160439,-86.807806,https://cinepolis.com/mx/complejo/cinepolis-vip-puerto-cancun
-cinepolis-punta-lakin-cancun,"Punta Lakin","Cancún",21.134260311122,-86.907135435191,https://cinepolis.com/mx/complejo/cinepolis-punta-lakin-cancun
-cinepolis-ciudad-acuna-cd-acuna,"Ciudad Acuña","Cd. Acuña",29.317,-100.947,https://cinepolis.com/mx/complejo/cinepolis-ciudad-acuna-cd-acuna
-cinepolis-cuauhtemoc-cd-cuauhtemoc,"Cuauhtémoc","Cd. Cuauhtémoc",28.41,-106.855,https://cinepolis.com/mx/complejo/cinepolis-cuauhtemoc-cd-cuauhtemoc
-cinepolis-ciudad-guzman-cd-guzman,"Ciudad Guzmán","Cd. Guzmán",19.6811,-103.474383,https://cinepolis.com/mx/complejo/cinepolis-ciudad-guzman-cd-guzman
-cinepolis-plaza-san-francisco-cd-hidalgo,"Plaza San Francisco","Cd. Hidalgo",19.683828,-100.546925,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-francisco-cd-hidalgo
-cinepolis-gran-patio-zaragoza-cd-juarez,"Gran Patio Zaragoza","Cd. Juárez",31.657,-106.439,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-zaragoza-cd-juarez
-cinepolis-juarez-centro-mall-cd-juarez,"Juárez Centro Mall","Cd. Juárez",31.741197,-106.487415,https://cinepolis.com/mx/complejo/cinepolis-juarez-centro-mall-cd-juarez
-cinepolis-la-monumental-cd-juarez,"La Monumental","Cd. Juárez",31.736763,-106.443925,https://cinepolis.com/mx/complejo/cinepolis-la-monumental-cd-juarez
-cinepolis-las-americas-juarez-cd-juarez,"Las Américas Juárez","Cd. Juárez",31.740501,-106.452009,https://cinepolis.com/mx/complejo/cinepolis-las-americas-juarez-cd-juarez
-cinepolis-las-misiones-cd-juarez,"Las Misiones","Cd. Juárez",31.685,-106.409,https://cinepolis.com/mx/complejo/cinepolis-las-misiones-cd-juarez
-cinepolis-vip-las-misiones-cd-juarez,"Las Misiones","Cd. Juárez",31.685,-106.409,https://cinepolis.com/mx/complejo/cinepolis-vip-las-misiones-cd-juarez
-cinepolis-pinocelli-cd-juarez,Pinocelli,"Cd. Juárez",31.636503,-106.409849,https://cinepolis.com/mx/complejo/cinepolis-pinocelli-cd-juarez
-cinepolis-plaza-areno-cd-juarez,"Plaza Areno","Cd. Juárez",31.582262,-106.362937,https://cinepolis.com/mx/complejo/cinepolis-plaza-areno-cd-juarez
-cinepolis-plaza-sendero-las-torres-cd-juarez,"Plaza Sendero Las Torres","Cd. Juárez",31.624,-106.395,https://cinepolis.com/mx/complejo/cinepolis-plaza-sendero-las-torres-cd-juarez
-cinepolis-sendero-ciudad-juarez-cd-juarez,"Sendero Ciudad Juárez","Cd. Juárez",31.693,-106.38,https://cinepolis.com/mx/complejo/cinepolis-sendero-ciudad-juarez-cd-juarez
-cinepolis-bella-vista-cd-obregon,"Bella Vista","Cd. Obregón",27.485,-109.959,https://cinepolis.com/mx/complejo/cinepolis-bella-vista-cd-obregon
-cinepolis-sendero-obregon-cd-obregon,"Sendero Obregón","Cd. Obregón",27.467771,-109.912987,https://cinepolis.com/mx/complejo/cinepolis-sendero-obregon-cd-obregon
-cinepolis-adelitas-cd-victoria,Adelitas,"Cd. Victoria",23.749399,-99.156198,https://cinepolis.com/mx/complejo/cinepolis-adelitas-cd-victoria
-cinepolis-plaza-campestre-cd-victoria,"Plaza Campestre","Cd. Victoria",23.762,-99.141,https://cinepolis.com/mx/complejo/cinepolis-plaza-campestre-cd-victoria
-cinepolis-vip-zentralia-cd-del-carmen,Zentralia,"Cd. del Carmen",18.649565675715,-91.805081317342,https://cinepolis.com/mx/complejo/cinepolis-vip-zentralia-cd-del-carmen
-cinepolis-zentralia-cd-del-carmen,"Zentralia Cd. del Carmen","Cd. del Carmen",18.649565675715,-91.805081317342,https://cinepolis.com/mx/complejo/cinepolis-zentralia-cd-del-carmen
-cinepolis-galerias-celaya,"Galerías Celaya",Celaya,20.53039,-100.779801,https://cinepolis.com/mx/complejo/cinepolis-galerias-celaya
-cinepolis-parque-celaya,"Parque Celaya",Celaya,20.546,-100.84,https://cinepolis.com/mx/complejo/cinepolis-parque-celaya
-cinepolis-patio-ayotla-chalco-ixtapaluca,"Patio Ayotla","Chalco - Ixtapaluca",19.32,-98.942,https://cinepolis.com/mx/complejo/cinepolis-patio-ayotla-chalco-ixtapaluca
-cinepolis-sendero-ixtapaluca-chalco-ixtapaluca,"Sendero Ixtapaluca","Chalco - Ixtapaluca",19.297,-98.881,https://cinepolis.com/mx/complejo/cinepolis-sendero-ixtapaluca-chalco-ixtapaluca
-cinepolis-sendero-valle-de-chalco-chalco-ixtapaluca,"Sendero Valle de Chalco","Chalco - Ixtapaluca",19.300306,-98.95425,https://cinepolis.com/mx/complejo/cinepolis-sendero-valle-de-chalco-chalco-ixtapaluca
-cinepolis-tezozomoc-chalco-ixtapaluca,"Tezozómoc","Chalco - Ixtapaluca",19.27648,-98.938304,https://cinepolis.com/mx/complejo/cinepolis-tezozomoc-chalco-ixtapaluca
-cinepolis-las-americas-chetumal,"Las Américas Chetumal",Chetumal,18.52,-88.323,https://cinepolis.com/mx/complejo/cinepolis-las-americas-chetumal
-cinepolis-chihuahua-av-vallarta,"Chihuahua Av. Vallarta",Chihuahua,28.673,-106.101,https://cinepolis.com/mx/complejo/cinepolis-chihuahua-av-vallarta
-cinepolis-fashion-mall-chihuahua,"Fashion Mall",Chihuahua,28.623,-106.115,https://cinepolis.com/mx/complejo/cinepolis-fashion-mall-chihuahua
-cinepolis-vip-fashion-mall-chihuahua,"Fashion Mall",Chihuahua,28.623,-106.115,https://cinepolis.com/mx/complejo/cinepolis-vip-fashion-mall-chihuahua
-cinepolis-paseo-central-chihuahua,"Paseo Central",Chihuahua,28.630459,-106.12156,https://cinepolis.com/mx/complejo/cinepolis-paseo-central-chihuahua
-cinepolis-paseo-nueva-espana-chihuahua,"Paseo Nueva España",Chihuahua,28.62395,-106.031704,https://cinepolis.com/mx/complejo/cinepolis-paseo-nueva-espana-chihuahua
-cinepolis-sendero-jabil-chihuahua,"Sendero Jabil Chihuahua",Chihuahua,28.722712,-106.112653,https://cinepolis.com/mx/complejo/cinepolis-sendero-jabil-chihuahua
-cinepolis-galerias-chilpancingo,"Galerías Chilpancingo",Chilpancingo,17.527,-99.491,https://cinepolis.com/mx/complejo/cinepolis-galerias-chilpancingo
-cinepolis-plaza-chilpancingo,"Plaza Chilpancingo",Chilpancingo,17.5436491,-99.5026703,https://cinepolis.com/mx/complejo/cinepolis-plaza-chilpancingo
-cinepolis-plaza-chimalhuacan,"Plaza Chimalhuacán","Chimalhuacán",19.411,-98.928,https://cinepolis.com/mx/complejo/cinepolis-plaza-chimalhuacan
-cinepolis-neza-cd-jardin-cd-nezahualcoyotl,"Neza Cd. Jardín","Ciudad Nezahualcoyotl",19.427,-99.024,https://cinepolis.com/mx/complejo/cinepolis-neza-cd-jardin-cd-nezahualcoyotl
-cinepolis-nezahualcoyotl-cd-nezahualcoyotl,"Nezahualcóyotl","Ciudad Nezahualcoyotl",19.401,-98.988,https://cinepolis.com/mx/complejo/cinepolis-nezahualcoyotl-cd-nezahualcoyotl
-cinepolis-nezahualcoyotl-norte-cd-nezahualcoyotl,"Nezahualcóyotl Norte","Ciudad Nezahualcoyotl",19.483,-99.036,https://cinepolis.com/mx/complejo/cinepolis-nezahualcoyotl-norte-cd-nezahualcoyotl
-cinepolis-coacalco-power-center,"Coacalco Power Center",Coacalco,19.63,-99.124,https://cinepolis.com/mx/complejo/cinepolis-coacalco-power-center
-cinepolis-cosmopol-coacalco,Cosmopol,Coacalco,19.632153,-99.124857,https://cinepolis.com/mx/complejo/cinepolis-cosmopol-coacalco
-cinepolis-vip-cosmopol-coacalco,Cosmopol,Coacalco,19.632153,-99.124857,https://cinepolis.com/mx/complejo/cinepolis-vip-cosmopol-coacalco
-cinepolis-zentralia-coacalco,"Zentralia Coacalco",Coacalco,19.632,-99.088,https://cinepolis.com/mx/complejo/cinepolis-zentralia-coacalco
-cinepolis-plaza-santa-cecilia,"MC Plaza Santa Cecilia",Coatepec,19.45136,-96.952142,https://cinepolis.com/mx/complejo/cinepolis-plaza-santa-cecilia
-cinepolis-acaya-coatzacoalcos,"Acaya Coatzacoalcos",Coatzacoalcos,18.143896,-94.513954,https://cinepolis.com/mx/complejo/cinepolis-acaya-coatzacoalcos
-cinepolis-el-dorado-coatzacoalcos,"El Dorado Coatzacoalcos",Coatzacoalcos,18.137673,-94.500801,https://cinepolis.com/mx/complejo/cinepolis-el-dorado-coatzacoalcos
-cinepolis-san-fernando-colima,"San Fernando",Colima,19.252317,-103.720925,https://cinepolis.com/mx/complejo/cinepolis-san-fernando-colima
-cinepolis-zentralia-colima,"Zentralia Colima",Colima,19.269,-103.702,https://cinepolis.com/mx/complejo/cinepolis-zentralia-colima
-cinepolis-comalcalco,Comalcalco,Comalcalco,18.267351053747,-93.218724220609,https://cinepolis.com/mx/complejo/cinepolis-comalcalco
-cinepolis-plaza-las-flores-comitan,"Plaza Las Flores Comitán","Comitán",16.214,-92.114,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-comitan
-cinepolis-cozumel,Cozumel,Cozumel,20.507,-86.955,https://cinepolis.com/mx/complejo/cinepolis-cozumel
-cinepolis-plaza-puerta-cozumel,"Plaza Puerta Cozumel",Cozumel,20.495928879169,-86.928964003658,https://cinepolis.com/mx/complejo/cinepolis-plaza-puerta-cozumel
-cinepolis-cuautla,Cuautla,Cuautla,18.847,-98.937,https://cinepolis.com/mx/complejo/cinepolis-cuautla
-cinepolis-averanda-cuernavaca,Averanda,Cuernavaca,18.933601,-99.197346,https://cinepolis.com/mx/complejo/cinepolis-averanda-cuernavaca
-cinepolis-cuernavaca,Cuernavaca,Cuernavaca,18.936,-99.191,https://cinepolis.com/mx/complejo/cinepolis-cuernavaca
-cinepolis-vip-cuernavaca,Cuernavaca,Cuernavaca,18.936,-99.191,https://cinepolis.com/mx/complejo/cinepolis-vip-cuernavaca
-cinepolis-plaza-portal-d10-cuernavaca,"Plaza Portal D10",Cuernavaca,18.9551,-99.237089,https://cinepolis.com/mx/complejo/cinepolis-plaza-portal-d10-cuernavaca
-cinepolis-culiacan,"Culiacán","Culiacán",24.8,-107.413,https://cinepolis.com/mx/complejo/cinepolis-culiacan
-cinepolis-vip-culiacan,"Culiacán","Culiacán",24.8,-107.413,https://cinepolis.com/mx/complejo/cinepolis-vip-culiacan
-cinepolis-vip-la-ceiba-culiacan,"La Ceiba","Culiacán",24.799426,-107.422402,https://cinepolis.com/mx/complejo/cinepolis-vip-la-ceiba-culiacan
-cinepolis-paseo-san-isidro-culiacan,"Paseo San Isidro","Culiacán",24.755822,-107.402746,https://cinepolis.com/mx/complejo/cinepolis-paseo-san-isidro-culiacan
-cinepolis-plaza-azahares-culiacan,"Plaza Azahares","Culiacán",24.775348,-107.456913,https://cinepolis.com/mx/complejo/cinepolis-plaza-azahares-culiacan
-cinepolis-sendero-ganadera-culiacan,"Sendero Ganadera Culiacán","Culiacán",24.825901,-107.427116,https://cinepolis.com/mx/complejo/cinepolis-sendero-ganadera-culiacan
-cinepolis-paseo-cunduacan,"Paseo Cunduacán","Cunduacán",18.066999,-93.176616,https://cinepolis.com/mx/complejo/cinepolis-paseo-cunduacan
-cinepolis-plaza-shangri-la-cordoba,"Plaza Shangri-La","Córdoba",18.902343,-96.961905,https://cinepolis.com/mx/complejo/cinepolis-plaza-shangri-la-cordoba
-cinepolis-delicias,Delicias,Delicias,28.189836,-105.462861,https://cinepolis.com/mx/complejo/cinepolis-delicias
-cinepolis-paseo-dolores-dolores-hidalgo,"Paseo Dolores","Dolores Hidalgo",21.159993,-100.929274,https://cinepolis.com/mx/complejo/cinepolis-paseo-dolores-dolores-hidalgo
-cinepolis-chedraui-durango,"Chedraui Durango",Durango,24.012198,-104.661076,https://cinepolis.com/mx/complejo/cinepolis-chedraui-durango
-cinepolis-durango,Durango,Durango,24.044,-104.628,https://cinepolis.com/mx/complejo/cinepolis-durango
-cinepolis-guadiana-durango,Guadiana,Durango,24.0134855,-104.691454,https://cinepolis.com/mx/complejo/cinepolis-guadiana-durango
-cinepolis-ecatepec-las-americas,"Ecatepec Las Américas",Ecatepec,19.584,-99.023,https://cinepolis.com/mx/complejo/cinepolis-ecatepec-las-americas
-cinepolis-vip-ecatepec-las-americas,"Ecatepec Las Américas",Ecatepec,19.5777539,-99.0223868,https://cinepolis.com/mx/complejo/cinepolis-vip-ecatepec-las-americas
-cinepolis-plaza-aragon-ecatepec,"Plaza Aragón",Ecatepec,19.53,-99.027,https://cinepolis.com/mx/complejo/cinepolis-plaza-aragon-ecatepec
-cinepolis-sendero-ecatepec,"Sendero Ecatepec",Ecatepec,19.619,-98.996,https://cinepolis.com/mx/complejo/cinepolis-sendero-ecatepec
-cinepolis-teleferico-mexicable-ecatepec,"Teleférico Mexicable",Ecatepec,19.55638694397,-99.080715217168,https://cinepolis.com/mx/complejo/cinepolis-teleferico-mexicable-ecatepec
-cinepolis-plaza-emiliano-zapata,"Plaza Emiliano Zapata","Emiliano Zapata",18.831562,-99.187607,https://cinepolis.com/mx/complejo/cinepolis-plaza-emiliano-zapata
-cinepolis-macroplaza-del-mar-ensenada,"Macroplaza del Mar",Ensenada,31.82,-116.601,https://cinepolis.com/mx/complejo/cinepolis-macroplaza-del-mar-ensenada
-cinepolis-plaza-marina-ensenada,"Plaza Marina",Ensenada,31.852,-116.616,https://cinepolis.com/mx/complejo/cinepolis-plaza-marina-ensenada
-cinepolis-sendero-ensenada,"Sendero Ensenada",Ensenada,31.8414718,-116.6355465,https://cinepolis.com/mx/complejo/cinepolis-sendero-ensenada
-cinepolis-la-plazoleta-garcia,"La Plazoleta García","García",25.794048,-100.582444,https://cinepolis.com/mx/complejo/cinepolis-la-plazoleta-garcia
-cinepolis-alameda-guadalajara,"Alameda Guadalajara",Guadalajara,20.674,-103.342,https://cinepolis.com/mx/complejo/cinepolis-alameda-guadalajara
-cinepolis-vip-andares-guadalajara,Andares,Guadalajara,20.709,-103.412,https://cinepolis.com/mx/complejo/cinepolis-vip-andares-guadalajara
-cinepolis-arboledas-guadalajara,Arboledas,Guadalajara,20.649,-103.386,https://cinepolis.com/mx/complejo/cinepolis-arboledas-guadalajara
-cinepolis-centro-magno-guadalajara,"Centro Magno",Guadalajara,20.674,-103.381,https://cinepolis.com/mx/complejo/cinepolis-centro-magno-guadalajara
-cinepolis-centro-sur-guadalajara,"Centro Sur",Guadalajara,20.597,-103.391,https://cinepolis.com/mx/complejo/cinepolis-centro-sur-guadalajara
-cinepolis-ciudadela-lifestyle-center-guadalajara,"Ciudadela Lifestyle Center",Guadalajara,20.649,-103.422,https://cinepolis.com/mx/complejo/cinepolis-ciudadela-lifestyle-center-guadalajara
-cinepolis-forum-tlaquepaque-guadalajara,"Fórum Tlaquepaque",Guadalajara,20.6483,-103.3193,https://cinepolis.com/mx/complejo/cinepolis-forum-tlaquepaque-guadalajara
-cinepolis-galerias-guadalajara,"Galerías Guadalajara",Guadalajara,20.677,-103.432,https://cinepolis.com/mx/complejo/cinepolis-galerias-guadalajara
-cinepolis-vip-galerias-guadalajara,"Galerías Guadalajara",Guadalajara,20.677,-103.432,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-guadalajara
-cinepolis-galerias-santa-anita-guadalajara,"Galerías Santa Anita",Guadalajara,20.554197,-103.469758,https://cinepolis.com/mx/complejo/cinepolis-galerias-santa-anita-guadalajara
-cinepolis-vip-galerias-santa-anita-guadalajara,"Galerías Santa Anita",Guadalajara,20.55474,-103.471811,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-santa-anita-guadalajara
-cinepolis-vip-gran-plaza-guadalajara,"Gran Plaza",Guadalajara,20.672809,-103.405577,https://cinepolis.com/mx/complejo/cinepolis-vip-gran-plaza-guadalajara
-cinepolis-gran-terraza-belenes-guadalajara,"Gran Terraza Belenes",Guadalajara,20.738736,-103.401622,https://cinepolis.com/mx/complejo/cinepolis-gran-terraza-belenes-guadalajara
-cinepolis-independencia-guadalajara,Independencia,Guadalajara,20.720393934088,-103.31817626953,https://cinepolis.com/mx/complejo/cinepolis-independencia-guadalajara
-cinepolis-la-gran-plaza-guadalajara,"La Gran Plaza",Guadalajara,20.675,-103.405,https://cinepolis.com/mx/complejo/cinepolis-la-gran-plaza-guadalajara
-cinepolis-la-normal-guadalajara,"La Normal",Guadalajara,20.693779108104,-103.35010528564,https://cinepolis.com/mx/complejo/cinepolis-la-normal-guadalajara
-cinepolis-la-perla-guadalajara,"La Perla",Guadalajara,20.645191742772,-103.41180600322,https://cinepolis.com/mx/complejo/cinepolis-la-perla-guadalajara
-cinepolis-vip-la-perla-guadalajara,"La Perla",Guadalajara,20.645191742772,-103.41180600322,https://cinepolis.com/mx/complejo/cinepolis-vip-la-perla-guadalajara
-cinepolis-la-rioja-urban-center-guadalajara,"La Rioja Urban Center",Guadalajara,20.570041,-103.457322,https://cinepolis.com/mx/complejo/cinepolis-la-rioja-urban-center-guadalajara
-cinepolis-las-torres-guadalajara,"Las Torres",Guadalajara,20.685629139656,-103.34804534912,https://cinepolis.com/mx/complejo/cinepolis-las-torres-guadalajara
-cinepolis-vip-midtown-jalisco-guadalajara,"Midtown Jalisco",Guadalajara,20.694065,-103.375872,https://cinepolis.com/mx/complejo/cinepolis-vip-midtown-jalisco-guadalajara
-cinepolis-multicenter-el-salto-guadalajara,"Multicenter El Salto",Guadalajara,20.560893,-103.284267,https://cinepolis.com/mx/complejo/cinepolis-multicenter-el-salto-guadalajara
-cinepolis-oblatos-guadalajara,Oblatos,Guadalajara,20.687307,-103.295875,https://cinepolis.com/mx/complejo/cinepolis-oblatos-guadalajara
-cinepolis-pabellon-guadalajara,"Pabellón Guadalajara",Guadalajara,20.709,-103.406,https://cinepolis.com/mx/complejo/cinepolis-pabellon-guadalajara
-cinepolis-plaza-mexico-guadalajara,"Plaza México",Guadalajara,20.679502,-103.400769,https://cinepolis.com/mx/complejo/cinepolis-plaza-mexico-guadalajara
-cinepolis-plaza-rio-nilo-guadalajara,"Plaza Río Nilo",Guadalajara,20.640339,-103.274947,https://cinepolis.com/mx/complejo/cinepolis-plaza-rio-nilo-guadalajara
-cinepolis-punto-oriente-guadalajara,"Punto Oriente",Guadalajara,20.679036,-103.291135,https://cinepolis.com/mx/complejo/cinepolis-punto-oriente-guadalajara
-cinepolis-punto-sur-guadalajara,"Punto Sur",Guadalajara,20.5700158,-103.455105,https://cinepolis.com/mx/complejo/cinepolis-punto-sur-guadalajara
-cinepolis-vip-punto-sur-guadalajara,"Punto Sur",Guadalajara,20.5685834,-103.455105,https://cinepolis.com/mx/complejo/cinepolis-vip-punto-sur-guadalajara
-cinepolis-real-center-guadalajara,"Real Center",Guadalajara,20.73377,-103.429157,https://cinepolis.com/mx/complejo/cinepolis-real-center-guadalajara
-cinepolis-tolsa-guadalajara,"Tolsá",Guadalajara,20.671,-103.359,https://cinepolis.com/mx/complejo/cinepolis-tolsa-guadalajara
-cinepolis-guasave,Guasave,Guasave,25.581298,-108.474678,https://cinepolis.com/mx/complejo/cinepolis-guasave
-cinepolis-san-antonio-gomez-palacio,"San Antonio Gomez Palacio","Gómez Palacio",25.59,-103.48,https://cinepolis.com/mx/complejo/cinepolis-san-antonio-gomez-palacio
-cinepolis-galerias-mall-hermosillo,"Galerías Mall Hermosillo",Hermosillo,29.068,-110.957,https://cinepolis.com/mx/complejo/cinepolis-galerias-mall-hermosillo
-cinepolis-vip-galerias-mall-hermosillo,"Galerías Mall Hermosillo",Hermosillo,29.068,-110.957,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-mall-hermosillo
-cinepolis-hermosillo,Hermosillo,Hermosillo,29.088,-110.964,https://cinepolis.com/mx/complejo/cinepolis-hermosillo
-cinepolis-sendero-hermosillo,"Sendero Hermosillo",Hermosillo,29.034,-110.94,https://cinepolis.com/mx/complejo/cinepolis-sendero-hermosillo
-cinepolis-escala-parral-hidalgo-del-parral,"Escala Parral","Hidalgo del Parral",26.934,-105.651,https://cinepolis.com/mx/complejo/cinepolis-escala-parral-hidalgo-del-parral
-cinepolis-puerta-huatulco-huatulco,"Puerta Huatulco","Huatulco ",15.762884,-96.128959,https://cinepolis.com/mx/complejo/cinepolis-puerta-huatulco-huatulco
-cinepolis-las-palmas-huauchinango,"Las Palmas Huauchinango",Huauchinango,20.174321,-98.054113,https://cinepolis.com/mx/complejo/cinepolis-las-palmas-huauchinango
-cinepolis-plaza-la-canada-huehuetoca,"Plaza La Cañada",Huehuetoca,19.840306,-99.23868,https://cinepolis.com/mx/complejo/cinepolis-plaza-la-canada-huehuetoca
-cinepolis-galerias-tamarindos-iguala,"Galerías Tamarindos",Iguala,18.341,-99.522,https://cinepolis.com/mx/complejo/cinepolis-galerias-tamarindos-iguala
-cinepolis-plaza-cibeles-irapuato,"Plaza Cibeles",Irapuato,20.671,-101.372,https://cinepolis.com/mx/complejo/cinepolis-plaza-cibeles-irapuato
-cinepolis-vip-plaza-cibeles-irapuato,"Plaza Cibeles Irapuato",Irapuato,20.680076,-101.38014,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-cibeles-irapuato
-cinepolis-bugambilias-ixtlahuaca-ixtlahuaca-de-rayon,"Bugambilias Ixtlahuaca","Ixtlahuaca de Rayón",25.44685,-102.17272,https://cinepolis.com/mx/complejo/cinepolis-bugambilias-ixtlahuaca-ixtlahuaca-de-rayon
-cinepolis-jimenez-chihuahua,"Jiménez Chihuahua","Jiménez",27.135741,-104.911888,https://cinepolis.com/mx/complejo/cinepolis-jimenez-chihuahua
-cinepolis-los-cedros-jiutepec,"Los Cedros Jiutepec",Jiutepec,18.911819,-99.179266,https://cinepolis.com/mx/complejo/cinepolis-los-cedros-jiutepec
-cinepolis-jojutla,Jojutla,Jojutla,18.617227,-99.192668,https://cinepolis.com/mx/complejo/cinepolis-jojutla
-cinepolis-la-paz,"La Paz","La Paz",24.132,-110.313,https://cinepolis.com/mx/complejo/cinepolis-la-paz
-cinepolis-paseo-la-paz,"Paseo La Paz","La Paz",24.11601,-110.33934,https://cinepolis.com/mx/complejo/cinepolis-paseo-la-paz
-cinepolis-the-shoppes-la-paz,"The Shoppes","La Paz",24.115235,-110.340572,https://cinepolis.com/mx/complejo/cinepolis-the-shoppes-la-paz
-cinepolis-la-piedad,"La Piedad","La Piedad",20.3508,-102.030521,https://cinepolis.com/mx/complejo/cinepolis-la-piedad
-cinepolis-centro-comercial-altacia-leon,"Centro Comercial Altacia","León",21.092348,-101.626083,https://cinepolis.com/mx/complejo/cinepolis-centro-comercial-altacia-leon
-cinepolis-vip-centro-comercial-altacia-leon,"Centro Comercial Altacia","León",21.092348,-101.626083,https://cinepolis.com/mx/complejo/cinepolis-vip-centro-comercial-altacia-leon
-cinepolis-centro-max-leon,"Centro Max","León",21.098,-101.634,https://cinepolis.com/mx/complejo/cinepolis-centro-max-leon
-vip-city-center-leon,"City Center León","León",21.17021,-101.68174,https://cinepolis.com/mx/complejo/vip-city-center-leon
-cinepolis-galerias-las-torres-leon,"Galerías Las Torres","León",21.148,-101.654,https://cinepolis.com/mx/complejo/cinepolis-galerias-las-torres-leon
-cinepolis-hilamas-leon,Hilamas,"León",21.12223,-101.722096,https://cinepolis.com/mx/complejo/cinepolis-hilamas-leon
-cinepolis-leon,"León","León",21.12,-101.666,https://cinepolis.com/mx/complejo/cinepolis-leon
-cinepolis-paseo-morelos-leon,"Paseo Morelos","León",21.165755,-101.650248,https://cinepolis.com/mx/complejo/cinepolis-paseo-morelos-leon
-cinepolis-altea-linares,"Altea Linares",Linares,24.865639378267,-99.569441247382,https://cinepolis.com/mx/complejo/cinepolis-altea-linares
-cinepolis-cabo-san-lucas-los-cabos,"Cabo San Lucas","Los Cabos",22.904,-109.932,https://cinepolis.com/mx/complejo/cinepolis-cabo-san-lucas-los-cabos
-cinepolis-san-jose-del-cabo-los-cabos,"San José del Cabo","Los Cabos",23.053,-109.703,https://cinepolis.com/mx/complejo/cinepolis-san-jose-del-cabo-los-cabos
-cinepolis-punto-los-mochis,"Punto Los Mochis","Los Mochis",25.783598,-109.002909,https://cinepolis.com/mx/complejo/cinepolis-punto-los-mochis
-cinepolis-sendero-los-mochis,"Sendero Los Mochis","Los Mochis",25.818052,-108.978792,https://cinepolis.com/mx/complejo/cinepolis-sendero-los-mochis
-cinepolis-centro-tepozan-los-reyes-la-paz,"Centro Tepozán","Los Reyes La Paz ",19.363023,-98.98906,https://cinepolis.com/mx/complejo/cinepolis-centro-tepozan-los-reyes-la-paz
-cinepolis-las-americas-lazaro-cardenas,"Las Américas Lázaro Cárdenas","Lázaro Cárdenas",17.9776,-102.213575,https://cinepolis.com/mx/complejo/cinepolis-las-americas-lazaro-cardenas
-cinepolis-chedrahui-macuspana,"Chedrahui Macuspana",Macuspana,17.762846,-92.588829,https://cinepolis.com/mx/complejo/cinepolis-chedrahui-macuspana
-cinepolis-magdalena-magdalena-de-kino,Magdalena,"Magdalena de Kino",30.62559803234,-110.97063904769,https://cinepolis.com/mx/complejo/cinepolis-magdalena-magdalena-de-kino
-cinepolis-punto-bahia-manzanillo,"Punto Bahía",Manzanillo,19.09966,-104.325525,https://cinepolis.com/mx/complejo/cinepolis-punto-bahia-manzanillo
-cinepolis-salagua-manzanillo,Salagua,Manzanillo,19.104,-104.327,https://cinepolis.com/mx/complejo/cinepolis-salagua-manzanillo
-cinepolis-chedraui-martinez-de-la-torre,"Chedraui Martínez de la Torre","Martínez de la Torre",20.059367,-97.060695,https://cinepolis.com/mx/complejo/cinepolis-chedraui-martinez-de-la-torre
-cinepolis-matamoros-matamoros-coahuila,Matamoros,"Matamoros, Coahuila",25.533172,-103.238942,https://cinepolis.com/mx/complejo/cinepolis-matamoros-matamoros-coahuila
-cinepolis-plaza-fiesta-matamoros-tamaulipas,"Plaza Fiesta","Matamoros, Tamaulipas",25.849,-97.505,https://cinepolis.com/mx/complejo/cinepolis-plaza-fiesta-matamoros-tamaulipas
-cinepolis-sendero-matamoros-matamoros-tamaulipas,"Sendero Matamoros","Matamoros, Tamaulipas",25.859,-97.531,https://cinepolis.com/mx/complejo/cinepolis-sendero-matamoros-matamoros-tamaulipas
-cinepolis-acaya-mazatlan,"Acaya Mazatlán","Mazatlán",23.271636,-106.417748,https://cinepolis.com/mx/complejo/cinepolis-acaya-mazatlan
-cinepolis-gran-plaza-mazatlan,"Gran Plaza Mazatlán","Mazatlán",23.208533980912,-106.42172813416,https://cinepolis.com/mx/complejo/cinepolis-gran-plaza-mazatlan
-cinepolis-santa-rosa-mazatlan,"Santa Rosa","Mazatlán",23.25905,-106.407013,https://cinepolis.com/mx/complejo/cinepolis-santa-rosa-mazatlan
-cinepolis-centro-civico-mexicali,"Centro Cívico",Mexicali,32.645,-115.473,https://cinepolis.com/mx/complejo/cinepolis-centro-civico-mexicali
-cinepolis-galerias-del-valle-mexicali,"Galerías del Valle",Mexicali,32.621,-115.514,https://cinepolis.com/mx/complejo/cinepolis-galerias-del-valle-mexicali
-cinepolis-nuevo-mexicali,"Nuevo Mexicali",Mexicali,32.613,-115.387,https://cinepolis.com/mx/complejo/cinepolis-nuevo-mexicali
-cinepolis-plaza-centenario-mexicali,"Plaza Centenario",Mexicali,32.625,-115.443,https://cinepolis.com/mx/complejo/cinepolis-plaza-centenario-mexicali
-cinepolis-plaza-san-pedro-mexicali,"Plaza San Pedro Mexicali",Mexicali,32.656,-115.413,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-pedro-mexicali
-cinepolis-punta-anahuac-mexicali,"Punta Anáhuac",Mexicali,32.594872,-115.478853,https://cinepolis.com/mx/complejo/cinepolis-punta-anahuac-mexicali
-cinepolis-vip-san-pedro-mexicali,"San Pedro Mexicali",Mexicali,32.656,-115.413,https://cinepolis.com/mx/complejo/cinepolis-vip-san-pedro-mexicali
-cinepolis-sendero-mexicali,"Sendero Mexicali",Mexicali,32.592352,-115.356871,https://cinepolis.com/mx/complejo/cinepolis-sendero-mexicali
-cinepolis-plaza-minatitlan,"Plaza Minatitlán","Minatitlán",17.994,-94.574,https://cinepolis.com/mx/complejo/cinepolis-plaza-minatitlan
-cinepolis-paseo-monclova,"Paseo Monclova",Monclova,26.952163,-101.416721,https://cinepolis.com/mx/complejo/cinepolis-paseo-monclova
-cinepolis-vip-paseo-monclova,"Paseo Monclova",Monclova,26.952163,-101.416721,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-monclova
-cinepolis-paseo-fundadores-montemorelos,"Paseo Fundadores",Montemorelos,25.191463,-99.819022,https://cinepolis.com/mx/complejo/cinepolis-paseo-fundadores-montemorelos
-cinepolis-adana-lincoln-monterrey,"Adana Lincoln",Monterrey,25.727,-100.369,https://cinepolis.com/mx/complejo/cinepolis-adana-lincoln-monterrey
-cinepolis-almenares-monterrey,Almenares,Monterrey,25.768207,-100.277876,https://cinepolis.com/mx/complejo/cinepolis-almenares-monterrey
-cinepolis-altea-huinala-monterrey,"Altea Huinalá",Monterrey,25.74667,-100.199887,https://cinepolis.com/mx/complejo/cinepolis-altea-huinala-monterrey
-cinepolis-vip-avanta-gardens-monterrey,"Avanta Gardens",Monterrey,25.657552,-100.389199,https://cinepolis.com/mx/complejo/cinepolis-vip-avanta-gardens-monterrey
-cinepolis-citadel-monterrey,Citadel,Monterrey,25.727,-100.216,https://cinepolis.com/mx/complejo/cinepolis-citadel-monterrey
-cinepolis-citadina-escobedo-monterrey,"Citadina Escobedo",Monterrey,25.793504,-100.330022,https://cinepolis.com/mx/complejo/cinepolis-citadina-escobedo-monterrey
-cinepolis-vip-cumbres-monterrey,Cumbres,Monterrey,25.733,-100.397,https://cinepolis.com/mx/complejo/cinepolis-vip-cumbres-monterrey
-cinepolis-cumbres-monterrey,"Cumbres Monterrey",Monterrey,25.733,-100.397,https://cinepolis.com/mx/complejo/cinepolis-cumbres-monterrey
-cinepolis-eloy-cavazos-monterrey,"Eloy Cavazos",Monterrey,25.659618,-100.226481,https://cinepolis.com/mx/complejo/cinepolis-eloy-cavazos-monterrey
-cinepolis-esfera-monterrey,"Esfera Monterrey",Monterrey,25.578123,-100.246308,https://cinepolis.com/mx/complejo/cinepolis-esfera-monterrey
-cinepolis-vip-esfera-monterrey,"Esfera Monterrey",Monterrey,25.578123,-100.246308,https://cinepolis.com/mx/complejo/cinepolis-vip-esfera-monterrey
-cinepolis-galerias-monterrey,"Galerías Monterrey",Monterrey,25.681,-100.355,https://cinepolis.com/mx/complejo/cinepolis-galerias-monterrey
-cinepolis-vip-galerias-monterrey,"Galerías Monterrey",Monterrey,25.681,-100.355,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-monterrey
-cinepolis-galerias-valle-oriente-monterrey,"Galerías Valle Oriente",Monterrey,25.639,-100.316,https://cinepolis.com/mx/complejo/cinepolis-galerias-valle-oriente-monterrey
-cinepolis-vip-galerias-valle-oriente-monterrey,"Galerías Valle Oriente",Monterrey,25.639,-100.316,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-valle-oriente-monterrey
-cinepolis-garza-sada-monterrey,"Garza Sada",Monterrey,25.644,-100.287,https://cinepolis.com/mx/complejo/cinepolis-garza-sada-monterrey
-cinepolis-interplaza-monterrey,"Interplaza Monterrey",Monterrey,25.668,-100.315,https://cinepolis.com/mx/complejo/cinepolis-interplaza-monterrey
-cinepolis-la-plazoleta-monterrey,"La Plazoleta",Monterrey,25.901509,-100.176665,https://cinepolis.com/mx/complejo/cinepolis-la-plazoleta-monterrey
-cinepolis-xtreme-los-angeles-monterrey,"Los Ángeles",Monterrey,25.71069675346,-100.26161670685,https://cinepolis.com/mx/complejo/cinepolis-xtreme-los-angeles-monterrey
-cinepolis-nuevo-sur-monterrey,"Nuevo Sur",Monterrey,25.653318,-100.274504,https://cinepolis.com/mx/complejo/cinepolis-nuevo-sur-monterrey
-cinepolis-vip-nuevo-sur-monterrey,"Nuevo Sur",Monterrey,25.653318,-100.274504,https://cinepolis.com/mx/complejo/cinepolis-vip-nuevo-sur-monterrey
-cinepolis-pablo-livas-monterrey,"Pablo Livas Monterrey",Monterrey,25.663,-100.204,https://cinepolis.com/mx/complejo/cinepolis-pablo-livas-monterrey
-cinepolis-paseo-la-fe-monterrey,"Paseo La Fe",Monterrey,25.720085,-100.220435,https://cinepolis.com/mx/complejo/cinepolis-paseo-la-fe-monterrey
-cinepolis-vip-paseo-la-fe-monterrey,"Paseo La Fe",Monterrey,25.720085,-100.220435,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-la-fe-monterrey
-cinepolis-patio-lincoln-sendero-lincoln-monterrey,"Patio Lincoln (Sendero Lincoln)",Monterrey,25.763,-100.41,https://cinepolis.com/mx/complejo/cinepolis-patio-lincoln-sendero-lincoln-monterrey
-cinepolis-pesqueria-nuevo-leon-monterrey,"Pesquería Nuevo León",Monterrey,25.8212774,-100.107982,https://cinepolis.com/mx/complejo/cinepolis-pesqueria-nuevo-leon-monterrey
-cinepolis-plaza-santiago-monterrey,"Plaza Santiago",Monterrey,25.425112,-100.149372,https://cinepolis.com/mx/complejo/cinepolis-plaza-santiago-monterrey
-cinepolis-punto-valle-monterrey,"Punto Valle",Monterrey,25.659239,-100.355275,https://cinepolis.com/mx/complejo/cinepolis-punto-valle-monterrey
-cinepolis-vip-punto-valle-monterrey,"Punto Valle",Monterrey,25.6599494,-100.355275,https://cinepolis.com/mx/complejo/cinepolis-vip-punto-valle-monterrey
-cinepolis-san-roque-monterrey,"San Roque",Monterrey,25.638,-100.155,https://cinepolis.com/mx/complejo/cinepolis-san-roque-monterrey
-cinepolis-sendero-apodaca-monterrey,"Sendero Apodaca",Monterrey,25.783,-100.238,https://cinepolis.com/mx/complejo/cinepolis-sendero-apodaca-monterrey
-cinepolis-sendero-monterrey,"Sendero Monterrey",Monterrey,25.768,-100.303,https://cinepolis.com/mx/complejo/cinepolis-sendero-monterrey
-cinepolis-sendero-santa-catarina-monterrey,"Sendero Santa Catarina",Monterrey,25.689516,-100.493581,https://cinepolis.com/mx/complejo/cinepolis-sendero-santa-catarina-monterrey
-cinepolis-sendero-la-fe-monterrey,"Sendero la Fe",Monterrey,25.771274,-100.187028,https://cinepolis.com/mx/complejo/cinepolis-sendero-la-fe-monterrey
-cinepolis-solidaridad-monterrey,Solidaridad,Monterrey,25.776201,-100.383978,https://cinepolis.com/mx/complejo/cinepolis-solidaridad-monterrey
-cinepolis-valle-soleado-monterrey,"Valle Soleado Monterrey",Monterrey,25.704,-100.161,https://cinepolis.com/mx/complejo/cinepolis-valle-soleado-monterrey
-cinepolis-plaza-el-prado-tarimbaro-morelia,"El Prado Morelia",Morelia,19.7796,-101.12914,https://cinepolis.com/mx/complejo/cinepolis-plaza-el-prado-tarimbaro-morelia
-cinepolis-escala-la-huerta-morelia,"Escala La Huerta",Morelia,19.680793642022,-101.21889122209,https://cinepolis.com/mx/complejo/cinepolis-escala-la-huerta-morelia
-cinepolis-escala-morelia-plaza-morelia,"Escala Morelia",Morelia,19.687,-101.151,https://cinepolis.com/mx/complejo/cinepolis-escala-morelia-plaza-morelia
-cinepolis-espacio-las-americas-morelia,"Espacio Las Américas",Morelia,19.69,-101.159,https://cinepolis.com/mx/complejo/cinepolis-espacio-las-americas-morelia
-cinepolis-vip-las-americas-morelia,"Espacio Las Américas",Morelia,19.6901,-101.159,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-morelia
-cinepolis-morelia-centro,"Morelia Centro",Morelia,19.705,-101.196,https://cinepolis.com/mx/complejo/cinepolis-morelia-centro
-cinepolis-morelia-rio,"Morelia Río",Morelia,19.688572,-101.18595,https://cinepolis.com/mx/complejo/cinepolis-morelia-rio
-cinepolis-plaza-paseo-poniente-morelia,"Plaza Paseo Poniente",Morelia,19.687485,-101.294733,https://cinepolis.com/mx/complejo/cinepolis-plaza-paseo-poniente-morelia
-cinepolis-muzquiz,Muzquiz,Muzquiz,27.874222,-101.501173,https://cinepolis.com/mx/complejo/cinepolis-muzquiz
-cinepolis-akropolis-fracc-las-americas-merida,"Akrópolis (Fracc. Las Américas)","Mérida",21.06216,-89.644499,https://cinepolis.com/mx/complejo/cinepolis-akropolis-fracc-las-americas-merida
-cinepolis-gran-santa-fe-caucel-merida,"Gran Santa Fé Caucel","Mérida",21.006045,-89.688333,https://cinepolis.com/mx/complejo/cinepolis-gran-santa-fe-caucel-merida
-cinepolis-la-isla-merida,"La Isla Mérida","Mérida",21.056425,-89.596116,https://cinepolis.com/mx/complejo/cinepolis-la-isla-merida
-cinepolis-merida-altabrisa,"Mérida Altabrisa","Mérida",21.019,-89.555,https://cinepolis.com/mx/complejo/cinepolis-merida-altabrisa
-cinepolis-plaza-kukulcan-merida,"Plaza Kukulcán","Mérida",20.9408755,-89.5915535,https://cinepolis.com/mx/complejo/cinepolis-plaza-kukulcan-merida
-cinepolis-plaza-las-americas-merida,"Plaza Las Américas Mérida","Mérida",20.992,-89.65,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-merida
-cinepolis-sendero-merida,"Sendero Mérida","Mérida",20.975,-89.596,https://cinepolis.com/mx/complejo/cinepolis-sendero-merida
-cinepolis-the-harbor-merida,"The Harbor Mérida","Mérida",21.045964,-89.630927,https://cinepolis.com/mx/complejo/cinepolis-the-harbor-merida
-cinepolis-vip-the-harbor-merida,"The Harbor Mérida","Mérida",21.045964,-89.630927,https://cinepolis.com/mx/complejo/cinepolis-vip-the-harbor-merida
-cinepolis-vip-merida-altabrisa,"VIP Mérida Altabrisa","Mérida",21.019,-89.555,https://cinepolis.com/mx/complejo/cinepolis-vip-merida-altabrisa
-cinepolis-plaza-de-hierro-navojoa,"Plaza de Hierro Navojoa",Navojoa,16.350581,-98.066565,https://cinepolis.com/mx/complejo/cinepolis-plaza-de-hierro-navojoa
-cinepolis-nogales-mall,"Nogales Mall",Nogales,31.29,-110.939,https://cinepolis.com/mx/complejo/cinepolis-nogales-mall
-cinepolis-mexico-nuevo-laredo,"México Nuevo Laredo","Nuevo  Laredo",27.459539332718,-99.51416015625,https://cinepolis.com/mx/complejo/cinepolis-mexico-nuevo-laredo
-cinepolis-paseo-reforma-nuevo-laredo,"Paseo Reforma","Nuevo  Laredo",27.444,-99.52,https://cinepolis.com/mx/complejo/cinepolis-paseo-reforma-nuevo-laredo
-cinepolis-plaza-nogales-nuevo-casas-grandes,"Plaza Nogales","Nuevo Casas Grandes",30.3947425,-107.9092189,https://cinepolis.com/mx/complejo/cinepolis-plaza-nogales-nuevo-casas-grandes
-cinepolis-lago-real-nuevo-vallarta,"Lago Real","Nuevo Vallarta",20.721234,-105.277545,https://cinepolis.com/mx/complejo/cinepolis-lago-real-nuevo-vallarta
-cinepolis-san-vicente-las-palmas-nuevo-vallarta,"San Vicente Las Palmas","Nuevo Vallarta",20.744936,-105.254146,https://cinepolis.com/mx/complejo/cinepolis-san-vicente-las-palmas-nuevo-vallarta
-cinepolis-oaxaca,Oaxaca,Oaxaca,17.042,-96.716,https://cinepolis.com/mx/complejo/cinepolis-oaxaca
-cinepolis-ometepec,Ometepec,Ometepec,16.691642,-98.407974,https://cinepolis.com/mx/complejo/cinepolis-ometepec
-cinepolis-plaza-valle-orizaba,"Plaza Valle Orizaba",Orizaba,18.858,-97.091,https://cinepolis.com/mx/complejo/cinepolis-plaza-valle-orizaba
-cinepolis-rio-blanco-orizaba,"Río Blanco",Orizaba,18.836407,-97.146763,https://cinepolis.com/mx/complejo/cinepolis-rio-blanco-orizaba
-cinepolis-galerias-pachuca,"Galerías Pachuca",Pachuca,20.099,-98.767,https://cinepolis.com/mx/complejo/cinepolis-galerias-pachuca
-cinepolis-vip-galerias-pachuca,"Galerías Pachuca",Pachuca,20.09809,-98.768501,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-pachuca
-cinepolis-plaza-bella-pachuca,"Plaza Bella",Pachuca,20.115,-98.746,https://cinepolis.com/mx/complejo/cinepolis-plaza-bella-pachuca
-cinepolis-vertice-pachuca,"Vértice Pachuca",Pachuca,20.0548617,-98.78355,https://cinepolis.com/mx/complejo/cinepolis-vertice-pachuca
-cinepolis-plaza-las-flores-palenque,"Plaza Las Flores Palenque",Palenque,17.52902,-91.99414,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-palenque
-cinepolis-plaza-crystal-paraiso,"Plaza Crystal Paraíso","Paraíso",18.399203,-93.206502,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-paraiso
-cinepolis-plaza-madero-parras-de-la-fuente-,"Plaza Madero","Parras de la Fuente ",25.44684,-102.172277,https://cinepolis.com/mx/complejo/cinepolis-plaza-madero-parras-de-la-fuente-
-cinepolis-arkana-norte-perinorte-cuautitlan,"Arkana Norte","Perinorte Cuautitlan",19.605111,-99.188143,https://cinepolis.com/mx/complejo/cinepolis-arkana-norte-perinorte-cuautitlan
-cinepolis-centro-lago-de-guadalupe-perinorte-cuautitlan,"Centro Lago de Guadalupe","Perinorte Cuautitlan",19.58,-99.21,https://cinepolis.com/mx/complejo/cinepolis-centro-lago-de-guadalupe-perinorte-cuautitlan
-cinepolis-izcalli-perinorte-cuautitlan,Izcalli,"Perinorte Cuautitlan",19.645483,-99.198787,https://cinepolis.com/mx/complejo/cinepolis-izcalli-perinorte-cuautitlan
-cinepolis-luna-parc-perinorte-cuautitlan,"Luna Parc","Perinorte Cuautitlan",19.657,-99.21,https://cinepolis.com/mx/complejo/cinepolis-luna-parc-perinorte-cuautitlan
-cinepolis-perinorte-perinorte-cuautitlan,Perinorte,"Perinorte Cuautitlan",19.601884,-99.191936,https://cinepolis.com/mx/complejo/cinepolis-perinorte-perinorte-cuautitlan
-cinepolis-plaza-centella-cuautitlan-perinorte-cuautitlan,"Plaza Centella Cuautitlán","Perinorte Cuautitlan",19.678636,-99.150345,https://cinepolis.com/mx/complejo/cinepolis-plaza-centella-cuautitlan-perinorte-cuautitlan
-cinepolis-san-miguel-izcalli-perinorte-cuautitlan,"San Miguel Izcalli","Perinorte Cuautitlan",19.689,-99.215,https://cinepolis.com/mx/complejo/cinepolis-san-miguel-izcalli-perinorte-cuautitlan
-cinepolis-las-flores-pinotepa-pinotepa-nacional,"Las Flores Pinotepa","Pinotepa Nacional",16.350581,-98.066565,https://cinepolis.com/mx/complejo/cinepolis-las-flores-pinotepa-pinotepa-nacional
-cinepolis-las-americas-playa-del-carmen,"Las Américas Playa del Carmen","Playa del Carmen",20.647,-87.081,https://cinepolis.com/mx/complejo/cinepolis-las-americas-playa-del-carmen
-cinepolis-villas-del-sol-playa-del-carmen,"Villas del Sol","Playa del Carmen",20.670399,-87.114423,https://cinepolis.com/mx/complejo/cinepolis-villas-del-sol-playa-del-carmen
-cinepolis-angelopolis-puebla,"Angelópolis",Puebla,19.032,-98.232,https://cinepolis.com/mx/complejo/cinepolis-angelopolis-puebla
-cinepolis-vip-angelopolis-puebla,"Angelópolis",Puebla,19.032,-98.232,https://cinepolis.com/mx/complejo/cinepolis-vip-angelopolis-puebla
-cinepolis-boulevard-puebla,Boulevard,Puebla,19.039,-98.197,https://cinepolis.com/mx/complejo/cinepolis-boulevard-puebla
-cinepolis-centro-sur-agua-santa-puebla,"Centro Sur (Agua Santa)",Puebla,18.987,-98.247,https://cinepolis.com/mx/complejo/cinepolis-centro-sur-agua-santa-puebla
-cinepolis-cruz-del-sur-puebla,"Cruz del Sur",Puebla,19.075,-98.259,https://cinepolis.com/mx/complejo/cinepolis-cruz-del-sur-puebla
-cinepolis-galerias-serdan-puebla,"Galerías Serdán",Puebla,19.068794,-98.224839,https://cinepolis.com/mx/complejo/cinepolis-galerias-serdan-puebla
-cinepolis-la-noria-puebla,"La Noria",Puebla,19.034,-98.223,https://cinepolis.com/mx/complejo/cinepolis-la-noria-puebla
-cinepolis-moraleda-atlixco-puebla,"Moraleda Atlixco",Puebla,18.892455,-98.426396,https://cinepolis.com/mx/complejo/cinepolis-moraleda-atlixco-puebla
-cinepolis-parque-puebla,"Parque Puebla",Puebla,19.068614,-98.172651,https://cinepolis.com/mx/complejo/cinepolis-parque-puebla
-cinepolis-plaza-crystal-puebla,"Plaza Crystal Puebla",Puebla,19.022,-98.213,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-puebla
-cinepolis-plaza-loreto-puebla,"Plaza Loreto",Puebla,19.0656864,-98.1762056,https://cinepolis.com/mx/complejo/cinepolis-plaza-loreto-puebla
-cinepolis-plaza-pradea-valsequillo-puebla,"Plaza Pradea Valsequillo",Puebla,18.991875243293,-98.201129990419,https://cinepolis.com/mx/complejo/cinepolis-plaza-pradea-valsequillo-puebla
-cinepolis-plaza-san-diego-puebla,"Plaza San Diego",Puebla,19.07633,-98.29609,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-diego-puebla
-cinepolis-san-jeronimo-puebla,"San Jerónimo",Puebla,19.097136,-98.220037,https://cinepolis.com/mx/complejo/cinepolis-san-jeronimo-puebla
-cinepolis-san-sebastian-puebla,"San Sebastián",Puebla,19.06013,-98.127385,https://cinepolis.com/mx/complejo/cinepolis-san-sebastian-puebla
-cinepolis-multiplaza-puerto-aventuras,"Multiplaza Puerto Aventuras","Puerto Aventuras",20.511909271621,-87.227277181107,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-puerto-aventuras
-cinepolis-puerto-penasco-puerto-penasco,"Puerto Peñasco","Puerto Peñasco ",31.3389354,-113.527399,https://cinepolis.com/mx/complejo/cinepolis-puerto-penasco-puerto-penasco
-cinepolis-vip-la-isla-puerto-vallarta,"La Isla Puerto Vallarta","Puerto Vallarta",20.644455,-105.23895,https://cinepolis.com/mx/complejo/cinepolis-vip-la-isla-puerto-vallarta
-cinepolis-puerto-vallarta,"Puerto Vallarta","Puerto Vallarta",20.649,-105.219,https://cinepolis.com/mx/complejo/cinepolis-puerto-vallarta
-cinepolis-patzcuaro,"Pátzcuaro","Pátzcuaro",19.512922,-101.619558,https://cinepolis.com/mx/complejo/cinepolis-patzcuaro
-cinepolis-antea-queretaro,"Antea Querétaro","Querétaro",20.67493,-100.436586,https://cinepolis.com/mx/complejo/cinepolis-antea-queretaro
-cinepolis-vip-antea-queretaro,"Antea Querétaro","Querétaro",20.67493,-100.436586,https://cinepolis.com/mx/complejo/cinepolis-vip-antea-queretaro
-cinepolis-citadina-corregidora-queretaro,"Citadina Corregidora","Querétaro",20.5367,-100.43415,https://cinepolis.com/mx/complejo/cinepolis-citadina-corregidora-queretaro
-cinepolis-esfera-queretaro,"Esfera Querétaro","Querétaro",20.575532,-100.407769,https://cinepolis.com/mx/complejo/cinepolis-esfera-queretaro
-cinepolis-vip-esfera-queretaro,"Esfera Querétaro","Querétaro",20.575532,-100.407769,https://cinepolis.com/mx/complejo/cinepolis-vip-esfera-queretaro
-cinepolis-juriquilla-uptown-queretaro,"Juriquilla Uptown","Querétaro",20.676215,-100.433631,https://cinepolis.com/mx/complejo/cinepolis-juriquilla-uptown-queretaro
-cinepolis-la-victoria-queretaro,"La Victoria","Querétaro",20.583978,-100.379903,https://cinepolis.com/mx/complejo/cinepolis-la-victoria-queretaro
-cinepolis-vip-la-victoria-queretaro,"La Victoria","Querétaro",20.583978,-100.379903,https://cinepolis.com/mx/complejo/cinepolis-vip-la-victoria-queretaro
-cinepolis-penaflor-queretaro,"Peñaflor","Querétaro",20.647902,-100.47957,https://cinepolis.com/mx/complejo/cinepolis-penaflor-queretaro
-cinepolis-plaza-las-americas-queretaro,"Plaza Las Américas Querétaro","Querétaro",20.5883491,-100.3757292,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-queretaro
-cinepolis-plaza-del-parque-queretaro,"Plaza del Parque","Querétaro",20.609608625266,-100.38280963898,https://cinepolis.com/mx/complejo/cinepolis-plaza-del-parque-queretaro
-cinepolis-sendero-queretaro,"Sendero Querétaro","Querétaro",20.619,-100.44,https://cinepolis.com/mx/complejo/cinepolis-sendero-queretaro
-cinepolis-ramos-arizpe,"Ramos Arizpe","Ramos Arizpe",25.539707,-100.942648,https://cinepolis.com/mx/complejo/cinepolis-ramos-arizpe
-cinepolis-del-rio-plaza-comercial-reynosa,"Del Río Plaza Comercial",Reynosa,26.058,-98.292,https://cinepolis.com/mx/complejo/cinepolis-del-rio-plaza-comercial-reynosa
-cinepolis-plaza-citadina-reynosa,"Plaza Citadina",Reynosa,26.00788,-98.275543,https://cinepolis.com/mx/complejo/cinepolis-plaza-citadina-reynosa
-cinepolis-plaza-periferico-reynosa,"Plaza Periférico",Reynosa,26.055,-98.365,https://cinepolis.com/mx/complejo/cinepolis-plaza-periferico-reynosa
-cinepolis-vip-plaza-periferico-reynosa,"Plaza Periférico",Reynosa,26.055,-98.365,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-periferico-reynosa
-cinepolis-pabellon-rosarito,"Pabellón Rosarito",Rosarito,32.367,-117.055,https://cinepolis.com/mx/complejo/cinepolis-pabellon-rosarito
-cinepolis-plaza-leones-coahuila,"Plaza Leones","Sabinas, Coahuila",27.858039,-101.126748,https://cinepolis.com/mx/complejo/cinepolis-plaza-leones-coahuila
-cinepolis-sahuayo,Sahuayo,Sahuayo,20.043538,-102.719147,https://cinepolis.com/mx/complejo/cinepolis-sahuayo
-cinepolis-galerias-salamanca,"Galerías Salamanca",Salamanca,20.586,-101.214,https://cinepolis.com/mx/complejo/cinepolis-galerias-salamanca
-cinepolis-la-nogalera-saltillo,"La Nogalera",Saltillo,25.388,-100.996,https://cinepolis.com/mx/complejo/cinepolis-la-nogalera-saltillo
-cinepolis-paseo-villalta-saltillo,"Paseo Villalta",Saltillo,25.4767466,-100.9789735,https://cinepolis.com/mx/complejo/cinepolis-paseo-villalta-saltillo
-cinepolis-vip-paseo-villalta-saltillo,"Paseo Villalta",Saltillo,25.4767466,-100.9789735,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-villalta-saltillo
-cinepolis-sendero-saltillo,"Sendero Saltillo",Saltillo,25.442,-100.96,https://cinepolis.com/mx/complejo/cinepolis-sendero-saltillo
-cinepolis-vip-sendero-saltillo,"Sendero Saltillo",Saltillo,25.442,-100.96,https://cinepolis.com/mx/complejo/cinepolis-vip-sendero-saltillo
-cinepolis-sendero-saltillo-sur,"Sendero Saltillo Sur",Saltillo,25.377291,-101.01366,https://cinepolis.com/mx/complejo/cinepolis-sendero-saltillo-sur
-cinepolis-san-cristobal-san-cristobal-de-las-casas,"San Cristóbal","San Cristóbal de las Casas",16.734,-92.652,https://cinepolis.com/mx/complejo/cinepolis-san-cristobal-san-cristobal-de-las-casas
-cinepolis-paseo-san-francisco-san-francisco-del-rincon,"Paseo San Francisco","San Francisco del Rincón",21.029731,-101.867586,https://cinepolis.com/mx/complejo/cinepolis-paseo-san-francisco-san-francisco-del-rincon
-cinepolis-argania-san-juan-de-los-lagos,Argania,"San Juan de los Lagos",21.241851,-102.335889,https://cinepolis.com/mx/complejo/cinepolis-argania-san-juan-de-los-lagos
-cinepolis-paseo-del-rio-san-juan-del-rio,"Paseo del Río","San Juan del Río",20.40144312,-99.98502669,https://cinepolis.com/mx/complejo/cinepolis-paseo-del-rio-san-juan-del-rio
-cinepolis-san-luis-rio-colorado-san-l-rio-colorado,"San Luis Río Colorado","San L Río Colorado",32.447,-114.761,https://cinepolis.com/mx/complejo/cinepolis-san-luis-rio-colorado-san-l-rio-colorado
-cinepolis-vip-el-dorado-slp-san-luis-potosi,"El Dorado SLP","San Luis Potosí",22.156592,-101.003211,https://cinepolis.com/mx/complejo/cinepolis-vip-el-dorado-slp-san-luis-potosi
-cinepolis-macro-plaza-san-luis-potosi,"Macro Plaza San Luis Potosí","San Luis Potosí",22.142482,-100.957529,https://cinepolis.com/mx/complejo/cinepolis-macro-plaza-san-luis-potosi
-cinepolis-plaza-citadina-san-luis-san-luis-potosi,"Plaza Citadina San Luis","San Luis Potosí",22.181997,-100.951389,https://cinepolis.com/mx/complejo/cinepolis-plaza-citadina-san-luis-san-luis-potosi
-cinepolis-plaza-el-dorado-san-luis-potosi,"Plaza El Dorado","San Luis Potosí",22.156,-101.005,https://cinepolis.com/mx/complejo/cinepolis-plaza-el-dorado-san-luis-potosi
-cinepolis-plaza-san-luis-san-luis-potosi,"Plaza San Luis","San Luis Potosí",22.129,-101.031,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-luis-san-luis-potosi
-cinepolis-vip-plaza-san-luis-san-luis-potosi,"Plaza San Luis","San Luis Potosí",22.129,-101.031,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-san-luis-san-luis-potosi
-cinepolis-plaza-sendero-san-luis-potosi,"Plaza Sendero San Luis Potosí","San Luis Potosí",22.139,-100.935,https://cinepolis.com/mx/complejo/cinepolis-plaza-sendero-san-luis-potosi
-cinepolis-tangamanga-san-luis-potosi,Tangamanga,"San Luis Potosí",22.1364918,-100.9963,https://cinepolis.com/mx/complejo/cinepolis-tangamanga-san-luis-potosi
-cinepolis-san-pedro,"San Pedro","San Pedro",25.758962,-102.97697,https://cinepolis.com/mx/complejo/cinepolis-san-pedro
-cinepolis-santiago-tianguistenco-santiago-tianguistenco-de-galeana,"Santiago Tianguistenco","Santiago Tianguistenco de Galeana",19.176689,-99.471122,https://cinepolis.com/mx/complejo/cinepolis-santiago-tianguistenco-santiago-tianguistenco-de-galeana
-cinepolis-plaza-sayula-sayula-jalisco,"Plaza Sayula","Sayula Jalisco",19.8792454,-103.590276,https://cinepolis.com/mx/complejo/cinepolis-plaza-sayula-sayula-jalisco
-cinepolis-la-joya-silao,"La Joya",Silao,20.946585,-101.417636,https://cinepolis.com/mx/complejo/cinepolis-la-joya-silao
-cinepolis-altama-tampico,Altama,Tampico,22.248908,-97.865095,https://cinepolis.com/mx/complejo/cinepolis-altama-tampico
-cinepolis-vip-altama-tampico,Altama,Tampico,22.250618,-97.863533,https://cinepolis.com/mx/complejo/cinepolis-vip-altama-tampico
-cinepolis-multiplaza-real-tamaulipas-tampico,"Multiplaza Real Tampico",Tampico,22.315491,-97.867402,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-real-tamaulipas-tampico
-cinepolis-tampico,Tampico,Tampico,22.273,-97.873,https://cinepolis.com/mx/complejo/cinepolis-tampico
-cinepolis-galerias-tapachula,"Galerías Tapachula",Tapachula,14.881,-92.281,https://cinepolis.com/mx/complejo/cinepolis-galerias-tapachula
-cinepolis-tapachula,Tapachula,Tapachula,14.894,-92.275,https://cinepolis.com/mx/complejo/cinepolis-tapachula
-cinepolis-las-americas-taxco,"Las Américas Taxco",Taxco,18.549,-99.61,https://cinepolis.com/mx/complejo/cinepolis-las-americas-taxco
-cinepolis-tecate,Tecate,Tecate,32.567,-116.634,https://cinepolis.com/mx/complejo/cinepolis-tecate
-cinepolis-tecoman,"Tecomán","Tecomán",18.9162327,-103.8793161,https://cinepolis.com/mx/complejo/cinepolis-tecoman
-cinepolis-tecamac,"Tecámac","Tecámac",19.697,-98.98,https://cinepolis.com/mx/complejo/cinepolis-tecamac
-cinepolis-town-center-zumpango-tecamac,"Town Center Zumpango","Tecámac",19.789,-99.053,https://cinepolis.com/mx/complejo/cinepolis-town-center-zumpango-tecamac
-cinepolis-tehuacan,"Tehuacán","Tehuacán",18.469,-97.417,https://cinepolis.com/mx/complejo/cinepolis-tehuacan
-cinepolis-solaz-plaza-temixco,"Solaz Plaza (Temixco)",Temixco,18.836517,-99.223964,https://cinepolis.com/mx/complejo/cinepolis-solaz-plaza-temixco
-cinepolis-punto-la-gloria-tepatitlan,"Punto La Gloria","Tepatitlán",20.783631,-102.785969,https://cinepolis.com/mx/complejo/cinepolis-punto-la-gloria-tepatitlan
-cinepolis-tepeji-del-rio,"Tepeji del Río","Tepeji del Río",19.902,-99.337,https://cinepolis.com/mx/complejo/cinepolis-tepeji-del-rio
-cinepolis-plaza-cantera-aguamilpa-tepic,"Plaza Cantera Aguamilpa",Tepic,21.488476,-104.831815,https://cinepolis.com/mx/complejo/cinepolis-plaza-cantera-aguamilpa-tepic
-cinepolis-gran-patio-texcoco,"Gran Patio Texcoco",Texcoco,19.517,-98.868,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-texcoco
-cinepolis-plaza-eden-teziutlan-teziutlan-puebla,"Plaza Edén Teziutlán","Teziutlán Puebla",19.8246012,-97.360865,https://cinepolis.com/mx/complejo/cinepolis-plaza-eden-teziutlan-teziutlan-puebla
-cinepolis-carrousel-tijuana,Carrousel,Tijuana,32.497,-116.959,https://cinepolis.com/mx/complejo/cinepolis-carrousel-tijuana
-cinepolis-galerias-hipodromo-tijuana,"Galerías Hipódromo",Tijuana,32.508,-116.993,https://cinepolis.com/mx/complejo/cinepolis-galerias-hipodromo-tijuana
-cinepolis-vip-galerias-hipodromo-tijuana,"Galerías Hipódromo",Tijuana,32.508,-116.993,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-hipodromo-tijuana
-cinepolis-la-pajarita-tijuana,"La Pajarita",Tijuana,32.444749,-117.03497,https://cinepolis.com/mx/complejo/cinepolis-la-pajarita-tijuana
-cinepolis-paseo-2000-tijuana,"Paseo 2000",Tijuana,32.4926106,-116.8546193,https://cinepolis.com/mx/complejo/cinepolis-paseo-2000-tijuana
-cinepolis-paseo-chapultepec-tijuana,"Paseo Chapultepec",Tijuana,32.513814,-117.012585,https://cinepolis.com/mx/complejo/cinepolis-paseo-chapultepec-tijuana
-cinepolis-playas-tijuana,Playas,Tijuana,32.531,-117.114,https://cinepolis.com/mx/complejo/cinepolis-playas-tijuana
-cinepolis-plaza-monarca-tijuana,"Plaza Monarca",Tijuana,32.5,-116.92,https://cinepolis.com/mx/complejo/cinepolis-plaza-monarca-tijuana
-cinepolis-plaza-rio-tijuana,"Plaza Río",Tijuana,32.529,-117.021,https://cinepolis.com/mx/complejo/cinepolis-plaza-rio-tijuana
-cinepolis-vip-plaza-rio-tijuana,"Plaza Río",Tijuana,32.529,-117.021,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-rio-tijuana
-cinepolis-sendero-tijuana,"Sendero Tijuana",Tijuana,32.453999,-116.838579,https://cinepolis.com/mx/complejo/cinepolis-sendero-tijuana
-cinepolis-tizayuca,Tizayuca,Tizayuca,19.871354,-98.957308,https://cinepolis.com/mx/complejo/cinepolis-tizayuca
-cinepolis-multiplaza-del-valle-tlajomulco,"Multiplaza del Valle Tlajomulco",Tlajomulco,20.542698397046,-103.36286841736,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-del-valle-tlajomulco
-cinepolis-plaza-chedraui-tlajomulco,"Plaza Chedraui Tlajomulco",Tlajomulco,20.52638,-103.38697,https://cinepolis.com/mx/complejo/cinepolis-plaza-chedraui-tlajomulco
-cinepolis-gran-patio-tlaxcala,"Gran Patio Tlaxcala",Tlaxcala,19.34,-98.201,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-tlaxcala
-cinepolis-plaza-vertice-tlaxcala,"Plaza Vértice Tlaxcala",Tlaxcala,19.3240287,-98.23002,https://cinepolis.com/mx/complejo/cinepolis-plaza-vertice-tlaxcala
-cinepolis-galerias-metepec-toluca,"Galerías Metepec",Toluca,19.256,-99.62,https://cinepolis.com/mx/complejo/cinepolis-galerias-metepec-toluca
-cinepolis-vip-galerias-metepec-toluca,"Galerías Metepec",Toluca,19.256,-99.62,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-metepec-toluca
-cinepolis-galerias-toluca,"Galerías Toluca",Toluca,19.289484,-99.622653,https://cinepolis.com/mx/complejo/cinepolis-galerias-toluca
-cinepolis-vip-galerias-toluca,"Galerías Toluca",Toluca,19.289484,-99.622653,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-toluca
-cinepolis-grand-plaza-toluca,"Grand Plaza",Toluca,19.288,-99.654,https://cinepolis.com/mx/complejo/cinepolis-grand-plaza-toluca
-cinepolis-paseo-molino-toluca,"Paseo Molino",Toluca,19.2917097,-99.662326,https://cinepolis.com/mx/complejo/cinepolis-paseo-molino-toluca
-cinepolis-sendero-toluca,"Sendero Toluca",Toluca,19.291,-99.555,https://cinepolis.com/mx/complejo/cinepolis-sendero-toluca
-cinepolis-zinacantepec-toluca,Zinacantepec,Toluca,19.292319,-99.735497,https://cinepolis.com/mx/complejo/cinepolis-zinacantepec-toluca
-cinepolis-plaza-las-flores-tonala,"Plaza Las Flores","Tonalá",16.099224,-93.769618,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-tonala
-cinepolis-cuatro-caminos-torreon,"Cuatro Caminos","Torreón",25.559,-103.434,https://cinepolis.com/mx/complejo/cinepolis-cuatro-caminos-torreon
-cinepolis-vip-cuatro-caminos-torreon,"Cuatro Caminos","Torreón",25.559,-103.434,https://cinepolis.com/mx/complejo/cinepolis-vip-cuatro-caminos-torreon
-cinepolis-galerias-laguna-torreon,"Galerías Laguna","Torreón",25.582,-103.405,https://cinepolis.com/mx/complejo/cinepolis-galerias-laguna-torreon
-cinepolis-vip-galerias-laguna-torreon,"Galerías Laguna","Torreón",25.582,-103.405,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-laguna-torreon
-cinepolis-plaza-nazas-torreon,"Plaza Nazas","Torreón",25.535894847297,-103.3562789347,https://cinepolis.com/mx/complejo/cinepolis-plaza-nazas-torreon
-cinepolis-plaza-crystal-tuxpan,"Plaza Crystal Tuxpan",Tuxpan,20.95,-97.42,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-tuxpan
-cinepolis-los-angeles-tuxtepec-tuxtepec,"Los Ángeles Tuxtepec",Tuxtepec,18.09177,-96.130855,https://cinepolis.com/mx/complejo/cinepolis-los-angeles-tuxtepec-tuxtepec
-cinepolis-paso-limon-tuxtla-gutierrez,"Paso Limón","Tuxtla Gutiérrez",16.763957393542,-93.081165360079,https://cinepolis.com/mx/complejo/cinepolis-paso-limon-tuxtla-gutierrez
-cinepolis-plaza-las-americas-tuxtla-gutierrez,"Plaza Las Américas Tuxtla Gutiérrez","Tuxtla Gutiérrez",16.762,-93.142,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-tuxtla-gutierrez
-cinepolis-poliforum-tuxtla-gutierrez,Poliforum,"Tuxtla Gutiérrez",16.749,-93.08,https://cinepolis.com/mx/complejo/cinepolis-poliforum-tuxtla-gutierrez
-cinepolis-galerias-metropolitana-uriangato,"Galerías Metropolitana",Uriangato,20.121,-101.179,https://cinepolis.com/mx/complejo/cinepolis-galerias-metropolitana-uriangato
-cinepolis-plaza-agora-uruapan,"Plaza Ágora Uruapan",Uruapan,19.426,-102.037,https://cinepolis.com/mx/complejo/cinepolis-plaza-agora-uruapan
-cinepolis-uruapan-plaza-500,"Uruapan Plaza 500",Uruapan,19.425767,-102.025898,https://cinepolis.com/mx/complejo/cinepolis-uruapan-plaza-500
-cinepolis-el-dorado-veracruz,"El Dorado Veracruz",Veracruz,19.094984,-96.104688,https://cinepolis.com/mx/complejo/cinepolis-el-dorado-veracruz
-cinepolis-vip-el-dorado-veracruz,"El Dorado Veracruz",Veracruz,19.094984,-96.104688,https://cinepolis.com/mx/complejo/cinepolis-vip-el-dorado-veracruz
-cinepolis-las-americas-veracruz,"Las Américas Veracruz",Veracruz,19.14,-96.107,https://cinepolis.com/mx/complejo/cinepolis-las-americas-veracruz
-cinepolis-vip-las-americas-veracruz,"Las Américas Veracruz",Veracruz,19.139188,-96.105997,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-veracruz
-cinepolis-plaza-del-puerto-veracruz,"Plaza del Puerto",Veracruz,19.214,-96.187,https://cinepolis.com/mx/complejo/cinepolis-plaza-del-puerto-veracruz
-cinepolis-portal-veracruz,"Portal Veracruz",Veracruz,19.175392,-96.135076,https://cinepolis.com/mx/complejo/cinepolis-portal-veracruz
-cinepolis-plaza-las-flores-villaflores,"Plaza Las Flores Villaflores",Villaflores,16.224246,-93.274463,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-villaflores
-cinepolis-las-americas-villahermosa,"Las Américas Villahermosa",Villahermosa,18.013,-92.92,https://cinepolis.com/mx/complejo/cinepolis-las-americas-villahermosa
-cinepolis-plaza-deportiva-villahermosa,"Plaza Deportiva",Villahermosa,17.978284,-92.943408,https://cinepolis.com/mx/complejo/cinepolis-plaza-deportiva-villahermosa
-cinepolis-san-joaquin-villahermosa,"San Joaquín",Villahermosa,17.969,-92.971,https://cinepolis.com/mx/complejo/cinepolis-san-joaquin-villahermosa
-cinepolis-sendero-villahermosa,"Sendero Villahermosa",Villahermosa,18.018333,-92.912533,https://cinepolis.com/mx/complejo/cinepolis-sendero-villahermosa
-cinepolis-villahermosa,Villahermosa,Villahermosa,17.988,-92.965,https://cinepolis.com/mx/complejo/cinepolis-villahermosa
-cinepolis-vip-villahermosa,Villahermosa,Villahermosa,17.988,-92.965,https://cinepolis.com/mx/complejo/cinepolis-vip-villahermosa
-cinepolis-vip-las-americas-xalapa,"Las Américas Xalapa",Xalapa,19.514,-96.878,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-xalapa
-cinepolis-plaza-crystal-xalapa,"Plaza Crystal Xalapa",Xalapa,19.53904,-96.90665,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-xalapa
-cinepolis-plaza-las-americas-xalapa,"Plaza Las Américas Xalapa",Xalapa,19.514,-96.878,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-xalapa
-cinepolis-plaza-museo-xalapa,"Plaza Museo",Xalapa,19.548,-96.933,https://cinepolis.com/mx/complejo/cinepolis-plaza-museo-xalapa
-cinepolis-galerias-zacatecas,"Galerías Zacatecas",Zacatecas,22.776831,-102.598907,https://cinepolis.com/mx/complejo/cinepolis-galerias-zacatecas
-cinepolis-plaza-ana-zamora,"Plaza Ana",Zamora,19.974,-102.295,https://cinepolis.com/mx/complejo/cinepolis-plaza-ana-zamora
-cinepolis-sentura-zamora,"Sentura Zamora",Zamora,20.026307,-102.277331,https://cinepolis.com/mx/complejo/cinepolis-sentura-zamora
-gran-plaza-los-soles-zitacuaro,"Gran Plaza los Soles Zitácuaro","Zitácuaro",19.42937118,100.3478885,https://cinepolis.com/mx/complejo/gran-plaza-los-soles-zitacuaro
+external_id,name,city,state,latitude,longitude,url
+cinepolis-sendero-ensenada,Sendero Ensenada,Ensenada,,31.8414718,-116.6355465,https://cinepolis.com/mx/complejo/cinepolis-sendero-ensenada
+cinepolis-aguascalientes,Aguascalientes,Aguascalientes,Aguascalientes,21.903,-102.315,https://cinepolis.com/mx/complejo/cinepolis-aguascalientes
+cinepolis-altaria-aguascalientes,Altaria,Aguascalientes,Aguascalientes,21.925,-102.29,https://cinepolis.com/mx/complejo/cinepolis-altaria-aguascalientes
+cinepolis-vip-altaria-aguascalientes,Altaria,Aguascalientes,Aguascalientes,21.925,-102.29,https://cinepolis.com/mx/complejo/cinepolis-vip-altaria-aguascalientes
+cinepolis-espacio-aguascalientes,Espacio Aguascalientes,Aguascalientes,Aguascalientes,21.880299,-102.260243,https://cinepolis.com/mx/complejo/cinepolis-espacio-aguascalientes
+cinepolis-sur-aguascalientes,Sur Aguascalientes,Aguascalientes,Aguascalientes,21.852,-102.293,https://cinepolis.com/mx/complejo/cinepolis-sur-aguascalientes
+cinepolis-velaria-mall-aguascalientes,Velaria Mall,Aguascalientes,Aguascalientes,21.85884,-102.315839,https://cinepolis.com/mx/complejo/cinepolis-velaria-mall-aguascalientes
+cinepolis-macroplaza-del-mar-ensenada,Macroplaza del Mar,Ensenada,Baja California,31.82,-116.601,https://cinepolis.com/mx/complejo/cinepolis-macroplaza-del-mar-ensenada
+cinepolis-plaza-marina-ensenada,Plaza Marina,Ensenada,Baja California,31.852,-116.616,https://cinepolis.com/mx/complejo/cinepolis-plaza-marina-ensenada
+cinepolis-centro-civico-mexicali,Centro Cívico,Mexicali,Baja California,32.645,-115.473,https://cinepolis.com/mx/complejo/cinepolis-centro-civico-mexicali
+cinepolis-galerias-del-valle-mexicali,Galerías del Valle,Mexicali,Baja California,32.621,-115.514,https://cinepolis.com/mx/complejo/cinepolis-galerias-del-valle-mexicali
+cinepolis-nuevo-mexicali,Nuevo Mexicali,Mexicali,Baja California,32.613,-115.387,https://cinepolis.com/mx/complejo/cinepolis-nuevo-mexicali
+cinepolis-plaza-centenario-mexicali,Plaza Centenario,Mexicali,Baja California,32.625,-115.443,https://cinepolis.com/mx/complejo/cinepolis-plaza-centenario-mexicali
+cinepolis-plaza-san-pedro-mexicali,Plaza San Pedro Mexicali,Mexicali,Baja California,32.656,-115.413,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-pedro-mexicali
+cinepolis-punta-anahuac-mexicali,Punta Anáhuac,Mexicali,Baja California,32.594872,-115.478853,https://cinepolis.com/mx/complejo/cinepolis-punta-anahuac-mexicali
+cinepolis-vip-san-pedro-mexicali,San Pedro Mexicali,Mexicali,Baja California,32.656,-115.413,https://cinepolis.com/mx/complejo/cinepolis-vip-san-pedro-mexicali
+cinepolis-sendero-mexicali,Sendero Mexicali,Mexicali,Baja California,32.592352,-115.356871,https://cinepolis.com/mx/complejo/cinepolis-sendero-mexicali
+cinepolis-pabellon-rosarito,Pabellón Rosarito,Rosarito,Baja California,32.367,-117.055,https://cinepolis.com/mx/complejo/cinepolis-pabellon-rosarito
+cinepolis-tecate,Tecate,Tecate,Baja California,32.567,-116.634,https://cinepolis.com/mx/complejo/cinepolis-tecate
+cinepolis-carrousel-tijuana,Carrousel,Tijuana,Baja California,32.497,-116.959,https://cinepolis.com/mx/complejo/cinepolis-carrousel-tijuana
+cinepolis-galerias-hipodromo-tijuana,Galerías Hipódromo,Tijuana,Baja California,32.508,-116.993,https://cinepolis.com/mx/complejo/cinepolis-galerias-hipodromo-tijuana
+cinepolis-vip-galerias-hipodromo-tijuana,Galerías Hipódromo,Tijuana,Baja California,32.508,-116.993,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-hipodromo-tijuana
+cinepolis-la-pajarita-tijuana,La Pajarita,Tijuana,Baja California,32.444749,-117.03497,https://cinepolis.com/mx/complejo/cinepolis-la-pajarita-tijuana
+cinepolis-paseo-2000-tijuana,Paseo 2000,Tijuana,Baja California,32.4926106,-116.8546193,https://cinepolis.com/mx/complejo/cinepolis-paseo-2000-tijuana
+cinepolis-paseo-chapultepec-tijuana,Paseo Chapultepec,Tijuana,Baja California,32.513814,-117.012585,https://cinepolis.com/mx/complejo/cinepolis-paseo-chapultepec-tijuana
+cinepolis-playas-tijuana,Playas,Tijuana,Baja California,32.531,-117.114,https://cinepolis.com/mx/complejo/cinepolis-playas-tijuana
+cinepolis-plaza-monarca-tijuana,Plaza Monarca,Tijuana,Baja California,32.5,-116.92,https://cinepolis.com/mx/complejo/cinepolis-plaza-monarca-tijuana
+cinepolis-plaza-rio-tijuana,Plaza Río,Tijuana,Baja California,32.529,-117.021,https://cinepolis.com/mx/complejo/cinepolis-plaza-rio-tijuana
+cinepolis-vip-plaza-rio-tijuana,Plaza Río,Tijuana,Baja California,32.529,-117.021,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-rio-tijuana
+cinepolis-sendero-tijuana,Sendero Tijuana,Tijuana,Baja California,32.453999,-116.838579,https://cinepolis.com/mx/complejo/cinepolis-sendero-tijuana
+cinepolis-la-paz,La Paz,La Paz,Baja California Sur,24.132,-110.313,https://cinepolis.com/mx/complejo/cinepolis-la-paz
+cinepolis-paseo-la-paz,Paseo La Paz,La Paz,Baja California Sur,24.11601,-110.33934,https://cinepolis.com/mx/complejo/cinepolis-paseo-la-paz
+cinepolis-the-shoppes-la-paz,The Shoppes,La Paz,Baja California Sur,24.115235,-110.340572,https://cinepolis.com/mx/complejo/cinepolis-the-shoppes-la-paz
+cinepolis-cabo-san-lucas-los-cabos,Cabo San Lucas,Los Cabos,Baja California Sur,22.904,-109.932,https://cinepolis.com/mx/complejo/cinepolis-cabo-san-lucas-los-cabos
+cinepolis-san-jose-del-cabo-los-cabos,San José del Cabo,Los Cabos,Baja California Sur,23.053,-109.703,https://cinepolis.com/mx/complejo/cinepolis-san-jose-del-cabo-los-cabos
+cinepolis-galerias-campeche,Galerías Campeche,Campeche,Campeche,19.856816,-90.522895,https://cinepolis.com/mx/complejo/cinepolis-galerias-campeche
+cinepolis-vip-galerias-campeche,Galerías Campeche,Campeche,Campeche,19.856816,-90.522895,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-campeche
+cinepolis-vip-zentralia-cd-del-carmen,Zentralia,Cd. del Carmen,Campeche,18.649565675715,-91.805081317342,https://cinepolis.com/mx/complejo/cinepolis-vip-zentralia-cd-del-carmen
+cinepolis-zentralia-cd-del-carmen,Zentralia Cd. del Carmen,Cd. del Carmen,Campeche,18.649565675715,-91.805081317342,https://cinepolis.com/mx/complejo/cinepolis-zentralia-cd-del-carmen
+cinepolis-plaza-las-flores-comitan,Plaza Las Flores Comitán,Comitán,Chiapas,16.214,-92.114,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-comitan
+cinepolis-plaza-las-flores-palenque,Plaza Las Flores Palenque,Palenque,Chiapas,17.52902,-91.99414,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-palenque
+cinepolis-san-cristobal-san-cristobal-de-las-casas,San Cristóbal,San Cristóbal de las Casas,Chiapas,16.734,-92.652,https://cinepolis.com/mx/complejo/cinepolis-san-cristobal-san-cristobal-de-las-casas
+cinepolis-galerias-tapachula,Galerías Tapachula,Tapachula,Chiapas,14.881,-92.281,https://cinepolis.com/mx/complejo/cinepolis-galerias-tapachula
+cinepolis-tapachula,Tapachula,Tapachula,Chiapas,14.894,-92.275,https://cinepolis.com/mx/complejo/cinepolis-tapachula
+cinepolis-plaza-las-flores-tonala,Plaza Las Flores,Tonalá,Chiapas,16.099224,-93.769618,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-tonala
+cinepolis-paso-limon-tuxtla-gutierrez,Paso Limón,Tuxtla Gutiérrez,Chiapas,16.763957393542,-93.081165360079,https://cinepolis.com/mx/complejo/cinepolis-paso-limon-tuxtla-gutierrez
+cinepolis-plaza-las-americas-tuxtla-gutierrez,Plaza Las Américas Tuxtla Gutiérrez,Tuxtla Gutiérrez,Chiapas,16.762,-93.142,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-tuxtla-gutierrez
+cinepolis-poliforum-tuxtla-gutierrez,Poliforum,Tuxtla Gutiérrez,Chiapas,16.749,-93.08,https://cinepolis.com/mx/complejo/cinepolis-poliforum-tuxtla-gutierrez
+cinepolis-plaza-las-flores-villaflores,Plaza Las Flores Villaflores,Villaflores,Chiapas,16.224246,-93.274463,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-flores-villaflores
+cinepolis-plaza-camargo,Plaza Camargo,Camargo,Chihuahua,27.667694,-105.170041,https://cinepolis.com/mx/complejo/cinepolis-plaza-camargo
+cinepolis-cuauhtemoc-cd-cuauhtemoc,Cuauhtémoc,Cd. Cuauhtémoc,Chihuahua,28.41,-106.855,https://cinepolis.com/mx/complejo/cinepolis-cuauhtemoc-cd-cuauhtemoc
+cinepolis-gran-patio-zaragoza-cd-juarez,Gran Patio Zaragoza,Cd. Juárez,Chihuahua,31.657,-106.439,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-zaragoza-cd-juarez
+cinepolis-juarez-centro-mall-cd-juarez,Juárez Centro Mall,Cd. Juárez,Chihuahua,31.741197,-106.487415,https://cinepolis.com/mx/complejo/cinepolis-juarez-centro-mall-cd-juarez
+cinepolis-la-monumental-cd-juarez,La Monumental,Cd. Juárez,Chihuahua,31.736763,-106.443925,https://cinepolis.com/mx/complejo/cinepolis-la-monumental-cd-juarez
+cinepolis-las-americas-juarez-cd-juarez,Las Américas Juárez,Cd. Juárez,Chihuahua,31.740501,-106.452009,https://cinepolis.com/mx/complejo/cinepolis-las-americas-juarez-cd-juarez
+cinepolis-las-misiones-cd-juarez,Las Misiones,Cd. Juárez,Chihuahua,31.685,-106.409,https://cinepolis.com/mx/complejo/cinepolis-las-misiones-cd-juarez
+cinepolis-vip-las-misiones-cd-juarez,Las Misiones,Cd. Juárez,Chihuahua,31.685,-106.409,https://cinepolis.com/mx/complejo/cinepolis-vip-las-misiones-cd-juarez
+cinepolis-pinocelli-cd-juarez,Pinocelli,Cd. Juárez,Chihuahua,31.636503,-106.409849,https://cinepolis.com/mx/complejo/cinepolis-pinocelli-cd-juarez
+cinepolis-plaza-areno-cd-juarez,Plaza Areno,Cd. Juárez,Chihuahua,31.582262,-106.362937,https://cinepolis.com/mx/complejo/cinepolis-plaza-areno-cd-juarez
+cinepolis-plaza-sendero-las-torres-cd-juarez,Plaza Sendero Las Torres,Cd. Juárez,Chihuahua,31.624,-106.395,https://cinepolis.com/mx/complejo/cinepolis-plaza-sendero-las-torres-cd-juarez
+cinepolis-sendero-ciudad-juarez-cd-juarez,Sendero Ciudad Juárez,Cd. Juárez,Chihuahua,31.693,-106.38,https://cinepolis.com/mx/complejo/cinepolis-sendero-ciudad-juarez-cd-juarez
+cinepolis-chihuahua-av-vallarta,Chihuahua Av. Vallarta,Chihuahua,Chihuahua,28.673,-106.101,https://cinepolis.com/mx/complejo/cinepolis-chihuahua-av-vallarta
+cinepolis-fashion-mall-chihuahua,Fashion Mall,Chihuahua,Chihuahua,28.623,-106.115,https://cinepolis.com/mx/complejo/cinepolis-fashion-mall-chihuahua
+cinepolis-vip-fashion-mall-chihuahua,Fashion Mall,Chihuahua,Chihuahua,28.623,-106.115,https://cinepolis.com/mx/complejo/cinepolis-vip-fashion-mall-chihuahua
+cinepolis-paseo-central-chihuahua,Paseo Central,Chihuahua,Chihuahua,28.630459,-106.12156,https://cinepolis.com/mx/complejo/cinepolis-paseo-central-chihuahua
+cinepolis-paseo-nueva-espana-chihuahua,Paseo Nueva España,Chihuahua,Chihuahua,28.62395,-106.031704,https://cinepolis.com/mx/complejo/cinepolis-paseo-nueva-espana-chihuahua
+cinepolis-sendero-jabil-chihuahua,Sendero Jabil Chihuahua,Chihuahua,Chihuahua,28.722712,-106.112653,https://cinepolis.com/mx/complejo/cinepolis-sendero-jabil-chihuahua
+cinepolis-delicias,Delicias,Delicias,Chihuahua,28.189836,-105.462861,https://cinepolis.com/mx/complejo/cinepolis-delicias
+cinepolis-escala-parral-hidalgo-del-parral,Escala Parral,Hidalgo del Parral,Chihuahua,26.934,-105.651,https://cinepolis.com/mx/complejo/cinepolis-escala-parral-hidalgo-del-parral
+cinepolis-jimenez-chihuahua,Jiménez Chihuahua,Jiménez,Chihuahua,27.135741,-104.911888,https://cinepolis.com/mx/complejo/cinepolis-jimenez-chihuahua
+cinepolis-plaza-nogales-nuevo-casas-grandes,Plaza Nogales,Nuevo Casas Grandes,Chihuahua,30.3947425,-107.9092189,https://cinepolis.com/mx/complejo/cinepolis-plaza-nogales-nuevo-casas-grandes
+cinepolis-ajusco-cdmx,Ajusco,CDMX,Ciudad de México,19.299,-99.213,https://cinepolis.com/mx/complejo/cinepolis-ajusco-cdmx
+cinepolis-anfora-cdmx,Anfora,CDMX,Ciudad de México,19.436186,-99.109684,https://cinepolis.com/mx/complejo/cinepolis-anfora-cdmx
+cinepolis-copilco-cdmx,Copilco,CDMX,Ciudad de México,19.335388,-99.157622,https://cinepolis.com/mx/complejo/cinepolis-copilco-cdmx
+cinepolis-diana-cdmx,Diana,CDMX,Ciudad de México,19.426,-99.171,https://cinepolis.com/mx/complejo/cinepolis-diana-cdmx
+cinepolis-encuentro-fortuna-cdmx,Encuentro Fortuna,CDMX,Ciudad de México,19.483086,-99.133411,https://cinepolis.com/mx/complejo/cinepolis-encuentro-fortuna-cdmx
+cinepolis-vip-encuentro-fortuna-cdmx,Encuentro Fortuna,CDMX,Ciudad de México,19.483086,-99.133411,https://cinepolis.com/mx/complejo/cinepolis-vip-encuentro-fortuna-cdmx
+cinepolis-ermita-cdmx,Ermita,CDMX,Ciudad de México,19.347,-99.018,https://cinepolis.com/mx/complejo/cinepolis-ermita-cdmx
+cinepolis-forum-buenavista-cdmx,Fórum Buenavista,CDMX,Ciudad de México,19.44737,-99.15205,https://cinepolis.com/mx/complejo/cinepolis-forum-buenavista-cdmx
+cinepolis-gran-terraza-coapa-cdmx,Gran Terraza Coapa,CDMX,Ciudad de México,19.294729,-99.127679,https://cinepolis.com/mx/complejo/cinepolis-gran-terraza-coapa-cdmx
+cinepolis-vip-gran-terraza-coapa-cdmx,Gran Terraza Coapa,CDMX,Ciudad de México,19.294617,-99.127679,https://cinepolis.com/mx/complejo/cinepolis-vip-gran-terraza-coapa-cdmx
+cinepolis-las-antenas-cdmx,Las Antenas,CDMX,Ciudad de México,19.31379,-99.076371,https://cinepolis.com/mx/complejo/cinepolis-las-antenas-cdmx
+cinepolis-miramontes-cdmx,Miramontes,CDMX,Ciudad de México,19.309,-99.125,https://cinepolis.com/mx/complejo/cinepolis-miramontes-cdmx
+cinepolis-vip-miyana-polanco-cdmx,Miyana Polanco,CDMX,Ciudad de México,19.438951,-99.199661,https://cinepolis.com/mx/complejo/cinepolis-vip-miyana-polanco-cdmx
+cinepolis-mitikah-cdmx,Mítikah,CDMX,Ciudad de México,19.360721308837,-99.167936885684,https://cinepolis.com/mx/complejo/cinepolis-mitikah-cdmx
+cinepolis-vip-mitikah-cdmx,Mítikah,CDMX,Ciudad de México,19.360721308837,-99.167936885684,https://cinepolis.com/mx/complejo/cinepolis-vip-mitikah-cdmx
+cinepolis-oasis-coyoacan-cdmx,Oasis Coyoacán,CDMX,Ciudad de México,19.345815,-99.179914,https://cinepolis.com/mx/complejo/cinepolis-oasis-coyoacan-cdmx
+cinepolis-vip-oasis-coyoacan-cdmx,Oasis Coyoacán,CDMX,Ciudad de México,19.345815,-99.179914,https://cinepolis.com/mx/complejo/cinepolis-vip-oasis-coyoacan-cdmx
+cinepolis-pabellon-cuemanco-cdmx,Pabellón Cuemanco,CDMX,Ciudad de México,19.295,-99.108184,https://cinepolis.com/mx/complejo/cinepolis-pabellon-cuemanco-cdmx
+cinepolis-parque-jardin-azcapotzalco-cdmx,Parque Jardín Azcapotzalco,CDMX,Ciudad de México,19.468083,-99.160611,https://cinepolis.com/mx/complejo/cinepolis-parque-jardin-azcapotzalco-cdmx
+cinepolis-parque-tepeyac-cdmx,Parque Tepeyac,CDMX,Ciudad de México,19.477328,-99.099956,https://cinepolis.com/mx/complejo/cinepolis-parque-tepeyac-cdmx
+cinepolis-paseo-acoxpa-cdmx,Paseo Acoxpa,CDMX,Ciudad de México,19.297,-99.135,https://cinepolis.com/mx/complejo/cinepolis-paseo-acoxpa-cdmx
+cinepolis-vip-paseo-acoxpa-cdmx,Paseo Acoxpa,CDMX,Ciudad de México,19.300465,-99.136577,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-acoxpa-cdmx
+cinepolis-vip-paseo-arcos-bosques-cdmx,Paseo Arcos Bosques,CDMX,Ciudad de México,19.387,-99.252,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-arcos-bosques-cdmx
+cinepolis-patio-santa-fe-cdmx,Patio Santa Fe,CDMX,Ciudad de México,19.377046,-99.254639,https://cinepolis.com/mx/complejo/cinepolis-patio-santa-fe-cdmx
+cinepolis-patio-tlalpan-cdmx,Patio Tlalpan,CDMX,Ciudad de México,19.28413,-99.176627,https://cinepolis.com/mx/complejo/cinepolis-patio-tlalpan-cdmx
+cinepolis-patio-universidad-cdmx,Patio Universidad,CDMX,Ciudad de México,19.365521,-99.167037,https://cinepolis.com/mx/complejo/cinepolis-patio-universidad-cdmx
+cinepolis-perisur-cdmx,Perisur,CDMX,Ciudad de México,19.304,-99.191,https://cinepolis.com/mx/complejo/cinepolis-perisur-cdmx
+cinepolis-vip-perisur-cdmx,Perisur,CDMX,Ciudad de México,19.304,-99.191,https://cinepolis.com/mx/complejo/cinepolis-vip-perisur-cdmx
+cinepolis-plaza-aeropuerto-cdmx,Plaza Aeropuerto,CDMX,Ciudad de México,19.419,-99.094,https://cinepolis.com/mx/complejo/cinepolis-plaza-aeropuerto-cdmx
+cinepolis-plaza-carso-cdmx,Plaza Carso,CDMX,Ciudad de México,19.441,-99.202,https://cinepolis.com/mx/complejo/cinepolis-plaza-carso-cdmx
+cinepolis-vip-plaza-carso-cdmx,Plaza Carso,CDMX,Ciudad de México,19.441,-99.202,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-carso-cdmx
+cinepolis-plaza-central-cdmx,Plaza Central,CDMX,Ciudad de México,19.377,-99.096,https://cinepolis.com/mx/complejo/cinepolis-plaza-central-cdmx
+cinepolis-plaza-cuitlahuac-cdmx,Plaza Cuitláhuac,CDMX,Ciudad de México,19.460565,-99.177387,https://cinepolis.com/mx/complejo/cinepolis-plaza-cuitlahuac-cdmx
+cinepolis-plaza-oriente-cdmx,Plaza Oriente,CDMX,Ciudad de México,19.4845,-99.0932,https://cinepolis.com/mx/complejo/cinepolis-plaza-oriente-cdmx
+cinepolis-plaza-tepeyac-cdmx,Plaza Tepeyac,CDMX,Ciudad de México,19.4716,-99.1181,https://cinepolis.com/mx/complejo/cinepolis-plaza-tepeyac-cdmx
+cinepolis-plaza-tlatelolco-cdmx,Plaza Tlatelolco,CDMX,Ciudad de México,19.450446,-99.140705,https://cinepolis.com/mx/complejo/cinepolis-plaza-tlatelolco-cdmx
+cinepolis-portal-centenario-cdmx,Portal Centenario,CDMX,Ciudad de México,19.362244675606,-99.223874752221,https://cinepolis.com/mx/complejo/cinepolis-portal-centenario-cdmx
+cinepolis-portal-churubusco-cdmx,Portal Churubusco,CDMX,Ciudad de México,19.369,-99.121,https://cinepolis.com/mx/complejo/cinepolis-portal-churubusco-cdmx
+cinepolis-portal-san-angel-cdmx,Portal San Ángel,CDMX,Ciudad de México,19.361258,-99.19065,https://cinepolis.com/mx/complejo/cinepolis-portal-san-angel-cdmx
+cinepolis-vip-portal-san-angel-cdmx,Portal San Ángel,CDMX,Ciudad de México,19.361258,-99.19065,https://cinepolis.com/mx/complejo/cinepolis-vip-portal-san-angel-cdmx
+cinepolis-puerta-aragon-cdmx,Puerta Aragón,CDMX,Ciudad de México,19.480006121965,-99.065282777519,https://cinepolis.com/mx/complejo/cinepolis-puerta-aragon-cdmx
+cinepolis-puerta-tlatelolco-cdmx,Puerta Tlatelolco,CDMX,Ciudad de México,19.4560316,-99.141879,https://cinepolis.com/mx/complejo/cinepolis-puerta-tlatelolco-cdmx
+cinepolis-vip-samara-cdmx,Samara,CDMX,Ciudad de México,19.367887,-99.259219,https://cinepolis.com/mx/complejo/cinepolis-vip-samara-cdmx
+cinepolis-torres-lindavista-cdmx,Torres Lindavista,CDMX,Ciudad de México,19.506,-99.145,https://cinepolis.com/mx/complejo/cinepolis-torres-lindavista-cdmx
+cinepolis-town-center-el-rosario-cdmx,Town Center El Rosario,CDMX,Ciudad de México,19.50253,-99.20369,https://cinepolis.com/mx/complejo/cinepolis-town-center-el-rosario-cdmx
+cinepolis-universidad-cdmx,Universidad,CDMX,Ciudad de México,19.367,-99.167,https://cinepolis.com/mx/complejo/cinepolis-universidad-cdmx
+cinepolis-vip-universidad-cdmx,Universidad,CDMX,Ciudad de México,19.367,-99.167,https://cinepolis.com/mx/complejo/cinepolis-vip-universidad-cdmx
+cinepolis-via-vallejo-cdmx,Via Vallejo,CDMX,Ciudad de México,19.487002,-99.152464,https://cinepolis.com/mx/complejo/cinepolis-via-vallejo-cdmx
+cinepolis-vip-via-vallejo-cdmx,Via Vallejo,CDMX,Ciudad de México,19.487002,-99.152464,https://cinepolis.com/mx/complejo/cinepolis-vip-via-vallejo-cdmx
+cinepolis-viaducto-cdmx,Viaducto,CDMX,Ciudad de México,19.4055432,-99.110605,https://cinepolis.com/mx/complejo/cinepolis-viaducto-cdmx
+cinepolis-vista-norte-cdmx,Vista Norte,CDMX,Ciudad de México,19.501809,-99.121016,https://cinepolis.com/mx/complejo/cinepolis-vista-norte-cdmx
+cinepolis-ciudad-acuna-cd-acuna,Ciudad Acuña,Cd. Acuña,Coahuila,29.317,-100.947,https://cinepolis.com/mx/complejo/cinepolis-ciudad-acuna-cd-acuna
+cinepolis-bugambilias-ixtlahuaca-ixtlahuaca-de-rayon,Bugambilias Ixtlahuaca,Ixtlahuaca de Rayón,Coahuila,25.44685,-102.17272,https://cinepolis.com/mx/complejo/cinepolis-bugambilias-ixtlahuaca-ixtlahuaca-de-rayon
+cinepolis-matamoros-matamoros-coahuila,Matamoros,"Matamoros, Coahuila",Coahuila,25.533172,-103.238942,https://cinepolis.com/mx/complejo/cinepolis-matamoros-matamoros-coahuila
+cinepolis-paseo-monclova,Paseo Monclova,Monclova,Coahuila,26.952163,-101.416721,https://cinepolis.com/mx/complejo/cinepolis-paseo-monclova
+cinepolis-vip-paseo-monclova,Paseo Monclova,Monclova,Coahuila,26.952163,-101.416721,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-monclova
+cinepolis-muzquiz,Muzquiz,Muzquiz,Coahuila,27.874222,-101.501173,https://cinepolis.com/mx/complejo/cinepolis-muzquiz
+cinepolis-plaza-madero-parras-de-la-fuente-,Plaza Madero,Parras de la Fuente ,Coahuila,25.44684,-102.172277,https://cinepolis.com/mx/complejo/cinepolis-plaza-madero-parras-de-la-fuente-
+cinepolis-ramos-arizpe,Ramos Arizpe,Ramos Arizpe,Coahuila,25.539707,-100.942648,https://cinepolis.com/mx/complejo/cinepolis-ramos-arizpe
+cinepolis-plaza-leones-coahuila,Plaza Leones,"Sabinas, Coahuila",Coahuila,27.858039,-101.126748,https://cinepolis.com/mx/complejo/cinepolis-plaza-leones-coahuila
+cinepolis-la-nogalera-saltillo,La Nogalera,Saltillo,Coahuila,25.388,-100.996,https://cinepolis.com/mx/complejo/cinepolis-la-nogalera-saltillo
+cinepolis-paseo-villalta-saltillo,Paseo Villalta,Saltillo,Coahuila,25.4767466,-100.9789735,https://cinepolis.com/mx/complejo/cinepolis-paseo-villalta-saltillo
+cinepolis-vip-paseo-villalta-saltillo,Paseo Villalta,Saltillo,Coahuila,25.4767466,-100.9789735,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-villalta-saltillo
+cinepolis-sendero-saltillo,Sendero Saltillo,Saltillo,Coahuila,25.442,-100.96,https://cinepolis.com/mx/complejo/cinepolis-sendero-saltillo
+cinepolis-vip-sendero-saltillo,Sendero Saltillo,Saltillo,Coahuila,25.442,-100.96,https://cinepolis.com/mx/complejo/cinepolis-vip-sendero-saltillo
+cinepolis-sendero-saltillo-sur,Sendero Saltillo Sur,Saltillo,Coahuila,25.377291,-101.01366,https://cinepolis.com/mx/complejo/cinepolis-sendero-saltillo-sur
+cinepolis-san-pedro,San Pedro,San Pedro,Coahuila,25.758962,-102.97697,https://cinepolis.com/mx/complejo/cinepolis-san-pedro
+cinepolis-cuatro-caminos-torreon,Cuatro Caminos,Torreón,Coahuila,25.559,-103.434,https://cinepolis.com/mx/complejo/cinepolis-cuatro-caminos-torreon
+cinepolis-vip-cuatro-caminos-torreon,Cuatro Caminos,Torreón,Coahuila,25.559,-103.434,https://cinepolis.com/mx/complejo/cinepolis-vip-cuatro-caminos-torreon
+cinepolis-galerias-laguna-torreon,Galerías Laguna,Torreón,Coahuila,25.582,-103.405,https://cinepolis.com/mx/complejo/cinepolis-galerias-laguna-torreon
+cinepolis-vip-galerias-laguna-torreon,Galerías Laguna,Torreón,Coahuila,25.582,-103.405,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-laguna-torreon
+cinepolis-plaza-nazas-torreon,Plaza Nazas,Torreón,Coahuila,25.535894847297,-103.3562789347,https://cinepolis.com/mx/complejo/cinepolis-plaza-nazas-torreon
+cinepolis-san-fernando-colima,San Fernando,Colima,Colima,19.252317,-103.720925,https://cinepolis.com/mx/complejo/cinepolis-san-fernando-colima
+cinepolis-zentralia-colima,Zentralia Colima,Colima,Colima,19.269,-103.702,https://cinepolis.com/mx/complejo/cinepolis-zentralia-colima
+cinepolis-punto-bahia-manzanillo,Punto Bahía,Manzanillo,Colima,19.09966,-104.325525,https://cinepolis.com/mx/complejo/cinepolis-punto-bahia-manzanillo
+cinepolis-salagua-manzanillo,Salagua,Manzanillo,Colima,19.104,-104.327,https://cinepolis.com/mx/complejo/cinepolis-salagua-manzanillo
+cinepolis-tecoman,Tecomán,Tecomán,Colima,18.9162327,-103.8793161,https://cinepolis.com/mx/complejo/cinepolis-tecoman
+cinepolis-chedraui-durango,Chedraui Durango,Durango,Durango,24.012198,-104.661076,https://cinepolis.com/mx/complejo/cinepolis-chedraui-durango
+cinepolis-durango,Durango,Durango,Durango,24.044,-104.628,https://cinepolis.com/mx/complejo/cinepolis-durango
+cinepolis-guadiana-durango,Guadiana,Durango,Durango,24.0134855,-104.691454,https://cinepolis.com/mx/complejo/cinepolis-guadiana-durango
+cinepolis-san-antonio-gomez-palacio,San Antonio Gomez Palacio,Gómez Palacio,Durango,25.59,-103.48,https://cinepolis.com/mx/complejo/cinepolis-san-antonio-gomez-palacio
+cinepolis-city-center-zona-esmeralda-cdmx,City Center Zona Esmeralda,CDMX,Estado de México,19.548425,-99.288006,https://cinepolis.com/mx/complejo/cinepolis-city-center-zona-esmeralda-cdmx
+cinepolis-encuentro-tlalnepantla-cdmx,Encuentro Tlalnepantla,CDMX,Estado de México,19.532049,-99.172937,https://cinepolis.com/mx/complejo/cinepolis-encuentro-tlalnepantla-cdmx
+cinepolis-galerias-atizapan-cdmx,Galerías Atizapán,CDMX,Estado de México,19.549,-99.274,https://cinepolis.com/mx/complejo/cinepolis-galerias-atizapan-cdmx
+cinepolis-vip-galerias-atizapan-cdmx,Galerías Atizapán,CDMX,Estado de México,19.549,-99.274,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-atizapan-cdmx
+cinepolis-gustavo-baz-cdmx,Gustavo Baz,CDMX,Estado de México,19.509692,-99.220031,https://cinepolis.com/mx/complejo/cinepolis-gustavo-baz-cdmx
+cinepolis-hollywood-cdmx,Hollywood,CDMX,Estado de México,19.4532251,-99.2206401,https://cinepolis.com/mx/complejo/cinepolis-hollywood-cdmx
+cinepolis-vip-interlomas-cdmx,Interlomas,CDMX,Estado de México,19.402,-99.269,https://cinepolis.com/mx/complejo/cinepolis-vip-interlomas-cdmx
+cinepolis-la-cuspide-cdmx,La Cúspide,CDMX,Estado de México,19.515,-99.268,https://cinepolis.com/mx/complejo/cinepolis-la-cuspide-cdmx
+cinepolis-vip-la-cuspide-cdmx,La Cúspide,CDMX,Estado de México,19.515,-99.268,https://cinepolis.com/mx/complejo/cinepolis-vip-la-cuspide-cdmx
+cinepolis-magno-centro-interlomas-cdmx,Magno Centro Interlomas,CDMX,Estado de México,19.406915,-99.272069,https://cinepolis.com/mx/complejo/cinepolis-magno-centro-interlomas-cdmx
+cinepolis-pabellon-rio-de-los-remedios-cdmx,Pabellón Río de los Remedios,CDMX,Estado de México,19.519311,-99.117738,https://cinepolis.com/mx/complejo/cinepolis-pabellon-rio-de-los-remedios-cdmx
+cinepolis-parque-toreo-cdmx,Parque Toreo,CDMX,Estado de México,19.454352,-99.219165,https://cinepolis.com/mx/complejo/cinepolis-parque-toreo-cdmx
+cinepolis-vip-parque-toreo-cdmx,Parque Toreo,CDMX,Estado de México,19.454352,-99.219165,https://cinepolis.com/mx/complejo/cinepolis-vip-parque-toreo-cdmx
+cinepolis-paseo-interlomas-cdmx,Paseo Interlomas,CDMX,Estado de México,19.397,-99.282,https://cinepolis.com/mx/complejo/cinepolis-paseo-interlomas-cdmx
+cinepolis-vip-paseo-interlomas-cdmx,Paseo Interlomas,CDMX,Estado de México,19.397,-99.282,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-interlomas-cdmx
+cinepolis-pedregal-atizapan-cdmx,Pedregal Atizapán,CDMX,Estado de México,19.594,-99.263,https://cinepolis.com/mx/complejo/cinepolis-pedregal-atizapan-cdmx
+cinepolis-plaza-crystal-atizapan-cdmx,Plaza Crystal Atizapán,CDMX,Estado de México,19.562325,-99.242834,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-atizapan-cdmx
+cinepolis-vip-plaza-satelite-cdmx,Plaza Satélite,CDMX,Estado de México,19.510061,-99.233435,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-satelite-cdmx
+cinepolis-punto-atizapan-cdmx,Punto Atizapán,CDMX,Estado de México,19.567349,-99.25015,https://cinepolis.com/mx/complejo/cinepolis-punto-atizapan-cdmx
+cinepolis-satelite-cdmx,Satélite,CDMX,Estado de México,19.51,-99.233,https://cinepolis.com/mx/complejo/cinepolis-satelite-cdmx
+cinepolis-sentura-tlalnepantla-cdmx,Sentura Tlalnepantla,CDMX,Estado de México,19.539977,-99.215642,https://cinepolis.com/mx/complejo/cinepolis-sentura-tlalnepantla-cdmx
+cinepolis-vip-sentura-tlalnepantla-cdmx,Sentura Tlalnepantla,CDMX,Estado de México,19.539977,-99.215642,https://cinepolis.com/mx/complejo/cinepolis-vip-sentura-tlalnepantla-cdmx
+cinepolis-town-center-nicolas-romero-cdmx,Town Center Nicolás Romero,CDMX,Estado de México,19.629353,-99.298402,https://cinepolis.com/mx/complejo/cinepolis-town-center-nicolas-romero-cdmx
+cinepolis-patio-ayotla-chalco-ixtapaluca,Patio Ayotla,Chalco - Ixtapaluca,Estado de México,19.32,-98.942,https://cinepolis.com/mx/complejo/cinepolis-patio-ayotla-chalco-ixtapaluca
+cinepolis-sendero-ixtapaluca-chalco-ixtapaluca,Sendero Ixtapaluca,Chalco - Ixtapaluca,Estado de México,19.297,-98.881,https://cinepolis.com/mx/complejo/cinepolis-sendero-ixtapaluca-chalco-ixtapaluca
+cinepolis-sendero-valle-de-chalco-chalco-ixtapaluca,Sendero Valle de Chalco,Chalco - Ixtapaluca,Estado de México,19.300306,-98.95425,https://cinepolis.com/mx/complejo/cinepolis-sendero-valle-de-chalco-chalco-ixtapaluca
+cinepolis-tezozomoc-chalco-ixtapaluca,Tezozómoc,Chalco - Ixtapaluca,Estado de México,19.27648,-98.938304,https://cinepolis.com/mx/complejo/cinepolis-tezozomoc-chalco-ixtapaluca
+cinepolis-plaza-chimalhuacan,Plaza Chimalhuacán,Chimalhuacán,Estado de México,19.411,-98.928,https://cinepolis.com/mx/complejo/cinepolis-plaza-chimalhuacan
+cinepolis-neza-cd-jardin-cd-nezahualcoyotl,Neza Cd. Jardín,Ciudad Nezahualcoyotl,Estado de México,19.427,-99.024,https://cinepolis.com/mx/complejo/cinepolis-neza-cd-jardin-cd-nezahualcoyotl
+cinepolis-nezahualcoyotl-cd-nezahualcoyotl,Nezahualcóyotl,Ciudad Nezahualcoyotl,Estado de México,19.401,-98.988,https://cinepolis.com/mx/complejo/cinepolis-nezahualcoyotl-cd-nezahualcoyotl
+cinepolis-nezahualcoyotl-norte-cd-nezahualcoyotl,Nezahualcóyotl Norte,Ciudad Nezahualcoyotl,Estado de México,19.483,-99.036,https://cinepolis.com/mx/complejo/cinepolis-nezahualcoyotl-norte-cd-nezahualcoyotl
+cinepolis-coacalco-power-center,Coacalco Power Center,Coacalco,Estado de México,19.63,-99.124,https://cinepolis.com/mx/complejo/cinepolis-coacalco-power-center
+cinepolis-cosmopol-coacalco,Cosmopol,Coacalco,Estado de México,19.632153,-99.124857,https://cinepolis.com/mx/complejo/cinepolis-cosmopol-coacalco
+cinepolis-vip-cosmopol-coacalco,Cosmopol,Coacalco,Estado de México,19.632153,-99.124857,https://cinepolis.com/mx/complejo/cinepolis-vip-cosmopol-coacalco
+cinepolis-zentralia-coacalco,Zentralia Coacalco,Coacalco,Estado de México,19.632,-99.088,https://cinepolis.com/mx/complejo/cinepolis-zentralia-coacalco
+cinepolis-ecatepec-las-americas,Ecatepec Las Américas,Ecatepec,Estado de México,19.584,-99.023,https://cinepolis.com/mx/complejo/cinepolis-ecatepec-las-americas
+cinepolis-vip-ecatepec-las-americas,Ecatepec Las Américas,Ecatepec,Estado de México,19.5777539,-99.0223868,https://cinepolis.com/mx/complejo/cinepolis-vip-ecatepec-las-americas
+cinepolis-plaza-aragon-ecatepec,Plaza Aragón,Ecatepec,Estado de México,19.53,-99.027,https://cinepolis.com/mx/complejo/cinepolis-plaza-aragon-ecatepec
+cinepolis-sendero-ecatepec,Sendero Ecatepec,Ecatepec,Estado de México,19.619,-98.996,https://cinepolis.com/mx/complejo/cinepolis-sendero-ecatepec
+cinepolis-teleferico-mexicable-ecatepec,Teleférico Mexicable,Ecatepec,Estado de México,19.55638694397,-99.080715217168,https://cinepolis.com/mx/complejo/cinepolis-teleferico-mexicable-ecatepec
+cinepolis-plaza-la-canada-huehuetoca,Plaza La Cañada,Huehuetoca,Estado de México,19.840306,-99.23868,https://cinepolis.com/mx/complejo/cinepolis-plaza-la-canada-huehuetoca
+cinepolis-centro-tepozan-los-reyes-la-paz,Centro Tepozán,Los Reyes La Paz ,Estado de México,19.363023,-98.98906,https://cinepolis.com/mx/complejo/cinepolis-centro-tepozan-los-reyes-la-paz
+cinepolis-arkana-norte-perinorte-cuautitlan,Arkana Norte,Perinorte Cuautitlan,Estado de México,19.605111,-99.188143,https://cinepolis.com/mx/complejo/cinepolis-arkana-norte-perinorte-cuautitlan
+cinepolis-centro-lago-de-guadalupe-perinorte-cuautitlan,Centro Lago de Guadalupe,Perinorte Cuautitlan,Estado de México,19.58,-99.21,https://cinepolis.com/mx/complejo/cinepolis-centro-lago-de-guadalupe-perinorte-cuautitlan
+cinepolis-izcalli-perinorte-cuautitlan,Izcalli,Perinorte Cuautitlan,Estado de México,19.645483,-99.198787,https://cinepolis.com/mx/complejo/cinepolis-izcalli-perinorte-cuautitlan
+cinepolis-luna-parc-perinorte-cuautitlan,Luna Parc,Perinorte Cuautitlan,Estado de México,19.657,-99.21,https://cinepolis.com/mx/complejo/cinepolis-luna-parc-perinorte-cuautitlan
+cinepolis-perinorte-perinorte-cuautitlan,Perinorte,Perinorte Cuautitlan,Estado de México,19.601884,-99.191936,https://cinepolis.com/mx/complejo/cinepolis-perinorte-perinorte-cuautitlan
+cinepolis-plaza-centella-cuautitlan-perinorte-cuautitlan,Plaza Centella Cuautitlán,Perinorte Cuautitlan,Estado de México,19.678636,-99.150345,https://cinepolis.com/mx/complejo/cinepolis-plaza-centella-cuautitlan-perinorte-cuautitlan
+cinepolis-san-miguel-izcalli-perinorte-cuautitlan,San Miguel Izcalli,Perinorte Cuautitlan,Estado de México,19.689,-99.215,https://cinepolis.com/mx/complejo/cinepolis-san-miguel-izcalli-perinorte-cuautitlan
+cinepolis-santiago-tianguistenco-santiago-tianguistenco-de-galeana,Santiago Tianguistenco,Santiago Tianguistenco de Galeana,Estado de México,19.176689,-99.471122,https://cinepolis.com/mx/complejo/cinepolis-santiago-tianguistenco-santiago-tianguistenco-de-galeana
+cinepolis-tecamac,Tecámac,Tecámac,Estado de México,19.697,-98.98,https://cinepolis.com/mx/complejo/cinepolis-tecamac
+cinepolis-town-center-zumpango-tecamac,Town Center Zumpango,Tecámac,Estado de México,19.789,-99.053,https://cinepolis.com/mx/complejo/cinepolis-town-center-zumpango-tecamac
+cinepolis-gran-patio-texcoco,Gran Patio Texcoco,Texcoco,Estado de México,19.517,-98.868,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-texcoco
+cinepolis-galerias-metepec-toluca,Galerías Metepec,Toluca,Estado de México,19.256,-99.62,https://cinepolis.com/mx/complejo/cinepolis-galerias-metepec-toluca
+cinepolis-vip-galerias-metepec-toluca,Galerías Metepec,Toluca,Estado de México,19.256,-99.62,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-metepec-toluca
+cinepolis-galerias-toluca,Galerías Toluca,Toluca,Estado de México,19.289484,-99.622653,https://cinepolis.com/mx/complejo/cinepolis-galerias-toluca
+cinepolis-vip-galerias-toluca,Galerías Toluca,Toluca,Estado de México,19.289484,-99.622653,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-toluca
+cinepolis-grand-plaza-toluca,Grand Plaza,Toluca,Estado de México,19.288,-99.654,https://cinepolis.com/mx/complejo/cinepolis-grand-plaza-toluca
+cinepolis-paseo-molino-toluca,Paseo Molino,Toluca,Estado de México,19.2917097,-99.662326,https://cinepolis.com/mx/complejo/cinepolis-paseo-molino-toluca
+cinepolis-sendero-toluca,Sendero Toluca,Toluca,Estado de México,19.291,-99.555,https://cinepolis.com/mx/complejo/cinepolis-sendero-toluca
+cinepolis-zinacantepec-toluca,Zinacantepec,Toluca,Estado de México,19.292319,-99.735497,https://cinepolis.com/mx/complejo/cinepolis-zinacantepec-toluca
+plaza-acambaro,Plaza Acámbaro,Acámbaro,Guanajuato,20.0380333,-100.711999,https://cinepolis.com/mx/complejo/plaza-acambaro
+cinepolis-galerias-celaya,Galerías Celaya,Celaya,Guanajuato,20.53039,-100.779801,https://cinepolis.com/mx/complejo/cinepolis-galerias-celaya
+cinepolis-parque-celaya,Parque Celaya,Celaya,Guanajuato,20.546,-100.84,https://cinepolis.com/mx/complejo/cinepolis-parque-celaya
+cinepolis-paseo-dolores-dolores-hidalgo,Paseo Dolores,Dolores Hidalgo,Guanajuato,21.159993,-100.929274,https://cinepolis.com/mx/complejo/cinepolis-paseo-dolores-dolores-hidalgo
+cinepolis-plaza-cibeles-irapuato,Plaza Cibeles,Irapuato,Guanajuato,20.671,-101.372,https://cinepolis.com/mx/complejo/cinepolis-plaza-cibeles-irapuato
+cinepolis-vip-plaza-cibeles-irapuato,Plaza Cibeles Irapuato,Irapuato,Guanajuato,20.680076,-101.38014,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-cibeles-irapuato
+cinepolis-centro-comercial-altacia-leon,Centro Comercial Altacia,León,Guanajuato,21.092348,-101.626083,https://cinepolis.com/mx/complejo/cinepolis-centro-comercial-altacia-leon
+cinepolis-vip-centro-comercial-altacia-leon,Centro Comercial Altacia,León,Guanajuato,21.092348,-101.626083,https://cinepolis.com/mx/complejo/cinepolis-vip-centro-comercial-altacia-leon
+cinepolis-centro-max-leon,Centro Max,León,Guanajuato,21.098,-101.634,https://cinepolis.com/mx/complejo/cinepolis-centro-max-leon
+vip-city-center-leon,City Center León,León,Guanajuato,21.17021,-101.68174,https://cinepolis.com/mx/complejo/vip-city-center-leon
+cinepolis-galerias-las-torres-leon,Galerías Las Torres,León,Guanajuato,21.148,-101.654,https://cinepolis.com/mx/complejo/cinepolis-galerias-las-torres-leon
+cinepolis-hilamas-leon,Hilamas,León,Guanajuato,21.12223,-101.722096,https://cinepolis.com/mx/complejo/cinepolis-hilamas-leon
+cinepolis-leon,León,León,Guanajuato,21.12,-101.666,https://cinepolis.com/mx/complejo/cinepolis-leon
+cinepolis-paseo-morelos-leon,Paseo Morelos,León,Guanajuato,21.165755,-101.650248,https://cinepolis.com/mx/complejo/cinepolis-paseo-morelos-leon
+cinepolis-galerias-salamanca,Galerías Salamanca,Salamanca,Guanajuato,20.586,-101.214,https://cinepolis.com/mx/complejo/cinepolis-galerias-salamanca
+cinepolis-paseo-san-francisco-san-francisco-del-rincon,Paseo San Francisco,San Francisco del Rincón,Guanajuato,21.029731,-101.867586,https://cinepolis.com/mx/complejo/cinepolis-paseo-san-francisco-san-francisco-del-rincon
+cinepolis-la-joya-silao,La Joya,Silao,Guanajuato,20.946585,-101.417636,https://cinepolis.com/mx/complejo/cinepolis-la-joya-silao
+cinepolis-galerias-metropolitana-uriangato,Galerías Metropolitana,Uriangato,Guanajuato,20.121,-101.179,https://cinepolis.com/mx/complejo/cinepolis-galerias-metropolitana-uriangato
+acapulco-renacimiento,Acapulco Renacimiento,Acapulco,Guerrero,16.9,-99.832,https://cinepolis.com/mx/complejo/acapulco-renacimiento
+cinepolis-galerias-diana-acapulco,Diana Acapulco,Acapulco,Guerrero,16.861,-99.873,https://cinepolis.com/mx/complejo/cinepolis-galerias-diana-acapulco
+cinepolis-vip-galerias-diana-acapulco,Diana Acapulco,Acapulco,Guerrero,16.861,99.873,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-diana-acapulco
+cinepolis-galerias-acapulco,Galerías Acapulco,Acapulco,Guerrero,16.861,-99.883,https://cinepolis.com/mx/complejo/cinepolis-galerias-acapulco
+cinepolis-patio-acapulco,Patio Acapulco,Acapulco,Guerrero,16.832813512801,-99.810525778558,https://cinepolis.com/mx/complejo/cinepolis-patio-acapulco
+cinepolis-pie-de-la-cuesta,Pie de la Cuesta,Acapulco,Guerrero,16.858,-99.916,https://cinepolis.com/mx/complejo/cinepolis-pie-de-la-cuesta
+cinepolis-galerias-chilpancingo,Galerías Chilpancingo,Chilpancingo,Guerrero,17.527,-99.491,https://cinepolis.com/mx/complejo/cinepolis-galerias-chilpancingo
+cinepolis-plaza-chilpancingo,Plaza Chilpancingo,Chilpancingo,Guerrero,17.5436491,-99.5026703,https://cinepolis.com/mx/complejo/cinepolis-plaza-chilpancingo
+cinepolis-galerias-tamarindos-iguala,Galerías Tamarindos,Iguala,Guerrero,18.341,-99.522,https://cinepolis.com/mx/complejo/cinepolis-galerias-tamarindos-iguala
+cinepolis-ometepec,Ometepec,Ometepec,Guerrero,16.691642,-98.407974,https://cinepolis.com/mx/complejo/cinepolis-ometepec
+cinepolis-las-americas-taxco,Las Américas Taxco,Taxco,Guerrero,18.549,-99.61,https://cinepolis.com/mx/complejo/cinepolis-las-americas-taxco
+cinepolis-galerias-pachuca,Galerías Pachuca,Pachuca,Hidalgo,20.099,-98.767,https://cinepolis.com/mx/complejo/cinepolis-galerias-pachuca
+cinepolis-vip-galerias-pachuca,Galerías Pachuca,Pachuca,Hidalgo,20.09809,-98.768501,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-pachuca
+cinepolis-plaza-bella-pachuca,Plaza Bella,Pachuca,Hidalgo,20.115,-98.746,https://cinepolis.com/mx/complejo/cinepolis-plaza-bella-pachuca
+cinepolis-vertice-pachuca,Vértice Pachuca,Pachuca,Hidalgo,20.0548617,-98.78355,https://cinepolis.com/mx/complejo/cinepolis-vertice-pachuca
+cinepolis-tepeji-del-rio,Tepeji del Río,Tepeji del Río,Hidalgo,19.902,-99.337,https://cinepolis.com/mx/complejo/cinepolis-tepeji-del-rio
+cinepolis-tizayuca,Tizayuca,Tizayuca,Hidalgo,19.871354,-98.957308,https://cinepolis.com/mx/complejo/cinepolis-tizayuca
+cinepolis-galerias-metropolitana-autlan-autlan-de-navarro,Galerías Metropolitana Autlán,Autlán de Navarro,Jalisco,19.766685,-104.350731,https://cinepolis.com/mx/complejo/cinepolis-galerias-metropolitana-autlan-autlan-de-navarro
+cinepolis-ciudad-guzman-cd-guzman,Ciudad Guzmán,Cd. Guzmán,Jalisco,19.6811,-103.474383,https://cinepolis.com/mx/complejo/cinepolis-ciudad-guzman-cd-guzman
+cinepolis-alameda-guadalajara,Alameda Guadalajara,Guadalajara,Jalisco,20.674,-103.342,https://cinepolis.com/mx/complejo/cinepolis-alameda-guadalajara
+cinepolis-vip-andares-guadalajara,Andares,Guadalajara,Jalisco,20.709,-103.412,https://cinepolis.com/mx/complejo/cinepolis-vip-andares-guadalajara
+cinepolis-arboledas-guadalajara,Arboledas,Guadalajara,Jalisco,20.649,-103.386,https://cinepolis.com/mx/complejo/cinepolis-arboledas-guadalajara
+cinepolis-centro-magno-guadalajara,Centro Magno,Guadalajara,Jalisco,20.674,-103.381,https://cinepolis.com/mx/complejo/cinepolis-centro-magno-guadalajara
+cinepolis-centro-sur-guadalajara,Centro Sur,Guadalajara,Jalisco,20.597,-103.391,https://cinepolis.com/mx/complejo/cinepolis-centro-sur-guadalajara
+cinepolis-ciudadela-lifestyle-center-guadalajara,Ciudadela Lifestyle Center,Guadalajara,Jalisco,20.649,-103.422,https://cinepolis.com/mx/complejo/cinepolis-ciudadela-lifestyle-center-guadalajara
+cinepolis-forum-tlaquepaque-guadalajara,Fórum Tlaquepaque,Guadalajara,Jalisco,20.6483,-103.3193,https://cinepolis.com/mx/complejo/cinepolis-forum-tlaquepaque-guadalajara
+cinepolis-galerias-guadalajara,Galerías Guadalajara,Guadalajara,Jalisco,20.677,-103.432,https://cinepolis.com/mx/complejo/cinepolis-galerias-guadalajara
+cinepolis-vip-galerias-guadalajara,Galerías Guadalajara,Guadalajara,Jalisco,20.677,-103.432,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-guadalajara
+cinepolis-galerias-santa-anita-guadalajara,Galerías Santa Anita,Guadalajara,Jalisco,20.554197,-103.469758,https://cinepolis.com/mx/complejo/cinepolis-galerias-santa-anita-guadalajara
+cinepolis-vip-galerias-santa-anita-guadalajara,Galerías Santa Anita,Guadalajara,Jalisco,20.55474,-103.471811,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-santa-anita-guadalajara
+cinepolis-vip-gran-plaza-guadalajara,Gran Plaza,Guadalajara,Jalisco,20.672809,-103.405577,https://cinepolis.com/mx/complejo/cinepolis-vip-gran-plaza-guadalajara
+cinepolis-gran-terraza-belenes-guadalajara,Gran Terraza Belenes,Guadalajara,Jalisco,20.738736,-103.401622,https://cinepolis.com/mx/complejo/cinepolis-gran-terraza-belenes-guadalajara
+cinepolis-independencia-guadalajara,Independencia,Guadalajara,Jalisco,20.720393934088,-103.31817626953,https://cinepolis.com/mx/complejo/cinepolis-independencia-guadalajara
+cinepolis-la-gran-plaza-guadalajara,La Gran Plaza,Guadalajara,Jalisco,20.675,-103.405,https://cinepolis.com/mx/complejo/cinepolis-la-gran-plaza-guadalajara
+cinepolis-la-normal-guadalajara,La Normal,Guadalajara,Jalisco,20.693779108104,-103.35010528564,https://cinepolis.com/mx/complejo/cinepolis-la-normal-guadalajara
+cinepolis-la-perla-guadalajara,La Perla,Guadalajara,Jalisco,20.645191742772,-103.41180600322,https://cinepolis.com/mx/complejo/cinepolis-la-perla-guadalajara
+cinepolis-vip-la-perla-guadalajara,La Perla,Guadalajara,Jalisco,20.645191742772,-103.41180600322,https://cinepolis.com/mx/complejo/cinepolis-vip-la-perla-guadalajara
+cinepolis-la-rioja-urban-center-guadalajara,La Rioja Urban Center,Guadalajara,Jalisco,20.570041,-103.457322,https://cinepolis.com/mx/complejo/cinepolis-la-rioja-urban-center-guadalajara
+cinepolis-las-torres-guadalajara,Las Torres,Guadalajara,Jalisco,20.685629139656,-103.34804534912,https://cinepolis.com/mx/complejo/cinepolis-las-torres-guadalajara
+cinepolis-vip-midtown-jalisco-guadalajara,Midtown Jalisco,Guadalajara,Jalisco,20.694065,-103.375872,https://cinepolis.com/mx/complejo/cinepolis-vip-midtown-jalisco-guadalajara
+cinepolis-multicenter-el-salto-guadalajara,Multicenter El Salto,Guadalajara,Jalisco,20.560893,-103.284267,https://cinepolis.com/mx/complejo/cinepolis-multicenter-el-salto-guadalajara
+cinepolis-oblatos-guadalajara,Oblatos,Guadalajara,Jalisco,20.687307,-103.295875,https://cinepolis.com/mx/complejo/cinepolis-oblatos-guadalajara
+cinepolis-pabellon-guadalajara,Pabellón Guadalajara,Guadalajara,Jalisco,20.709,-103.406,https://cinepolis.com/mx/complejo/cinepolis-pabellon-guadalajara
+cinepolis-plaza-mexico-guadalajara,Plaza México,Guadalajara,Jalisco,20.679502,-103.400769,https://cinepolis.com/mx/complejo/cinepolis-plaza-mexico-guadalajara
+cinepolis-plaza-rio-nilo-guadalajara,Plaza Río Nilo,Guadalajara,Jalisco,20.640339,-103.274947,https://cinepolis.com/mx/complejo/cinepolis-plaza-rio-nilo-guadalajara
+cinepolis-punto-oriente-guadalajara,Punto Oriente,Guadalajara,Jalisco,20.679036,-103.291135,https://cinepolis.com/mx/complejo/cinepolis-punto-oriente-guadalajara
+cinepolis-punto-sur-guadalajara,Punto Sur,Guadalajara,Jalisco,20.5700158,-103.455105,https://cinepolis.com/mx/complejo/cinepolis-punto-sur-guadalajara
+cinepolis-vip-punto-sur-guadalajara,Punto Sur,Guadalajara,Jalisco,20.5685834,-103.455105,https://cinepolis.com/mx/complejo/cinepolis-vip-punto-sur-guadalajara
+cinepolis-real-center-guadalajara,Real Center,Guadalajara,Jalisco,20.73377,-103.429157,https://cinepolis.com/mx/complejo/cinepolis-real-center-guadalajara
+cinepolis-tolsa-guadalajara,Tolsá,Guadalajara,Jalisco,20.671,-103.359,https://cinepolis.com/mx/complejo/cinepolis-tolsa-guadalajara
+cinepolis-vip-la-isla-puerto-vallarta,La Isla Puerto Vallarta,Puerto Vallarta,Jalisco,20.644455,-105.23895,https://cinepolis.com/mx/complejo/cinepolis-vip-la-isla-puerto-vallarta
+cinepolis-puerto-vallarta,Puerto Vallarta,Puerto Vallarta,Jalisco,20.649,-105.219,https://cinepolis.com/mx/complejo/cinepolis-puerto-vallarta
+cinepolis-argania-san-juan-de-los-lagos,Argania,San Juan de los Lagos,Jalisco,21.241851,-102.335889,https://cinepolis.com/mx/complejo/cinepolis-argania-san-juan-de-los-lagos
+cinepolis-plaza-sayula-sayula-jalisco,Plaza Sayula,Sayula Jalisco,Jalisco,19.8792454,-103.590276,https://cinepolis.com/mx/complejo/cinepolis-plaza-sayula-sayula-jalisco
+cinepolis-punto-la-gloria-tepatitlan,Punto La Gloria,Tepatitlán,Jalisco,20.783631,-102.785969,https://cinepolis.com/mx/complejo/cinepolis-punto-la-gloria-tepatitlan
+cinepolis-multiplaza-del-valle-tlajomulco,Multiplaza del Valle Tlajomulco,Tlajomulco,Jalisco,20.542698397046,-103.36286841736,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-del-valle-tlajomulco
+cinepolis-plaza-chedraui-tlajomulco,Plaza Chedraui Tlajomulco,Tlajomulco,Jalisco,20.52638,-103.38697,https://cinepolis.com/mx/complejo/cinepolis-plaza-chedraui-tlajomulco
+cinepolis-plaza-paseo-akia-apatzingan,Plaza Paseo Akia Apatzingán,Apatzingán,Michoacán,19.087008,-102.374092,https://cinepolis.com/mx/complejo/cinepolis-plaza-paseo-akia-apatzingan
+cinepolis-plaza-san-francisco-cd-hidalgo,Plaza San Francisco,Cd. Hidalgo,Michoacán,19.683828,-100.546925,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-francisco-cd-hidalgo
+cinepolis-la-piedad,La Piedad,La Piedad,Michoacán,20.3508,-102.030521,https://cinepolis.com/mx/complejo/cinepolis-la-piedad
+cinepolis-las-americas-lazaro-cardenas,Las Américas Lázaro Cárdenas,Lázaro Cárdenas,Michoacán,17.9776,-102.213575,https://cinepolis.com/mx/complejo/cinepolis-las-americas-lazaro-cardenas
+cinepolis-plaza-el-prado-tarimbaro-morelia,El Prado Morelia,Morelia,Michoacán,19.7796,-101.12914,https://cinepolis.com/mx/complejo/cinepolis-plaza-el-prado-tarimbaro-morelia
+cinepolis-escala-la-huerta-morelia,Escala La Huerta,Morelia,Michoacán,19.680793642022,-101.21889122209,https://cinepolis.com/mx/complejo/cinepolis-escala-la-huerta-morelia
+cinepolis-escala-morelia-plaza-morelia,Escala Morelia,Morelia,Michoacán,19.687,-101.151,https://cinepolis.com/mx/complejo/cinepolis-escala-morelia-plaza-morelia
+cinepolis-espacio-las-americas-morelia,Espacio Las Américas,Morelia,Michoacán,19.69,-101.159,https://cinepolis.com/mx/complejo/cinepolis-espacio-las-americas-morelia
+cinepolis-vip-las-americas-morelia,Espacio Las Américas,Morelia,Michoacán,19.6901,-101.159,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-morelia
+cinepolis-morelia-centro,Morelia Centro,Morelia,Michoacán,19.705,-101.196,https://cinepolis.com/mx/complejo/cinepolis-morelia-centro
+cinepolis-morelia-rio,Morelia Río,Morelia,Michoacán,19.688572,-101.18595,https://cinepolis.com/mx/complejo/cinepolis-morelia-rio
+cinepolis-plaza-paseo-poniente-morelia,Plaza Paseo Poniente,Morelia,Michoacán,19.687485,-101.294733,https://cinepolis.com/mx/complejo/cinepolis-plaza-paseo-poniente-morelia
+cinepolis-patzcuaro,Pátzcuaro,Pátzcuaro,Michoacán,19.512922,-101.619558,https://cinepolis.com/mx/complejo/cinepolis-patzcuaro
+cinepolis-sahuayo,Sahuayo,Sahuayo,Michoacán,20.043538,-102.719147,https://cinepolis.com/mx/complejo/cinepolis-sahuayo
+cinepolis-plaza-agora-uruapan,Plaza Ágora Uruapan,Uruapan,Michoacán,19.426,-102.037,https://cinepolis.com/mx/complejo/cinepolis-plaza-agora-uruapan
+cinepolis-uruapan-plaza-500,Uruapan Plaza 500,Uruapan,Michoacán,19.425767,-102.025898,https://cinepolis.com/mx/complejo/cinepolis-uruapan-plaza-500
+cinepolis-plaza-ana-zamora,Plaza Ana,Zamora,Michoacán,19.974,-102.295,https://cinepolis.com/mx/complejo/cinepolis-plaza-ana-zamora
+cinepolis-sentura-zamora,Sentura Zamora,Zamora,Michoacán,20.026307,-102.277331,https://cinepolis.com/mx/complejo/cinepolis-sentura-zamora
+gran-plaza-los-soles-zitacuaro,Gran Plaza los Soles Zitácuaro,Zitácuaro,Michoacán,19.42937118,100.3478885,https://cinepolis.com/mx/complejo/gran-plaza-los-soles-zitacuaro
+cinepolis-cuautla,Cuautla,Cuautla,Morelos,18.847,-98.937,https://cinepolis.com/mx/complejo/cinepolis-cuautla
+cinepolis-averanda-cuernavaca,Averanda,Cuernavaca,Morelos,18.933601,-99.197346,https://cinepolis.com/mx/complejo/cinepolis-averanda-cuernavaca
+cinepolis-cuernavaca,Cuernavaca,Cuernavaca,Morelos,18.936,-99.191,https://cinepolis.com/mx/complejo/cinepolis-cuernavaca
+cinepolis-vip-cuernavaca,Cuernavaca,Cuernavaca,Morelos,18.936,-99.191,https://cinepolis.com/mx/complejo/cinepolis-vip-cuernavaca
+cinepolis-plaza-portal-d10-cuernavaca,Plaza Portal D10,Cuernavaca,Morelos,18.9551,-99.237089,https://cinepolis.com/mx/complejo/cinepolis-plaza-portal-d10-cuernavaca
+cinepolis-plaza-emiliano-zapata,Plaza Emiliano Zapata,Emiliano Zapata,Morelos,18.831562,-99.187607,https://cinepolis.com/mx/complejo/cinepolis-plaza-emiliano-zapata
+cinepolis-los-cedros-jiutepec,Los Cedros Jiutepec,Jiutepec,Morelos,18.911819,-99.179266,https://cinepolis.com/mx/complejo/cinepolis-los-cedros-jiutepec
+cinepolis-jojutla,Jojutla,Jojutla,Morelos,18.617227,-99.192668,https://cinepolis.com/mx/complejo/cinepolis-jojutla
+cinepolis-solaz-plaza-temixco,Solaz Plaza (Temixco),Temixco,Morelos,18.836517,-99.223964,https://cinepolis.com/mx/complejo/cinepolis-solaz-plaza-temixco
+cinepolis-lago-real-nuevo-vallarta,Lago Real,Nuevo Vallarta,Nayarit,20.721234,-105.277545,https://cinepolis.com/mx/complejo/cinepolis-lago-real-nuevo-vallarta
+cinepolis-san-vicente-las-palmas-nuevo-vallarta,San Vicente Las Palmas,Nuevo Vallarta,Nayarit,20.744936,-105.254146,https://cinepolis.com/mx/complejo/cinepolis-san-vicente-las-palmas-nuevo-vallarta
+cinepolis-plaza-cantera-aguamilpa-tepic,Plaza Cantera Aguamilpa,Tepic,Nayarit,21.488476,-104.831815,https://cinepolis.com/mx/complejo/cinepolis-plaza-cantera-aguamilpa-tepic
+cinepolis-plaza-cadereyta,Plaza Cadereyta,Cadereyta,Nuevo León,25.574653,-100.002972,https://cinepolis.com/mx/complejo/cinepolis-plaza-cadereyta
+cinepolis-la-plazoleta-garcia,La Plazoleta García,García,Nuevo León,25.794048,-100.582444,https://cinepolis.com/mx/complejo/cinepolis-la-plazoleta-garcia
+cinepolis-altea-linares,Altea Linares,Linares,Nuevo León,24.865639378267,-99.569441247382,https://cinepolis.com/mx/complejo/cinepolis-altea-linares
+cinepolis-paseo-fundadores-montemorelos,Paseo Fundadores,Montemorelos,Nuevo León,25.191463,-99.819022,https://cinepolis.com/mx/complejo/cinepolis-paseo-fundadores-montemorelos
+cinepolis-adana-lincoln-monterrey,Adana Lincoln,Monterrey,Nuevo León,25.727,-100.369,https://cinepolis.com/mx/complejo/cinepolis-adana-lincoln-monterrey
+cinepolis-almenares-monterrey,Almenares,Monterrey,Nuevo León,25.768207,-100.277876,https://cinepolis.com/mx/complejo/cinepolis-almenares-monterrey
+cinepolis-altea-huinala-monterrey,Altea Huinalá,Monterrey,Nuevo León,25.74667,-100.199887,https://cinepolis.com/mx/complejo/cinepolis-altea-huinala-monterrey
+cinepolis-vip-avanta-gardens-monterrey,Avanta Gardens,Monterrey,Nuevo León,25.657552,-100.389199,https://cinepolis.com/mx/complejo/cinepolis-vip-avanta-gardens-monterrey
+cinepolis-citadel-monterrey,Citadel,Monterrey,Nuevo León,25.727,-100.216,https://cinepolis.com/mx/complejo/cinepolis-citadel-monterrey
+cinepolis-citadina-escobedo-monterrey,Citadina Escobedo,Monterrey,Nuevo León,25.793504,-100.330022,https://cinepolis.com/mx/complejo/cinepolis-citadina-escobedo-monterrey
+cinepolis-vip-cumbres-monterrey,Cumbres,Monterrey,Nuevo León,25.733,-100.397,https://cinepolis.com/mx/complejo/cinepolis-vip-cumbres-monterrey
+cinepolis-cumbres-monterrey,Cumbres Monterrey,Monterrey,Nuevo León,25.733,-100.397,https://cinepolis.com/mx/complejo/cinepolis-cumbres-monterrey
+cinepolis-eloy-cavazos-monterrey,Eloy Cavazos,Monterrey,Nuevo León,25.659618,-100.226481,https://cinepolis.com/mx/complejo/cinepolis-eloy-cavazos-monterrey
+cinepolis-esfera-monterrey,Esfera Monterrey,Monterrey,Nuevo León,25.578123,-100.246308,https://cinepolis.com/mx/complejo/cinepolis-esfera-monterrey
+cinepolis-vip-esfera-monterrey,Esfera Monterrey,Monterrey,Nuevo León,25.578123,-100.246308,https://cinepolis.com/mx/complejo/cinepolis-vip-esfera-monterrey
+cinepolis-galerias-monterrey,Galerías Monterrey,Monterrey,Nuevo León,25.681,-100.355,https://cinepolis.com/mx/complejo/cinepolis-galerias-monterrey
+cinepolis-vip-galerias-monterrey,Galerías Monterrey,Monterrey,Nuevo León,25.681,-100.355,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-monterrey
+cinepolis-galerias-valle-oriente-monterrey,Galerías Valle Oriente,Monterrey,Nuevo León,25.639,-100.316,https://cinepolis.com/mx/complejo/cinepolis-galerias-valle-oriente-monterrey
+cinepolis-vip-galerias-valle-oriente-monterrey,Galerías Valle Oriente,Monterrey,Nuevo León,25.639,-100.316,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-valle-oriente-monterrey
+cinepolis-garza-sada-monterrey,Garza Sada,Monterrey,Nuevo León,25.644,-100.287,https://cinepolis.com/mx/complejo/cinepolis-garza-sada-monterrey
+cinepolis-interplaza-monterrey,Interplaza Monterrey,Monterrey,Nuevo León,25.668,-100.315,https://cinepolis.com/mx/complejo/cinepolis-interplaza-monterrey
+cinepolis-la-plazoleta-monterrey,La Plazoleta,Monterrey,Nuevo León,25.901509,-100.176665,https://cinepolis.com/mx/complejo/cinepolis-la-plazoleta-monterrey
+cinepolis-xtreme-los-angeles-monterrey,Los Ángeles,Monterrey,Nuevo León,25.71069675346,-100.26161670685,https://cinepolis.com/mx/complejo/cinepolis-xtreme-los-angeles-monterrey
+cinepolis-nuevo-sur-monterrey,Nuevo Sur,Monterrey,Nuevo León,25.653318,-100.274504,https://cinepolis.com/mx/complejo/cinepolis-nuevo-sur-monterrey
+cinepolis-vip-nuevo-sur-monterrey,Nuevo Sur,Monterrey,Nuevo León,25.653318,-100.274504,https://cinepolis.com/mx/complejo/cinepolis-vip-nuevo-sur-monterrey
+cinepolis-pablo-livas-monterrey,Pablo Livas Monterrey,Monterrey,Nuevo León,25.663,-100.204,https://cinepolis.com/mx/complejo/cinepolis-pablo-livas-monterrey
+cinepolis-paseo-la-fe-monterrey,Paseo La Fe,Monterrey,Nuevo León,25.720085,-100.220435,https://cinepolis.com/mx/complejo/cinepolis-paseo-la-fe-monterrey
+cinepolis-vip-paseo-la-fe-monterrey,Paseo La Fe,Monterrey,Nuevo León,25.720085,-100.220435,https://cinepolis.com/mx/complejo/cinepolis-vip-paseo-la-fe-monterrey
+cinepolis-patio-lincoln-sendero-lincoln-monterrey,Patio Lincoln (Sendero Lincoln),Monterrey,Nuevo León,25.763,-100.41,https://cinepolis.com/mx/complejo/cinepolis-patio-lincoln-sendero-lincoln-monterrey
+cinepolis-pesqueria-nuevo-leon-monterrey,Pesquería Nuevo León,Monterrey,Nuevo León,25.8212774,-100.107982,https://cinepolis.com/mx/complejo/cinepolis-pesqueria-nuevo-leon-monterrey
+cinepolis-plaza-santiago-monterrey,Plaza Santiago,Monterrey,Nuevo León,25.425112,-100.149372,https://cinepolis.com/mx/complejo/cinepolis-plaza-santiago-monterrey
+cinepolis-punto-valle-monterrey,Punto Valle,Monterrey,Nuevo León,25.659239,-100.355275,https://cinepolis.com/mx/complejo/cinepolis-punto-valle-monterrey
+cinepolis-vip-punto-valle-monterrey,Punto Valle,Monterrey,Nuevo León,25.6599494,-100.355275,https://cinepolis.com/mx/complejo/cinepolis-vip-punto-valle-monterrey
+cinepolis-san-roque-monterrey,San Roque,Monterrey,Nuevo León,25.638,-100.155,https://cinepolis.com/mx/complejo/cinepolis-san-roque-monterrey
+cinepolis-sendero-apodaca-monterrey,Sendero Apodaca,Monterrey,Nuevo León,25.783,-100.238,https://cinepolis.com/mx/complejo/cinepolis-sendero-apodaca-monterrey
+cinepolis-sendero-monterrey,Sendero Monterrey,Monterrey,Nuevo León,25.768,-100.303,https://cinepolis.com/mx/complejo/cinepolis-sendero-monterrey
+cinepolis-sendero-santa-catarina-monterrey,Sendero Santa Catarina,Monterrey,Nuevo León,25.689516,-100.493581,https://cinepolis.com/mx/complejo/cinepolis-sendero-santa-catarina-monterrey
+cinepolis-sendero-la-fe-monterrey,Sendero la Fe,Monterrey,Nuevo León,25.771274,-100.187028,https://cinepolis.com/mx/complejo/cinepolis-sendero-la-fe-monterrey
+cinepolis-solidaridad-monterrey,Solidaridad,Monterrey,Nuevo León,25.776201,-100.383978,https://cinepolis.com/mx/complejo/cinepolis-solidaridad-monterrey
+cinepolis-valle-soleado-monterrey,Valle Soleado Monterrey,Monterrey,Nuevo León,25.704,-100.161,https://cinepolis.com/mx/complejo/cinepolis-valle-soleado-monterrey
+cinepolis-puerta-huatulco-huatulco,Puerta Huatulco,Huatulco ,Oaxaca,15.762884,-96.128959,https://cinepolis.com/mx/complejo/cinepolis-puerta-huatulco-huatulco
+cinepolis-plaza-de-hierro-navojoa,Plaza de Hierro Navojoa,Navojoa,Oaxaca,16.350581,-98.066565,https://cinepolis.com/mx/complejo/cinepolis-plaza-de-hierro-navojoa
+cinepolis-oaxaca,Oaxaca,Oaxaca,Oaxaca,17.042,-96.716,https://cinepolis.com/mx/complejo/cinepolis-oaxaca
+cinepolis-las-flores-pinotepa-pinotepa-nacional,Las Flores Pinotepa,Pinotepa Nacional,Oaxaca,16.350581,-98.066565,https://cinepolis.com/mx/complejo/cinepolis-las-flores-pinotepa-pinotepa-nacional
+cinepolis-los-angeles-tuxtepec-tuxtepec,Los Ángeles Tuxtepec,Tuxtepec,Oaxaca,18.09177,-96.130855,https://cinepolis.com/mx/complejo/cinepolis-los-angeles-tuxtepec-tuxtepec
+cinepolis-las-palmas-huauchinango,Las Palmas Huauchinango,Huauchinango,Puebla,20.174321,-98.054113,https://cinepolis.com/mx/complejo/cinepolis-las-palmas-huauchinango
+cinepolis-angelopolis-puebla,Angelópolis,Puebla,Puebla,19.032,-98.232,https://cinepolis.com/mx/complejo/cinepolis-angelopolis-puebla
+cinepolis-vip-angelopolis-puebla,Angelópolis,Puebla,Puebla,19.032,-98.232,https://cinepolis.com/mx/complejo/cinepolis-vip-angelopolis-puebla
+cinepolis-boulevard-puebla,Boulevard,Puebla,Puebla,19.039,-98.197,https://cinepolis.com/mx/complejo/cinepolis-boulevard-puebla
+cinepolis-centro-sur-agua-santa-puebla,Centro Sur (Agua Santa),Puebla,Puebla,18.987,-98.247,https://cinepolis.com/mx/complejo/cinepolis-centro-sur-agua-santa-puebla
+cinepolis-cruz-del-sur-puebla,Cruz del Sur,Puebla,Puebla,19.075,-98.259,https://cinepolis.com/mx/complejo/cinepolis-cruz-del-sur-puebla
+cinepolis-galerias-serdan-puebla,Galerías Serdán,Puebla,Puebla,19.068794,-98.224839,https://cinepolis.com/mx/complejo/cinepolis-galerias-serdan-puebla
+cinepolis-la-noria-puebla,La Noria,Puebla,Puebla,19.034,-98.223,https://cinepolis.com/mx/complejo/cinepolis-la-noria-puebla
+cinepolis-moraleda-atlixco-puebla,Moraleda Atlixco,Puebla,Puebla,18.892455,-98.426396,https://cinepolis.com/mx/complejo/cinepolis-moraleda-atlixco-puebla
+cinepolis-parque-puebla,Parque Puebla,Puebla,Puebla,19.068614,-98.172651,https://cinepolis.com/mx/complejo/cinepolis-parque-puebla
+cinepolis-plaza-crystal-puebla,Plaza Crystal Puebla,Puebla,Puebla,19.022,-98.213,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-puebla
+cinepolis-plaza-loreto-puebla,Plaza Loreto,Puebla,Puebla,19.0656864,-98.1762056,https://cinepolis.com/mx/complejo/cinepolis-plaza-loreto-puebla
+cinepolis-plaza-pradea-valsequillo-puebla,Plaza Pradea Valsequillo,Puebla,Puebla,18.991875243293,-98.201129990419,https://cinepolis.com/mx/complejo/cinepolis-plaza-pradea-valsequillo-puebla
+cinepolis-plaza-san-diego-puebla,Plaza San Diego,Puebla,Puebla,19.07633,-98.29609,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-diego-puebla
+cinepolis-san-jeronimo-puebla,San Jerónimo,Puebla,Puebla,19.097136,-98.220037,https://cinepolis.com/mx/complejo/cinepolis-san-jeronimo-puebla
+cinepolis-san-sebastian-puebla,San Sebastián,Puebla,Puebla,19.06013,-98.127385,https://cinepolis.com/mx/complejo/cinepolis-san-sebastian-puebla
+cinepolis-tehuacan,Tehuacán,Tehuacán,Puebla,18.469,-97.417,https://cinepolis.com/mx/complejo/cinepolis-tehuacan
+cinepolis-plaza-eden-teziutlan-teziutlan-puebla,Plaza Edén Teziutlán,Teziutlán Puebla,Puebla,19.8246012,-97.360865,https://cinepolis.com/mx/complejo/cinepolis-plaza-eden-teziutlan-teziutlan-puebla
+cinepolis-antea-queretaro,Antea Querétaro,Querétaro,Querétaro,20.67493,-100.436586,https://cinepolis.com/mx/complejo/cinepolis-antea-queretaro
+cinepolis-vip-antea-queretaro,Antea Querétaro,Querétaro,Querétaro,20.67493,-100.436586,https://cinepolis.com/mx/complejo/cinepolis-vip-antea-queretaro
+cinepolis-citadina-corregidora-queretaro,Citadina Corregidora,Querétaro,Querétaro,20.5367,-100.43415,https://cinepolis.com/mx/complejo/cinepolis-citadina-corregidora-queretaro
+cinepolis-esfera-queretaro,Esfera Querétaro,Querétaro,Querétaro,20.575532,-100.407769,https://cinepolis.com/mx/complejo/cinepolis-esfera-queretaro
+cinepolis-vip-esfera-queretaro,Esfera Querétaro,Querétaro,Querétaro,20.575532,-100.407769,https://cinepolis.com/mx/complejo/cinepolis-vip-esfera-queretaro
+cinepolis-juriquilla-uptown-queretaro,Juriquilla Uptown,Querétaro,Querétaro,20.676215,-100.433631,https://cinepolis.com/mx/complejo/cinepolis-juriquilla-uptown-queretaro
+cinepolis-la-victoria-queretaro,La Victoria,Querétaro,Querétaro,20.583978,-100.379903,https://cinepolis.com/mx/complejo/cinepolis-la-victoria-queretaro
+cinepolis-vip-la-victoria-queretaro,La Victoria,Querétaro,Querétaro,20.583978,-100.379903,https://cinepolis.com/mx/complejo/cinepolis-vip-la-victoria-queretaro
+cinepolis-penaflor-queretaro,Peñaflor,Querétaro,Querétaro,20.647902,-100.47957,https://cinepolis.com/mx/complejo/cinepolis-penaflor-queretaro
+cinepolis-plaza-las-americas-queretaro,Plaza Las Américas Querétaro,Querétaro,Querétaro,20.5883491,-100.3757292,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-queretaro
+cinepolis-plaza-del-parque-queretaro,Plaza del Parque,Querétaro,Querétaro,20.609608625266,-100.38280963898,https://cinepolis.com/mx/complejo/cinepolis-plaza-del-parque-queretaro
+cinepolis-sendero-queretaro,Sendero Querétaro,Querétaro,Querétaro,20.619,-100.44,https://cinepolis.com/mx/complejo/cinepolis-sendero-queretaro
+cinepolis-paseo-del-rio-san-juan-del-rio,Paseo del Río,San Juan del Río,Querétaro,20.40144312,-99.98502669,https://cinepolis.com/mx/complejo/cinepolis-paseo-del-rio-san-juan-del-rio
+cinepolis-arco-norte-cancun,Arco Norte,Cancún,Quintana Roo,21.175874,-86.91362,https://cinepolis.com/mx/complejo/cinepolis-arco-norte-cancun
+cinepolis-cancun-mall,Cancún Mall,Cancún,Quintana Roo,21.182,-86.851,https://cinepolis.com/mx/complejo/cinepolis-cancun-mall
+cinepolis-la-gran-plaza-cancun,La Gran Plaza Cancún,Cancún,Quintana Roo,21.134,-86.854,https://cinepolis.com/mx/complejo/cinepolis-la-gran-plaza-cancun
+cinepolis-las-tiendas-cancun,Las Tiendas Cancún,Cancún,Quintana Roo,21.160304489023,-86.853485606824,https://cinepolis.com/mx/complejo/cinepolis-las-tiendas-cancun
+cinepolis-vip-plaza-las-americas-cancun,Plaza Las Américas,Cancún,Quintana Roo,21.148,-86.824,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-las-americas-cancun
+cinepolis-plaza-las-americas-cancun,Plaza Las Américas Cancún,Cancún,Quintana Roo,21.1481,-86.824,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-cancun
+cinepolis-puerto-cancun,Puerto Cancún,Cancún,Quintana Roo,21.160439,-86.807806,https://cinepolis.com/mx/complejo/cinepolis-puerto-cancun
+cinepolis-vip-puerto-cancun,Puerto Cancún,Cancún,Quintana Roo,21.160439,-86.807806,https://cinepolis.com/mx/complejo/cinepolis-vip-puerto-cancun
+cinepolis-punta-lakin-cancun,Punta Lakin,Cancún,Quintana Roo,21.134260311122,-86.907135435191,https://cinepolis.com/mx/complejo/cinepolis-punta-lakin-cancun
+cinepolis-las-americas-chetumal,Las Américas Chetumal,Chetumal,Quintana Roo,18.52,-88.323,https://cinepolis.com/mx/complejo/cinepolis-las-americas-chetumal
+cinepolis-cozumel,Cozumel,Cozumel,Quintana Roo,20.507,-86.955,https://cinepolis.com/mx/complejo/cinepolis-cozumel
+cinepolis-plaza-puerta-cozumel,Plaza Puerta Cozumel,Cozumel,Quintana Roo,20.495928879169,-86.928964003658,https://cinepolis.com/mx/complejo/cinepolis-plaza-puerta-cozumel
+cinepolis-las-americas-playa-del-carmen,Las Américas Playa del Carmen,Playa del Carmen,Quintana Roo,20.647,-87.081,https://cinepolis.com/mx/complejo/cinepolis-las-americas-playa-del-carmen
+cinepolis-villas-del-sol-playa-del-carmen,Villas del Sol,Playa del Carmen,Quintana Roo,20.670399,-87.114423,https://cinepolis.com/mx/complejo/cinepolis-villas-del-sol-playa-del-carmen
+cinepolis-multiplaza-puerto-aventuras,Multiplaza Puerto Aventuras,Puerto Aventuras,Quintana Roo,20.511909271621,-87.227277181107,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-puerto-aventuras
+cinepolis-vip-el-dorado-slp-san-luis-potosi,El Dorado SLP,San Luis Potosí,San Luis Potosí,22.156592,-101.003211,https://cinepolis.com/mx/complejo/cinepolis-vip-el-dorado-slp-san-luis-potosi
+cinepolis-macro-plaza-san-luis-potosi,Macro Plaza San Luis Potosí,San Luis Potosí,San Luis Potosí,22.142482,-100.957529,https://cinepolis.com/mx/complejo/cinepolis-macro-plaza-san-luis-potosi
+cinepolis-plaza-citadina-san-luis-san-luis-potosi,Plaza Citadina San Luis,San Luis Potosí,San Luis Potosí,22.181997,-100.951389,https://cinepolis.com/mx/complejo/cinepolis-plaza-citadina-san-luis-san-luis-potosi
+cinepolis-plaza-el-dorado-san-luis-potosi,Plaza El Dorado,San Luis Potosí,San Luis Potosí,22.156,-101.005,https://cinepolis.com/mx/complejo/cinepolis-plaza-el-dorado-san-luis-potosi
+cinepolis-plaza-san-luis-san-luis-potosi,Plaza San Luis,San Luis Potosí,San Luis Potosí,22.129,-101.031,https://cinepolis.com/mx/complejo/cinepolis-plaza-san-luis-san-luis-potosi
+cinepolis-vip-plaza-san-luis-san-luis-potosi,Plaza San Luis,San Luis Potosí,San Luis Potosí,22.129,-101.031,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-san-luis-san-luis-potosi
+cinepolis-plaza-sendero-san-luis-potosi,Plaza Sendero San Luis Potosí,San Luis Potosí,San Luis Potosí,22.139,-100.935,https://cinepolis.com/mx/complejo/cinepolis-plaza-sendero-san-luis-potosi
+cinepolis-tangamanga-san-luis-potosi,Tangamanga,San Luis Potosí,San Luis Potosí,22.1364918,-100.9963,https://cinepolis.com/mx/complejo/cinepolis-tangamanga-san-luis-potosi
+cinepolis-culiacan,Culiacán,Culiacán,Sinaloa,24.8,-107.413,https://cinepolis.com/mx/complejo/cinepolis-culiacan
+cinepolis-vip-culiacan,Culiacán,Culiacán,Sinaloa,24.8,-107.413,https://cinepolis.com/mx/complejo/cinepolis-vip-culiacan
+cinepolis-vip-la-ceiba-culiacan,La Ceiba,Culiacán,Sinaloa,24.799426,-107.422402,https://cinepolis.com/mx/complejo/cinepolis-vip-la-ceiba-culiacan
+cinepolis-paseo-san-isidro-culiacan,Paseo San Isidro,Culiacán,Sinaloa,24.755822,-107.402746,https://cinepolis.com/mx/complejo/cinepolis-paseo-san-isidro-culiacan
+cinepolis-plaza-azahares-culiacan,Plaza Azahares,Culiacán,Sinaloa,24.775348,-107.456913,https://cinepolis.com/mx/complejo/cinepolis-plaza-azahares-culiacan
+cinepolis-sendero-ganadera-culiacan,Sendero Ganadera Culiacán,Culiacán,Sinaloa,24.825901,-107.427116,https://cinepolis.com/mx/complejo/cinepolis-sendero-ganadera-culiacan
+cinepolis-guasave,Guasave,Guasave,Sinaloa,25.581298,-108.474678,https://cinepolis.com/mx/complejo/cinepolis-guasave
+cinepolis-punto-los-mochis,Punto Los Mochis,Los Mochis,Sinaloa,25.783598,-109.002909,https://cinepolis.com/mx/complejo/cinepolis-punto-los-mochis
+cinepolis-sendero-los-mochis,Sendero Los Mochis,Los Mochis,Sinaloa,25.818052,-108.978792,https://cinepolis.com/mx/complejo/cinepolis-sendero-los-mochis
+cinepolis-acaya-mazatlan,Acaya Mazatlán,Mazatlán,Sinaloa,23.271636,-106.417748,https://cinepolis.com/mx/complejo/cinepolis-acaya-mazatlan
+cinepolis-gran-plaza-mazatlan,Gran Plaza Mazatlán,Mazatlán,Sinaloa,23.208533980912,-106.42172813416,https://cinepolis.com/mx/complejo/cinepolis-gran-plaza-mazatlan
+cinepolis-santa-rosa-mazatlan,Santa Rosa,Mazatlán,Sinaloa,23.25905,-106.407013,https://cinepolis.com/mx/complejo/cinepolis-santa-rosa-mazatlan
+cinepolis-caborca,Caborca,Caborca,Sonora,30.709149,-112.1732,https://cinepolis.com/mx/complejo/cinepolis-caborca
+cinepolis-bella-vista-cd-obregon,Bella Vista,Cd. Obregón,Sonora,27.485,-109.959,https://cinepolis.com/mx/complejo/cinepolis-bella-vista-cd-obregon
+cinepolis-sendero-obregon-cd-obregon,Sendero Obregón,Cd. Obregón,Sonora,27.467771,-109.912987,https://cinepolis.com/mx/complejo/cinepolis-sendero-obregon-cd-obregon
+cinepolis-galerias-mall-hermosillo,Galerías Mall Hermosillo,Hermosillo,Sonora,29.068,-110.957,https://cinepolis.com/mx/complejo/cinepolis-galerias-mall-hermosillo
+cinepolis-vip-galerias-mall-hermosillo,Galerías Mall Hermosillo,Hermosillo,Sonora,29.068,-110.957,https://cinepolis.com/mx/complejo/cinepolis-vip-galerias-mall-hermosillo
+cinepolis-hermosillo,Hermosillo,Hermosillo,Sonora,29.088,-110.964,https://cinepolis.com/mx/complejo/cinepolis-hermosillo
+cinepolis-sendero-hermosillo,Sendero Hermosillo,Hermosillo,Sonora,29.034,-110.94,https://cinepolis.com/mx/complejo/cinepolis-sendero-hermosillo
+cinepolis-magdalena-magdalena-de-kino,Magdalena,Magdalena de Kino,Sonora,30.62559803234,-110.97063904769,https://cinepolis.com/mx/complejo/cinepolis-magdalena-magdalena-de-kino
+cinepolis-nogales-mall,Nogales Mall,Nogales,Sonora,31.29,-110.939,https://cinepolis.com/mx/complejo/cinepolis-nogales-mall
+cinepolis-puerto-penasco-puerto-penasco,Puerto Peñasco,Puerto Peñasco ,Sonora,31.3389354,-113.527399,https://cinepolis.com/mx/complejo/cinepolis-puerto-penasco-puerto-penasco
+cinepolis-san-luis-rio-colorado-san-l-rio-colorado,San Luis Río Colorado,San L Río Colorado,Sonora,32.447,-114.761,https://cinepolis.com/mx/complejo/cinepolis-san-luis-rio-colorado-san-l-rio-colorado
+cinepolis-comalcalco,Comalcalco,Comalcalco,Tabasco,18.267351053747,-93.218724220609,https://cinepolis.com/mx/complejo/cinepolis-comalcalco
+cinepolis-paseo-cunduacan,Paseo Cunduacán,Cunduacán,Tabasco,18.066999,-93.176616,https://cinepolis.com/mx/complejo/cinepolis-paseo-cunduacan
+cinepolis-chedrahui-macuspana,Chedrahui Macuspana,Macuspana,Tabasco,17.762846,-92.588829,https://cinepolis.com/mx/complejo/cinepolis-chedrahui-macuspana
+cinepolis-plaza-crystal-paraiso,Plaza Crystal Paraíso,Paraíso,Tabasco,18.399203,-93.206502,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-paraiso
+cinepolis-las-americas-villahermosa,Las Américas Villahermosa,Villahermosa,Tabasco,18.013,-92.92,https://cinepolis.com/mx/complejo/cinepolis-las-americas-villahermosa
+cinepolis-plaza-deportiva-villahermosa,Plaza Deportiva,Villahermosa,Tabasco,17.978284,-92.943408,https://cinepolis.com/mx/complejo/cinepolis-plaza-deportiva-villahermosa
+cinepolis-san-joaquin-villahermosa,San Joaquín,Villahermosa,Tabasco,17.969,-92.971,https://cinepolis.com/mx/complejo/cinepolis-san-joaquin-villahermosa
+cinepolis-sendero-villahermosa,Sendero Villahermosa,Villahermosa,Tabasco,18.018333,-92.912533,https://cinepolis.com/mx/complejo/cinepolis-sendero-villahermosa
+cinepolis-villahermosa,Villahermosa,Villahermosa,Tabasco,17.988,-92.965,https://cinepolis.com/mx/complejo/cinepolis-villahermosa
+cinepolis-vip-villahermosa,Villahermosa,Villahermosa,Tabasco,17.988,-92.965,https://cinepolis.com/mx/complejo/cinepolis-vip-villahermosa
+cinepolis-adelitas-cd-victoria,Adelitas,Cd. Victoria,Tamaulipas,23.749399,-99.156198,https://cinepolis.com/mx/complejo/cinepolis-adelitas-cd-victoria
+cinepolis-plaza-campestre-cd-victoria,Plaza Campestre,Cd. Victoria,Tamaulipas,23.762,-99.141,https://cinepolis.com/mx/complejo/cinepolis-plaza-campestre-cd-victoria
+cinepolis-plaza-fiesta-matamoros-tamaulipas,Plaza Fiesta,"Matamoros, Tamaulipas",Tamaulipas,25.849,-97.505,https://cinepolis.com/mx/complejo/cinepolis-plaza-fiesta-matamoros-tamaulipas
+cinepolis-sendero-matamoros-matamoros-tamaulipas,Sendero Matamoros,"Matamoros, Tamaulipas",Tamaulipas,25.859,-97.531,https://cinepolis.com/mx/complejo/cinepolis-sendero-matamoros-matamoros-tamaulipas
+cinepolis-mexico-nuevo-laredo,México Nuevo Laredo,Nuevo  Laredo,Tamaulipas,27.459539332718,-99.51416015625,https://cinepolis.com/mx/complejo/cinepolis-mexico-nuevo-laredo
+cinepolis-paseo-reforma-nuevo-laredo,Paseo Reforma,Nuevo  Laredo,Tamaulipas,27.444,-99.52,https://cinepolis.com/mx/complejo/cinepolis-paseo-reforma-nuevo-laredo
+cinepolis-del-rio-plaza-comercial-reynosa,Del Río Plaza Comercial,Reynosa,Tamaulipas,26.058,-98.292,https://cinepolis.com/mx/complejo/cinepolis-del-rio-plaza-comercial-reynosa
+cinepolis-plaza-citadina-reynosa,Plaza Citadina,Reynosa,Tamaulipas,26.00788,-98.275543,https://cinepolis.com/mx/complejo/cinepolis-plaza-citadina-reynosa
+cinepolis-plaza-periferico-reynosa,Plaza Periférico,Reynosa,Tamaulipas,26.055,-98.365,https://cinepolis.com/mx/complejo/cinepolis-plaza-periferico-reynosa
+cinepolis-vip-plaza-periferico-reynosa,Plaza Periférico,Reynosa,Tamaulipas,26.055,-98.365,https://cinepolis.com/mx/complejo/cinepolis-vip-plaza-periferico-reynosa
+cinepolis-altama-tampico,Altama,Tampico,Tamaulipas,22.248908,-97.865095,https://cinepolis.com/mx/complejo/cinepolis-altama-tampico
+cinepolis-vip-altama-tampico,Altama,Tampico,Tamaulipas,22.250618,-97.863533,https://cinepolis.com/mx/complejo/cinepolis-vip-altama-tampico
+cinepolis-multiplaza-real-tamaulipas-tampico,Multiplaza Real Tampico,Tampico,Tamaulipas,22.315491,-97.867402,https://cinepolis.com/mx/complejo/cinepolis-multiplaza-real-tamaulipas-tampico
+cinepolis-tampico,Tampico,Tampico,Tamaulipas,22.273,-97.873,https://cinepolis.com/mx/complejo/cinepolis-tampico
+cinepolis-plaza-comercial-apizaco,Plaza Comercial Apizaco,Apizaco,Tlaxcala,19.412358,-98.13135,https://cinepolis.com/mx/complejo/cinepolis-plaza-comercial-apizaco
+cinepolis-gran-patio-tlaxcala,Gran Patio Tlaxcala,Tlaxcala,Tlaxcala,19.34,-98.201,https://cinepolis.com/mx/complejo/cinepolis-gran-patio-tlaxcala
+cinepolis-plaza-vertice-tlaxcala,Plaza Vértice Tlaxcala,Tlaxcala,Tlaxcala,19.3240287,-98.23002,https://cinepolis.com/mx/complejo/cinepolis-plaza-vertice-tlaxcala
+cinepolis-la-florida-acayucan,La Florida,Acayucan,Veracruz,17.939588,-94.909798,https://cinepolis.com/mx/complejo/cinepolis-la-florida-acayucan
+cinepolis-plaza-santa-cecilia,MC Plaza Santa Cecilia,Coatepec,Veracruz,19.45136,-96.952142,https://cinepolis.com/mx/complejo/cinepolis-plaza-santa-cecilia
+cinepolis-acaya-coatzacoalcos,Acaya Coatzacoalcos,Coatzacoalcos,Veracruz,18.143896,-94.513954,https://cinepolis.com/mx/complejo/cinepolis-acaya-coatzacoalcos
+cinepolis-el-dorado-coatzacoalcos,El Dorado Coatzacoalcos,Coatzacoalcos,Veracruz,18.137673,-94.500801,https://cinepolis.com/mx/complejo/cinepolis-el-dorado-coatzacoalcos
+cinepolis-plaza-shangri-la-cordoba,Plaza Shangri-La,Córdoba,Veracruz,18.902343,-96.961905,https://cinepolis.com/mx/complejo/cinepolis-plaza-shangri-la-cordoba
+cinepolis-chedraui-martinez-de-la-torre,Chedraui Martínez de la Torre,Martínez de la Torre,Veracruz,20.059367,-97.060695,https://cinepolis.com/mx/complejo/cinepolis-chedraui-martinez-de-la-torre
+cinepolis-plaza-minatitlan,Plaza Minatitlán,Minatitlán,Veracruz,17.994,-94.574,https://cinepolis.com/mx/complejo/cinepolis-plaza-minatitlan
+cinepolis-plaza-valle-orizaba,Plaza Valle Orizaba,Orizaba,Veracruz,18.858,-97.091,https://cinepolis.com/mx/complejo/cinepolis-plaza-valle-orizaba
+cinepolis-rio-blanco-orizaba,Río Blanco,Orizaba,Veracruz,18.836407,-97.146763,https://cinepolis.com/mx/complejo/cinepolis-rio-blanco-orizaba
+cinepolis-plaza-crystal-tuxpan,Plaza Crystal Tuxpan,Tuxpan,Veracruz,20.95,-97.42,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-tuxpan
+cinepolis-el-dorado-veracruz,El Dorado Veracruz,Veracruz,Veracruz,19.094984,-96.104688,https://cinepolis.com/mx/complejo/cinepolis-el-dorado-veracruz
+cinepolis-vip-el-dorado-veracruz,El Dorado Veracruz,Veracruz,Veracruz,19.094984,-96.104688,https://cinepolis.com/mx/complejo/cinepolis-vip-el-dorado-veracruz
+cinepolis-las-americas-veracruz,Las Américas Veracruz,Veracruz,Veracruz,19.14,-96.107,https://cinepolis.com/mx/complejo/cinepolis-las-americas-veracruz
+cinepolis-vip-las-americas-veracruz,Las Américas Veracruz,Veracruz,Veracruz,19.139188,-96.105997,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-veracruz
+cinepolis-plaza-del-puerto-veracruz,Plaza del Puerto,Veracruz,Veracruz,19.214,-96.187,https://cinepolis.com/mx/complejo/cinepolis-plaza-del-puerto-veracruz
+cinepolis-portal-veracruz,Portal Veracruz,Veracruz,Veracruz,19.175392,-96.135076,https://cinepolis.com/mx/complejo/cinepolis-portal-veracruz
+cinepolis-vip-las-americas-xalapa,Las Américas Xalapa,Xalapa,Veracruz,19.514,-96.878,https://cinepolis.com/mx/complejo/cinepolis-vip-las-americas-xalapa
+cinepolis-plaza-crystal-xalapa,Plaza Crystal Xalapa,Xalapa,Veracruz,19.53904,-96.90665,https://cinepolis.com/mx/complejo/cinepolis-plaza-crystal-xalapa
+cinepolis-plaza-las-americas-xalapa,Plaza Las Américas Xalapa,Xalapa,Veracruz,19.514,-96.878,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-xalapa
+cinepolis-plaza-museo-xalapa,Plaza Museo,Xalapa,Veracruz,19.548,-96.933,https://cinepolis.com/mx/complejo/cinepolis-plaza-museo-xalapa
+cinepolis-akropolis-fracc-las-americas-merida,Akrópolis (Fracc. Las Américas),Mérida,Yucatán,21.06216,-89.644499,https://cinepolis.com/mx/complejo/cinepolis-akropolis-fracc-las-americas-merida
+cinepolis-gran-santa-fe-caucel-merida,Gran Santa Fé Caucel,Mérida,Yucatán,21.006045,-89.688333,https://cinepolis.com/mx/complejo/cinepolis-gran-santa-fe-caucel-merida
+cinepolis-la-isla-merida,La Isla Mérida,Mérida,Yucatán,21.056425,-89.596116,https://cinepolis.com/mx/complejo/cinepolis-la-isla-merida
+cinepolis-merida-altabrisa,Mérida Altabrisa,Mérida,Yucatán,21.019,-89.555,https://cinepolis.com/mx/complejo/cinepolis-merida-altabrisa
+cinepolis-plaza-kukulcan-merida,Plaza Kukulcán,Mérida,Yucatán,20.9408755,-89.5915535,https://cinepolis.com/mx/complejo/cinepolis-plaza-kukulcan-merida
+cinepolis-plaza-las-americas-merida,Plaza Las Américas Mérida,Mérida,Yucatán,20.992,-89.65,https://cinepolis.com/mx/complejo/cinepolis-plaza-las-americas-merida
+cinepolis-sendero-merida,Sendero Mérida,Mérida,Yucatán,20.975,-89.596,https://cinepolis.com/mx/complejo/cinepolis-sendero-merida
+cinepolis-the-harbor-merida,The Harbor Mérida,Mérida,Yucatán,21.045964,-89.630927,https://cinepolis.com/mx/complejo/cinepolis-the-harbor-merida
+cinepolis-vip-the-harbor-merida,The Harbor Mérida,Mérida,Yucatán,21.045964,-89.630927,https://cinepolis.com/mx/complejo/cinepolis-vip-the-harbor-merida
+cinepolis-vip-merida-altabrisa,VIP Mérida Altabrisa,Mérida,Yucatán,21.019,-89.555,https://cinepolis.com/mx/complejo/cinepolis-vip-merida-altabrisa
+cinepolis-galerias-zacatecas,Galerías Zacatecas,Zacatecas,Zacatecas,22.776831,-102.598907,https://cinepolis.com/mx/complejo/cinepolis-galerias-zacatecas

@@ -145,6 +145,8 @@ async def run(
     *,
     limit: int | None = None,
     only_slugs: set[str] | None = None,
+    only_cities: set[str] | None = None,
+    only_states: set[str] | None = None,
 ) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -157,6 +159,8 @@ async def run(
         "run.start", run_id=run_id, today=today,
         concurrency=cfg.concurrency, limit=limit,
         only_slugs=len(only_slugs) if only_slugs else None,
+        only_cities=sorted(only_cities) if only_cities else None,
+        only_states=sorted(only_states) if only_states else None,
     )
 
     pool = BrowserPool(headless=cfg.headless)
@@ -167,15 +171,34 @@ async def run(
         theaters = await discover_theaters(pool)
         for t in theaters:
             db.upsert_theater(t, today=today)
+        # Filters (all case-insensitive; combined with AND):
         if only_slugs is not None:
             discovered = {t.external_id for t in theaters}
             missing = only_slugs - discovered
             if missing:
                 log.warning("run.unknown_slugs", missing=sorted(missing))
             theaters = [t for t in theaters if t.external_id in only_slugs]
+        if only_cities is not None:
+            wanted = {c.lower() for c in only_cities}
+            theaters = [t for t in theaters if (t.city or "").lower() in wanted]
+        if only_states is not None:
+            # State isn't populated by discovery — look it up in the DB
+            # (backfilled via reverse-geocoding).
+            state_by_slug = {
+                row["external_id"]: (row["state"] or "").lower()
+                for row in db.conn.execute(
+                    "SELECT external_id, state FROM theaters"
+                )
+            }
+            wanted = {s.lower() for s in only_states}
+            theaters = [
+                t for t in theaters
+                if state_by_slug.get(t.external_id, "") in wanted
+            ]
         if limit is not None:
             theaters = theaters[:limit]
         total = len(theaters)
+        log.info("run.filtered", total=total)
 
         # Pass 1: N workers drain the queue concurrently.
         queue: asyncio.Queue[Theater] = asyncio.Queue()
@@ -287,6 +310,15 @@ def main() -> int:
         "--theaters-file", type=str, default=None,
         help="path to a CSV (with external_id column) or newline-delimited slug list",
     )
+    parser.add_argument(
+        "--city", type=str, default=None,
+        help="comma-separated city names (case-insensitive), e.g. 'CDMX,Monterrey'",
+    )
+    parser.add_argument(
+        "--state", type=str, default=None,
+        help="comma-separated state names (case-insensitive), "
+             "e.g. 'Ciudad de México,Jalisco'",
+    )
     args = parser.parse_args()
 
     only_slugs: set[str] | None = None
@@ -296,10 +328,25 @@ def main() -> int:
         file_slugs = _load_slugs(args.theaters_file)
         only_slugs = file_slugs if only_slugs is None else (only_slugs | file_slugs)
 
+    only_cities = (
+        {c.strip() for c in args.city.split(",") if c.strip()}
+        if args.city else None
+    )
+    only_states = (
+        {s.strip() for s in args.state.split(",") if s.strip()}
+        if args.state else None
+    )
+
     cfg = Config.from_env()
     if args.headed:
         cfg = Config(**{**cfg.__dict__, "headless": False})
-    return asyncio.run(run(cfg, limit=args.limit, only_slugs=only_slugs))
+    return asyncio.run(run(
+        cfg,
+        limit=args.limit,
+        only_slugs=only_slugs,
+        only_cities=only_cities,
+        only_states=only_states,
+    ))
 
 
 if __name__ == "__main__":
