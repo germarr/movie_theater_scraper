@@ -92,6 +92,28 @@ CREATE INDEX IF NOT EXISTS ix_showtimes_date         ON showtimes(show_date);
 CREATE INDEX IF NOT EXISTS ix_showtimes_theater_date ON showtimes(theater_id, show_date);
 CREATE INDEX IF NOT EXISTS ix_showtimes_movie_date   ON showtimes(movie_id, show_date);
 CREATE INDEX IF NOT EXISTS ix_showtimes_datetime     ON showtimes(show_datetime);
+
+-- One-shot seat occupancy snapshot per screening, taken close to showtime.
+-- (cinema_vista_id, session_id) is the natural Vista key — session_ids
+-- are not unique across theaters.
+CREATE TABLE IF NOT EXISTS seat_snapshots (
+    cinema_vista_id TEXT    NOT NULL,
+    session_id      TEXT    NOT NULL,
+    theater_id      INTEGER NOT NULL REFERENCES theaters(id),
+    movie_id        INTEGER          REFERENCES movies(id),
+    show_datetime   TEXT    NOT NULL,
+    taken_at        TEXT    NOT NULL,
+    minutes_before  INTEGER NOT NULL,     -- taken_at - show_datetime, in minutes; negative means late
+    sold            INTEGER,              -- null on error
+    total_seats     INTEGER,              -- null on error
+    by_area_json    TEXT,                 -- JSON: {"Tradicional":{"Empty":140,"Sold":9,...}}
+    error           TEXT,                 -- null on success
+    PRIMARY KEY (cinema_vista_id, session_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_seat_snapshots_datetime ON seat_snapshots(show_datetime);
+CREATE INDEX IF NOT EXISTS ix_seat_snapshots_theater  ON seat_snapshots(theater_id);
+CREATE INDEX IF NOT EXISTS ix_seat_snapshots_movie    ON seat_snapshots(movie_id);
 """
 
 
@@ -299,6 +321,38 @@ class Database:
                 )
                 written += 1
             return written, skipped
+
+    def insert_seat_snapshot(
+        self,
+        *,
+        cinema_vista_id: str,
+        session_id: str,
+        theater_id: int,
+        movie_id: int | None,
+        show_datetime: str,
+        taken_at: str,
+        minutes_before: int,
+        sold: int | None,
+        total_seats: int | None,
+        by_area_json: str | None,
+        error: str | None,
+    ) -> bool:
+        """Insert a snapshot. Returns True if inserted, False if a snapshot
+        already existed for this (cinema_vista_id, session_id)."""
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT OR IGNORE INTO seat_snapshots (
+                    cinema_vista_id, session_id, theater_id, movie_id,
+                    show_datetime, taken_at, minutes_before,
+                    sold, total_seats, by_area_json, error
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (cinema_vista_id, session_id, theater_id, movie_id,
+                 show_datetime, taken_at, minutes_before,
+                 sold, total_seats, by_area_json, error),
+            )
+            return cur.rowcount > 0
 
     def record_failure(self, *, run_id: int, theater_ref: str, error: str, attempt: int) -> None:
         with self.conn:

@@ -208,6 +208,40 @@ def test_replace_showtimes_writes_and_filters_unknown_movies():
     ]
 
 
+def test_seat_snapshot_insert_and_dedup():
+    db = _fresh_db()
+    _seed_run_theater_movie(db)
+
+    inserted = db.insert_seat_snapshot(
+        cinema_vista_id="264", session_id="12345",
+        theater_id=1, movie_id=1,
+        show_datetime="2026-07-21T19:00:00",
+        taken_at="2026-07-21T18:55:00",
+        minutes_before=5,
+        sold=42, total_seats=157,
+        by_area_json='{"Tradicional":{"Empty":115,"Sold":42}}',
+        error=None,
+    )
+    assert inserted is True
+
+    # Same key: should NOT overwrite
+    inserted_again = db.insert_seat_snapshot(
+        cinema_vista_id="264", session_id="12345",
+        theater_id=1, movie_id=1,
+        show_datetime="2026-07-21T19:00:00",
+        taken_at="2026-07-21T19:00:00",
+        minutes_before=0,
+        sold=99, total_seats=157, by_area_json=None, error=None,
+    )
+    assert inserted_again is False
+
+    rows = db.conn.execute(
+        "SELECT sold, total_seats, minutes_before FROM seat_snapshots"
+    ).fetchall()
+    assert len(rows) == 1
+    assert rows[0]["sold"] == 42  # first-write-wins
+
+
 def test_replace_showtimes_deletes_future_before_insert():
     db = _fresh_db()
     run_id = _seed_run_theater_movie(db)

@@ -67,8 +67,24 @@ headed because the site blocks headless.)
 ## Cron (daily)
 
 ```
+# Daily catalog + showtimes (all theaters, ~1-3 min run)
 0 6 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python main.py --showtimes >> logs/cron.log 2>&1
+
+# Every-5-min seat snapshot during operating hours (CDMX only)
+*/5 10-23 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_upcoming.py >> logs/snapshot_seats.log 2>&1
 ```
+
+The seat-snapshot cron reads today's screenings from the DB, finds any
+starting in the next ~10 min that haven't been snapshotted yet, and
+writes one `seat_snapshots` row per screening. Idempotent — safe to
+re-run any time. First-write-wins: each screening ever gets exactly one
+row in `seat_snapshots`, taken as close to showtime as the cron window
+allows.
+
+**Laptop note:** cron only fires while the machine is awake. If you want
+to catch late-evening shows even when the laptop lid is closed, wrap the
+snapshot cron in `caffeinate` or leave the machine plugged in with
+"Prevent automatic sleeping on power adapter" enabled in System Settings.
 
 ## Data model
 
@@ -81,6 +97,10 @@ Tables:
 - `showtimes` — **opt-in via `--showtimes` flag**; one row per actual
   showing (theater × movie × datetime × format × language × screen);
   ~16-25 days ahead per theater
+- `seat_snapshots` — **populated by `scripts/snapshot_upcoming.py`**;
+  one row per screening ever (PRIMARY KEY on `(cinema_vista_id,
+  session_id)`), taken close to showtime. Fields: `sold`, `total_seats`,
+  `minutes_before`, per-area breakdown as JSON.
 - `scrape_runs` — one row per invocation, with counts and status
 - `theater_scrape_failures` — per-run, per-theater failure log
 
