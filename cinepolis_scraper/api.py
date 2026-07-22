@@ -24,6 +24,7 @@ API_HOST = "https://api-g.cinepolis.com"
 CITIES_URL = f"{API_HOST}/shared-services/locations/graphql"
 MOVIES_URL = f"{API_HOST}/v2/billboards/graphql"
 BILLBOARD_URL = f"{API_HOST}/v1/billboards/graphql"
+TICKET_URL = f"{API_HOST}/v1/ticket/graphql"
 
 _IMPERSONATE = "chrome124"
 _TIMEOUT_S = 20
@@ -58,6 +59,24 @@ query Movies($countryId: String!, $category: String, $cinemas: String, $limit: I
   }
 }
 """.strip()
+
+_SEATS_QUERY = """
+query Seats($countryId: String!, $cinemaVistaId: String!, $sessionId: String!, $experience: String) {
+  seats(countryId: $countryId, cinemaVistaId: $cinemaVistaId, sessionId: $sessionId, experience: $experience) {
+    maxQuantity
+    seatLayoutData {
+      areas {
+        description areaCategoryCode rowCount columnCount
+        rows {
+          physicalName
+          seats { id status position { areaNumber rowIndex columnIndex } }
+        }
+      }
+    }
+  }
+}
+""".strip()
+
 
 _BILLBOARD_QUERY = """
 query Billboard($countryId: String!, $cinemaId: String!, $timezone: String!, $isOffSelectorDays: Boolean!) {
@@ -173,4 +192,18 @@ class ApiClient:
                 "isOffSelectorDays": True,
             },
             "query": _BILLBOARD_QUERY,
+        })
+
+    async def fetch_seats(self, *, cinema_vista_id: str, session_id: str,
+                          experience: str = "TRADICIONAL") -> dict:
+        """Fetch the seat layout + current status for a single screening."""
+        return await self._post(TICKET_URL, {
+            "operationName": "Seats",
+            "variables": {
+                "countryId": "MX",
+                "cinemaVistaId": cinema_vista_id,
+                "sessionId": session_id,
+                "experience": experience,
+            },
+            "query": _SEATS_QUERY,
         })
