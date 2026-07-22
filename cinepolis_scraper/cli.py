@@ -217,6 +217,8 @@ async def _run_passes(
     api: ApiClient,
     db: Database,
     theaters: list[Theater],
+    counters: dict,
+    st_counters: dict,
     *,
     today: str,
     run_id: int,
@@ -224,12 +226,16 @@ async def _run_passes(
     batch_size: int,
     batch_sleep_seconds: float,
     with_showtimes: bool,
-) -> tuple[dict, dict]:
+) -> None:
     """Run the catalog pass in batches, then sequential retry, then optionally
-    the showtimes pass in batches + its own retry."""
+    the showtimes pass in batches + its own retry.
+
+    Counter dicts are passed in by the caller and mutated in place so that
+    partial progress is visible even when this function raises (e.g. from
+    the CircuitOpenError circuit breaker).
+    """
 
     # Pass 1: batched concurrent catalog
-    counters = {"scraped": 0, "failed": 0, "listings": 0}
     log.info(
         "catalog.pass_start",
         theaters=len(theaters),
@@ -266,7 +272,6 @@ async def _run_passes(
         counters["failed"] = max(0, counters["failed"] - retry_c["scraped"])
 
     # Pass 2: batched showtimes (opt-in)
-    st_counters = {"scraped": 0, "failed": 0, "showtimes": 0, "skipped_unknown_movie": 0}
     if with_showtimes and theaters:
         log.info(
             "showtimes.pass_start",
@@ -302,8 +307,6 @@ async def _run_passes(
             st_counters["showtimes"] += retry_c["showtimes"]
             st_counters["skipped_unknown_movie"] += retry_c["skipped_unknown_movie"]
             st_counters["failed"] = max(0, st_counters["failed"] - retry_c["scraped"])
-
-    return counters, st_counters
 
 
 async def run(
@@ -382,8 +385,8 @@ async def run(
             total = len(theaters)
             log.info("run.filtered", total=total)
 
-            counters, st_counters = await _run_passes(
-                api, db, theaters,
+            await _run_passes(
+                api, db, theaters, counters, st_counters,
                 today=today, run_id=run_id,
                 concurrency=cfg.concurrency,
                 batch_size=cfg.batch_size,
