@@ -10,6 +10,7 @@ dependencies = [
     "pandas>=3.0.3",
     "playwright>=1.47",
     "structlog>=24.4",
+    "tqdm>=4.66",
 ]
 
 [project.optional-dependencies]

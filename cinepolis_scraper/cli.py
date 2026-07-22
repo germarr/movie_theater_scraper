@@ -21,6 +21,13 @@ from pathlib import Path
 import structlog
 
 from .api import ApiClient, CircuitOpenError
+from .progress import (
+    Progress,
+    is_stderr_tty,
+    progress_processor,
+    set_progress,
+    sleep_with_countdown,
+)
 from .apikey import ApiKeyStore
 from .config import Config
 from .db import Database
@@ -30,23 +37,40 @@ from .showtimes import scrape_theater_showtimes
 from .theater import scrape_theater_catalog
 
 
-def _configure_logging(cfg: Config) -> None:
+def _configure_logging(cfg: Config, *, tty: bool) -> None:
+    """Set up structlog + stdlib logging.
+
+    In TTY mode we drop the stderr handler entirely — the human sees the
+    tqdm bar there instead. All events still stream to `logs/scraper.log`
+    for post-hoc debugging. Under cron / when stderr is redirected, we
+    keep the JSON stderr output so log parsers pick it up.
+    """
     Path(cfg.log_path).parent.mkdir(parents=True, exist_ok=True)
-    file_handler = logging.handlers.RotatingFileHandler(
+    root = logging.getLogger()
+    for h in list(root.handlers):
+        root.removeHandler(h)
+    root.setLevel(cfg.log_level)
+    fmt = logging.Formatter("%(message)s")
+    fh = logging.handlers.RotatingFileHandler(
         cfg.log_path, maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8"
     )
-    stream_handler = logging.StreamHandler(sys.stderr)
-    logging.basicConfig(
-        level=cfg.log_level,
-        format="%(message)s",
-        handlers=[file_handler, stream_handler],
-    )
+    fh.setFormatter(fmt)
+    root.addHandler(fh)
+    if not tty:
+        sh = logging.StreamHandler(sys.stderr)
+        sh.setFormatter(fmt)
+        root.addHandler(sh)
     structlog.configure(
         processors=[
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso"),
+            progress_processor,   # ticks the bar for terminal events
             structlog.processors.JSONRenderer(),
         ],
+        # Route through the stdlib logging system so our handlers (file
+        # + optional stderr) are honored. Default PrintLoggerFactory
+        # bypasses them and writes to stdout unconditionally.
+        logger_factory=structlog.stdlib.LoggerFactory(),
         wrapper_class=structlog.make_filtering_bound_logger(
             logging.getLevelName(cfg.log_level)
         ),
@@ -194,10 +218,14 @@ async def _run_in_batches(
     if not theaters:
         return
     batches = [theaters[i:i + batch_size] for i in range(0, len(theaters), batch_size)]
+    from .progress import get_progress
+    progress = get_progress()
     for i, batch in enumerate(batches, 1):
         log.info(
             "batch.start", pass_=label, batch=i, of=len(batches), size=len(batch),
         )
+        if progress is not None:
+            progress.set_batch_status(i, len(batches))
         q: asyncio.Queue[Theater] = asyncio.Queue()
         for t in batch:
             q.put_nowait(t)
@@ -210,7 +238,7 @@ async def _run_in_batches(
         await asyncio.gather(*workers)
         if i < len(batches):
             log.info("batch.sleep", pass_=label, seconds=batch_sleep_seconds)
-            await asyncio.sleep(batch_sleep_seconds)
+            await sleep_with_countdown(batch_sleep_seconds)
 
 
 async def _run_passes(
@@ -242,6 +270,10 @@ async def _run_passes(
         batch_size=batch_size,
         batch_sleep_seconds=batch_sleep_seconds,
     )
+    from .progress import get_progress
+    progress = get_progress()
+    if progress is not None:
+        progress.start_pass("Catalog  ", len(theaters))
     await _run_in_batches(
         _catalog_worker, theaters, counters,
         api=api, db=db,
@@ -249,6 +281,8 @@ async def _run_passes(
         concurrency=concurrency, label="catalog",
         today=today, run_id=run_id, attempt=1,
     )
+    if progress is not None:
+        progress.close()
 
     # Sequential retry of catalog failures (no batching — slow anyway)
     failed_refs = [
@@ -279,6 +313,8 @@ async def _run_passes(
             batch_size=batch_size,
             batch_sleep_seconds=batch_sleep_seconds,
         )
+        if progress is not None:
+            progress.start_pass("Showtimes", len(theaters))
         await _run_in_batches(
             _showtimes_worker, theaters, st_counters,
             api=api, db=db,
@@ -286,6 +322,8 @@ async def _run_passes(
             concurrency=concurrency, label="showtimes",
             from_date=today, run_id=run_id, attempt=1,
         )
+        if progress is not None:
+            progress.close()
 
         st_failed_refs = [
             row["theater_ref"] for row in db.conn.execute(
@@ -320,9 +358,14 @@ async def run(
     force_recheck_dark: bool = False,
     skip_fresh: bool = False,
 ) -> int:
-    _configure_logging(cfg)
+    tty = is_stderr_tty()
+    _configure_logging(cfg, tty=tty)
+    progress = Progress(enabled=tty)
+    set_progress(progress)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     today = dt.date.today().isoformat()
+    if tty:
+        progress.print(f"Cinépolis scraper — run started {started_at} (today={today})")
 
     db = Database(cfg.db_path)
     db.init_schema()
@@ -430,6 +473,17 @@ async def run(
                 st_counters["skipped_unknown_movie"] if with_showtimes else None
             ),
         )
+        if tty:
+            progress.print(
+                f"Done. Catalog: {counters['scraped']}/{total} scraped, "
+                f"{counters['failed']} failed, {counters['listings']} listings."
+            )
+            if with_showtimes:
+                progress.print(
+                    f"      Showtimes: {st_counters['scraped']}/{total} scraped, "
+                    f"{st_counters['failed']} failed, {st_counters['showtimes']} rows, "
+                    f"{st_counters['skipped_unknown_movie']} skipped (unknown movie)."
+                )
         return 0
     except CircuitOpenError as e:
         finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -449,6 +503,11 @@ async def run(
             scraped=counters["scraped"],
             error=str(e),
         )
+        if tty:
+            progress.print(
+                f"ABORTED (rate limited). "
+                f"Scraped {counters['scraped']} / {total} before hitting the wall."
+            )
         return 2
     except Exception as e:  # noqa: BLE001
         finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -463,8 +522,12 @@ async def run(
             error=str(e)[:1000],
         )
         log.error("run.error", run_id=run_id, error=str(e))
+        if tty:
+            progress.print(f"ERROR: {e}")
         return 1
     finally:
+        progress.close()
+        set_progress(None)
         db.close()
 
 
