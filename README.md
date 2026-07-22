@@ -33,9 +33,12 @@ uv run python main.py --showtimes
 No browser windows open under normal operation. Data lands in
 `data/cinepolis.db`. Logs stream to stderr and `logs/scraper.log`.
 
-**Performance:** ~500 theaters, catalog + showtimes, concurrency 3 → under
-30 seconds total. Bump `CINEPOLIS_CONCURRENCY` for faster runs if the API
-tolerates it.
+**Performance:** all runs use batching by default (30 theaters per batch,
+45 s pause between batches) so sustained load stays below Cloudflare's
+rolling rate limit. For ~500 theaters catalog + showtimes: expect ~15-25
+minutes end-to-end. Tune with `--batch-size` / `--batch-sleep` (or the
+`CINEPOLIS_BATCH_SIZE` / `CINEPOLIS_BATCH_SLEEP` env vars). Small runs
+(anything under one batch size) skip the sleep entirely.
 
 ## API-key auto-refresh
 
@@ -59,6 +62,8 @@ All settings are optional environment variables:
 | `CINEPOLIS_LOG_PATH`           | `./logs/scraper.log`   | JSON log destination             |
 | `CINEPOLIS_LOG_LEVEL`          | `INFO`                 | structlog level                  |
 | `CINEPOLIS_MAX_RUN_MINUTES`    | `45`                   | Whole-run soft limit             |
+| `CINEPOLIS_BATCH_SIZE`         | `30`                   | Theaters per batch               |
+| `CINEPOLIS_BATCH_SLEEP`        | `45`                   | Seconds to pause between batches |
 
 (The `CINEPOLIS_HEADLESS` variable is unused now that the runtime path
 doesn't open a browser; only the api-key refresh does, and it forces

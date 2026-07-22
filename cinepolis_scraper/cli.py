@@ -161,6 +161,47 @@ def _apikey_path(cfg: Config) -> Path:
     return Path(cfg.db_path).parent / "apikey.txt"
 
 
+async def _run_in_batches(
+    worker_fn,
+    theaters: list[Theater],
+    counters: dict,
+    *,
+    api: ApiClient,
+    db: Database,
+    batch_size: int,
+    batch_sleep_seconds: float,
+    concurrency: int,
+    label: str,
+    **worker_kwargs,
+) -> None:
+    """Run `worker_fn` concurrently over each batch, sleeping between batches.
+
+    Keeps sustained load under Cloudflare's rolling rate limit — the
+    single most reliable improvement we found. Batch runs at `concurrency`
+    workers in parallel; batches are sequential with a fixed pause.
+    """
+    if not theaters:
+        return
+    batches = [theaters[i:i + batch_size] for i in range(0, len(theaters), batch_size)]
+    for i, batch in enumerate(batches, 1):
+        log.info(
+            "batch.start", pass_=label, batch=i, of=len(batches), size=len(batch),
+        )
+        q: asyncio.Queue[Theater] = asyncio.Queue()
+        for t in batch:
+            q.put_nowait(t)
+        workers = [
+            asyncio.create_task(worker_fn(
+                w, api, db, q, counters, **worker_kwargs,
+            ))
+            for w in range(concurrency)
+        ]
+        await asyncio.gather(*workers)
+        if i < len(batches):
+            log.info("batch.sleep", pass_=label, seconds=batch_sleep_seconds)
+            await asyncio.sleep(batch_sleep_seconds)
+
+
 async def _run_passes(
     api: ApiClient,
     db: Database,
@@ -169,25 +210,30 @@ async def _run_passes(
     today: str,
     run_id: int,
     concurrency: int,
+    batch_size: int,
+    batch_sleep_seconds: float,
     with_showtimes: bool,
 ) -> tuple[dict, dict]:
-    """Run the catalog pass, then a sequential retry, optionally showtimes."""
+    """Run the catalog pass in batches, then sequential retry, then optionally
+    the showtimes pass in batches + its own retry."""
 
-    # Pass 1: concurrent catalog
+    # Pass 1: batched concurrent catalog
     counters = {"scraped": 0, "failed": 0, "listings": 0}
-    q: asyncio.Queue[Theater] = asyncio.Queue()
-    for t in theaters:
-        q.put_nowait(t)
-    workers = [
-        asyncio.create_task(_catalog_worker(
-            i, api, db, q, counters,
-            today=today, run_id=run_id, attempt=1,
-        ))
-        for i in range(concurrency)
-    ]
-    await asyncio.gather(*workers)
+    log.info(
+        "catalog.pass_start",
+        theaters=len(theaters),
+        batch_size=batch_size,
+        batch_sleep_seconds=batch_sleep_seconds,
+    )
+    await _run_in_batches(
+        _catalog_worker, theaters, counters,
+        api=api, db=db,
+        batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
+        concurrency=concurrency, label="catalog",
+        today=today, run_id=run_id, attempt=1,
+    )
 
-    # Sequential retry of failures
+    # Sequential retry of catalog failures (no batching — slow anyway)
     failed_refs = [
         row["theater_ref"] for row in db.conn.execute(
             "SELECT theater_ref FROM theater_scrape_failures "
@@ -208,21 +254,22 @@ async def _run_passes(
         counters["listings"] += retry_c["listings"]
         counters["failed"] = max(0, counters["failed"] - retry_c["scraped"])
 
-    # Pass 2: showtimes (opt-in)
+    # Pass 2: batched showtimes (opt-in)
     st_counters = {"scraped": 0, "failed": 0, "showtimes": 0, "skipped_unknown_movie": 0}
     if with_showtimes and theaters:
-        log.info("showtimes.pass_start", count=len(theaters))
-        stq: asyncio.Queue[Theater] = asyncio.Queue()
-        for t in theaters:
-            stq.put_nowait(t)
-        st_workers = [
-            asyncio.create_task(_showtimes_worker(
-                i, api, db, stq, st_counters,
-                from_date=today, run_id=run_id, attempt=1,
-            ))
-            for i in range(concurrency)
-        ]
-        await asyncio.gather(*st_workers)
+        log.info(
+            "showtimes.pass_start",
+            theaters=len(theaters),
+            batch_size=batch_size,
+            batch_sleep_seconds=batch_sleep_seconds,
+        )
+        await _run_in_batches(
+            _showtimes_worker, theaters, st_counters,
+            api=api, db=db,
+            batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
+            concurrency=concurrency, label="showtimes",
+            from_date=today, run_id=run_id, attempt=1,
+        )
 
         st_failed_refs = [
             row["theater_ref"] for row in db.conn.execute(
@@ -313,6 +360,8 @@ async def run(
                 api, db, theaters,
                 today=today, run_id=run_id,
                 concurrency=cfg.concurrency,
+                batch_size=cfg.batch_size,
+                batch_sleep_seconds=cfg.batch_sleep_seconds,
                 with_showtimes=with_showtimes,
             )
 
@@ -402,6 +451,14 @@ def main() -> int:
         "--showtimes", action="store_true",
         help="also scrape per-showing times (~16-25 days ahead per theater)",
     )
+    parser.add_argument(
+        "--batch-size", type=int, default=None,
+        help="theaters per batch (default from env or 30)",
+    )
+    parser.add_argument(
+        "--batch-sleep", type=float, default=None,
+        help="seconds to pause between batches (default from env or 45)",
+    )
     args = parser.parse_args()
 
     only_slugs: set[str] | None = None
@@ -421,6 +478,14 @@ def main() -> int:
     )
 
     cfg = Config.from_env()
+    overrides: dict[str, object] = {}
+    if args.batch_size is not None:
+        overrides["batch_size"] = args.batch_size
+    if args.batch_sleep is not None:
+        overrides["batch_sleep_seconds"] = args.batch_sleep
+    if overrides:
+        cfg = Config(**{**cfg.__dict__, **overrides})
+
     return asyncio.run(run(
         cfg,
         limit=args.limit,

@@ -17,6 +17,10 @@ class Config:
     log_level: str = "INFO"
     # Parsed for future use; not currently enforced by cli.run().
     max_run_minutes: int = 45
+    # Batching keeps sustained load below Cloudflare's rolling rate limit.
+    # 30 theaters per batch × 45 s pause was proven clean end-to-end.
+    batch_size: int = 30
+    batch_sleep_seconds: float = 45.0
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -27,4 +31,8 @@ class Config:
             log_path=os.environ.get("CINEPOLIS_LOG_PATH", cls.log_path),
             log_level=os.environ.get("CINEPOLIS_LOG_LEVEL", cls.log_level),
             max_run_minutes=int(os.environ.get("CINEPOLIS_MAX_RUN_MINUTES", cls.max_run_minutes)),
+            batch_size=int(os.environ.get("CINEPOLIS_BATCH_SIZE", cls.batch_size)),
+            batch_sleep_seconds=float(
+                os.environ.get("CINEPOLIS_BATCH_SLEEP", cls.batch_sleep_seconds)
+            ),
         )
