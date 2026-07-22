@@ -20,6 +20,7 @@ def test_defaults(monkeypatch):
     assert cfg.max_run_minutes == 45
     assert cfg.batch_size == 30
     assert cfg.batch_sleep_seconds == 45.0
+    assert cfg.max_consecutive_429 == 5
 
 
 def test_env_overrides(monkeypatch):
@@ -29,6 +30,7 @@ def test_env_overrides(monkeypatch):
     monkeypatch.setenv("CINEPOLIS_MAX_RUN_MINUTES", "10")
     monkeypatch.setenv("CINEPOLIS_BATCH_SIZE", "50")
     monkeypatch.setenv("CINEPOLIS_BATCH_SLEEP", "30")
+    monkeypatch.setenv("CINEPOLIS_MAX_CONSECUTIVE_429", "8")
 
     cfg = Config.from_env()
 
@@ -38,6 +40,7 @@ def test_env_overrides(monkeypatch):
     assert cfg.max_run_minutes == 10
     assert cfg.batch_size == 50
     assert cfg.batch_sleep_seconds == 30.0
+    assert cfg.max_consecutive_429 == 8
 
 
 @pytest.mark.parametrize("val,expected", [

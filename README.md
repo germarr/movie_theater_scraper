@@ -40,6 +40,18 @@ minutes end-to-end. Tune with `--batch-size` / `--batch-sleep` (or the
 `CINEPOLIS_BATCH_SIZE` / `CINEPOLIS_BATCH_SLEEP` env vars). Small runs
 (anything under one batch size) skip the sleep entirely.
 
+**Circuit breaker:** if the API returns 5 consecutive HTTP 429s
+(configurable via `--max-consecutive-429` or `CINEPOLIS_MAX_CONSECUTIVE_429`),
+the run aborts with `scrape_runs.status='aborted_rate_limited'` and
+exit code 2. Any single 200 resets the counter. Prevents an already-
+throttled run from grinding through hundreds of doomed requests.
+
+**Dark theaters:** theaters returning empty catalogs (no movies playing)
+have a `consecutive_empty_scrapes` counter. After 3 consecutive empties,
+they're skipped for the next 7 days so we don't burn calls on dark
+locations. Any non-empty result resets the counter. Force a re-check
+with `--force-recheck-dark`.
+
 ## API-key auto-refresh
 
 The scraper reads Cinépolis's static `x-apikey` from `./data/apikey.txt`
@@ -64,6 +76,7 @@ All settings are optional environment variables:
 | `CINEPOLIS_MAX_RUN_MINUTES`    | `45`                   | Whole-run soft limit             |
 | `CINEPOLIS_BATCH_SIZE`         | `30`                   | Theaters per batch               |
 | `CINEPOLIS_BATCH_SLEEP`        | `45`                   | Seconds to pause between batches |
+| `CINEPOLIS_MAX_CONSECUTIVE_429`| `5`                    | Abort run after N consecutive 429s|
 
 (The `CINEPOLIS_HEADLESS` variable is unused now that the runtime path
 doesn't open a browser; only the api-key refresh does, and it forces

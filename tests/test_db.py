@@ -163,6 +163,65 @@ def test_replace_showings_for_theater_day():
     assert [(r["formats"], r["languages"]) for r in rows] == [("4DX", "es")]
 
 
+def test_mark_theater_scraped_increments_and_resets():
+    db = _fresh_db()
+    db.conn.execute(
+        "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date) "
+        "VALUES (1, 'cnp-x', 'X', '2026-07-20', '2026-07-20')"
+    )
+
+    # First empty scrape: 0 → 1
+    db.mark_theater_scraped(
+        theater_external_id="cnp-x", was_empty=True, scraped_at="2026-07-22T06:00:00",
+    )
+    row = db.conn.execute(
+        "SELECT consecutive_empty_scrapes, last_scrape_at FROM theaters WHERE external_id='cnp-x'"
+    ).fetchone()
+    assert row["consecutive_empty_scrapes"] == 1
+    assert row["last_scrape_at"] == "2026-07-22T06:00:00"
+
+    # Second empty scrape: 1 → 2
+    db.mark_theater_scraped(
+        theater_external_id="cnp-x", was_empty=True, scraped_at="2026-07-23T06:00:00",
+    )
+    assert db.conn.execute(
+        "SELECT consecutive_empty_scrapes FROM theaters WHERE external_id='cnp-x'"
+    ).fetchone()["consecutive_empty_scrapes"] == 2
+
+    # A non-empty scrape: back to 0
+    db.mark_theater_scraped(
+        theater_external_id="cnp-x", was_empty=False, scraped_at="2026-07-24T06:00:00",
+    )
+    assert db.conn.execute(
+        "SELECT consecutive_empty_scrapes FROM theaters WHERE external_id='cnp-x'"
+    ).fetchone()["consecutive_empty_scrapes"] == 0
+
+
+def test_get_dark_theater_slugs_applies_threshold_and_recheck_window():
+    db = _fresh_db()
+    # Seed:
+    # cnp-active     : 0 empties → active
+    # cnp-recent     : 3 empties, checked today → dark, skip
+    # cnp-stale      : 3 empties, checked 10 days ago → re-check due, don't skip
+    # cnp-just-below : 2 empties → still active
+    for i, (slug, empties, days_ago) in enumerate([
+        ("cnp-active", 0, 0),
+        ("cnp-recent", 3, 0),
+        ("cnp-stale", 3, 10),
+        ("cnp-just-below", 2, 0),
+    ], start=1):
+        db.conn.execute(
+            "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date, "
+            "consecutive_empty_scrapes, last_scrape_at) "
+            f"VALUES ({i}, ?, ?, '2026-07-20', '2026-07-20', ?, datetime('now', '-{days_ago} days'))",
+            (slug, slug, empties),
+        )
+    db.conn.commit()
+
+    dark = db.get_dark_theater_slugs(empty_threshold=3, recheck_after_days=7)
+    assert dark == {"cnp-recent"}
+
+
 def test_record_failure():
     db = _fresh_db()
     run_id = db.start_run(started_at="2026-07-20T06:00:00")

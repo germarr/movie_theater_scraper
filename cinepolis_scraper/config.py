@@ -21,6 +21,9 @@ class Config:
     # 30 theaters per batch × 45 s pause was proven clean end-to-end.
     batch_size: int = 30
     batch_sleep_seconds: float = 45.0
+    # Circuit breaker: abort the run after this many consecutive HTTP 429s.
+    # A single 200 anywhere resets the counter to zero.
+    max_consecutive_429: int = 5
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -34,5 +37,8 @@ class Config:
             batch_size=int(os.environ.get("CINEPOLIS_BATCH_SIZE", cls.batch_size)),
             batch_sleep_seconds=float(
                 os.environ.get("CINEPOLIS_BATCH_SLEEP", cls.batch_sleep_seconds)
+            ),
+            max_consecutive_429=int(
+                os.environ.get("CINEPOLIS_MAX_CONSECUTIVE_429", cls.max_consecutive_429)
             ),
         )

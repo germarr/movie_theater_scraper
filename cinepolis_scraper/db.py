@@ -5,17 +5,19 @@ from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS theaters (
-    id              INTEGER PRIMARY KEY,
-    external_id     TEXT UNIQUE,
-    name            TEXT NOT NULL,
-    city            TEXT,
-    state           TEXT,
-    address         TEXT,
-    latitude        REAL,
-    longitude       REAL,
-    url             TEXT,
-    first_seen_date TEXT NOT NULL,
-    last_seen_date  TEXT NOT NULL
+    id                        INTEGER PRIMARY KEY,
+    external_id               TEXT UNIQUE,
+    name                      TEXT NOT NULL,
+    city                      TEXT,
+    state                     TEXT,
+    address                   TEXT,
+    latitude                  REAL,
+    longitude                 REAL,
+    url                       TEXT,
+    first_seen_date           TEXT NOT NULL,
+    last_seen_date            TEXT NOT NULL,
+    consecutive_empty_scrapes INTEGER NOT NULL DEFAULT 0,
+    last_scrape_at            TEXT
 );
 
 CREATE TABLE IF NOT EXISTS movies (
@@ -152,6 +154,21 @@ class Database:
     def init_schema(self) -> None:
         with self.conn:
             self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns SCHEMA CREATE IF NOT EXISTS can't add to existing tables."""
+        with self.conn:
+            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(theaters)").fetchall()}
+            if "consecutive_empty_scrapes" not in cols:
+                self.conn.execute(
+                    "ALTER TABLE theaters ADD COLUMN "
+                    "consecutive_empty_scrapes INTEGER NOT NULL DEFAULT 0"
+                )
+            if "last_scrape_at" not in cols:
+                self.conn.execute(
+                    "ALTER TABLE theaters ADD COLUMN last_scrape_at TEXT"
+                )
 
     def close(self) -> None:
         self.conn.close()
@@ -408,6 +425,52 @@ class Database:
                  sold, total_seats, by_area_json, error),
             )
             return cur.rowcount > 0
+
+    def mark_theater_scraped(
+        self, *, theater_external_id: str, was_empty: bool, scraped_at: str,
+    ) -> None:
+        """Record the outcome of a theater's catalog scrape.
+
+        Empty result increments `consecutive_empty_scrapes`; any non-empty
+        result resets it to 0. `last_scrape_at` always updates.
+        """
+        with self.conn:
+            if was_empty:
+                self.conn.execute(
+                    "UPDATE theaters "
+                    "SET consecutive_empty_scrapes = consecutive_empty_scrapes + 1, "
+                    "    last_scrape_at = ? "
+                    "WHERE external_id = ?",
+                    (scraped_at, theater_external_id),
+                )
+            else:
+                self.conn.execute(
+                    "UPDATE theaters "
+                    "SET consecutive_empty_scrapes = 0, last_scrape_at = ? "
+                    "WHERE external_id = ?",
+                    (scraped_at, theater_external_id),
+                )
+
+    def get_dark_theater_slugs(
+        self, *, empty_threshold: int = 3, recheck_after_days: int = 7,
+    ) -> set[str]:
+        """Return external_ids of theaters we should skip this run.
+
+        A theater is "dark" if it has returned empty >= `empty_threshold`
+        consecutive times AND was last checked within `recheck_after_days`
+        days. Older dark theaters get re-tested to avoid permanently
+        blacklisting a theater that comes back online.
+        """
+        rows = self.conn.execute(
+            """
+            SELECT external_id FROM theaters
+            WHERE consecutive_empty_scrapes >= ?
+              AND last_scrape_at IS NOT NULL
+              AND julianday('now') - julianday(last_scrape_at) < ?
+            """,
+            (empty_threshold, recheck_after_days),
+        ).fetchall()
+        return {r["external_id"] for r in rows}
 
     def record_failure(self, *, run_id: int, theater_ref: str, error: str, attempt: int) -> None:
         with self.conn:

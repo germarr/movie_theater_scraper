@@ -20,7 +20,7 @@ from pathlib import Path
 
 import structlog
 
-from .api import ApiClient
+from .api import ApiClient, CircuitOpenError
 from .apikey import ApiKeyStore
 from .config import Config
 from .db import Database
@@ -88,6 +88,15 @@ async def _catalog_worker(
             )
             counters["scraped"] += 1
             counters["listings"] += written
+            # Track whether the theater is empty so future runs can skip it.
+            db.mark_theater_scraped(
+                theater_external_id=theater.external_id,
+                was_empty=(len(movies) == 0),
+                scraped_at=scraped_at,
+            )
+        except CircuitOpenError:
+            # Circuit breaker: propagate past asyncio.gather so the run aborts.
+            raise
         except Exception as e:  # noqa: BLE001
             db.record_failure(
                 run_id=run_id,
@@ -139,6 +148,8 @@ async def _showtimes_worker(
                 external_id=theater.external_id,
                 written=written, skipped=skipped,
             )
+        except CircuitOpenError:
+            raise
         except Exception as e:  # noqa: BLE001
             db.record_failure(
                 run_id=run_id,
@@ -303,6 +314,7 @@ async def run(
     only_cities: set[str] | None = None,
     only_states: set[str] | None = None,
     with_showtimes: bool = False,
+    force_recheck_dark: bool = False,
 ) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -326,7 +338,9 @@ async def run(
     st_counters = {"scraped": 0, "failed": 0, "showtimes": 0, "skipped_unknown_movie": 0}
 
     try:
-        async with ApiClient(apikey_store) as api:
+        async with ApiClient(
+            apikey_store, max_consecutive_429=cfg.max_consecutive_429,
+        ) as api:
             theaters = await discover_theaters(api)
             for t in theaters:
                 db.upsert_theater(t, today=today)
@@ -350,6 +364,18 @@ async def run(
                     t for t in theaters
                     if state_by_slug.get(t.external_id, "") in wanted
                 ]
+            # Skip theaters known to be "dark" (3+ consecutive empty scrapes,
+            # last checked within 7 days). --force-recheck-dark overrides.
+            if not force_recheck_dark:
+                dark = db.get_dark_theater_slugs()
+                if dark:
+                    before = len(theaters)
+                    theaters = [t for t in theaters if t.external_id not in dark]
+                    log.info(
+                        "run.dark_skipped",
+                        count=before - len(theaters),
+                        sample=sorted(dark)[:5],
+                    )
             random.shuffle(theaters)
             if limit is not None:
                 theaters = theaters[:limit]
@@ -390,6 +416,25 @@ async def run(
             ),
         )
         return 0
+    except CircuitOpenError as e:
+        finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        db.finish_run(
+            run_id,
+            finished_at=finished_at,
+            status="aborted_rate_limited",
+            theaters_total=total,
+            theaters_scraped=counters["scraped"],
+            theaters_failed=counters["failed"] if total else None,
+            showings_written=counters["listings"],
+            error=str(e)[:1000],
+        )
+        log.error(
+            "run.aborted_rate_limited",
+            run_id=run_id,
+            scraped=counters["scraped"],
+            error=str(e),
+        )
+        return 2
     except Exception as e:  # noqa: BLE001
         finished_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         db.finish_run(
@@ -459,6 +504,14 @@ def main() -> int:
         "--batch-sleep", type=float, default=None,
         help="seconds to pause between batches (default from env or 45)",
     )
+    parser.add_argument(
+        "--max-consecutive-429", type=int, default=None,
+        help="abort run after N consecutive HTTP 429s (default from env or 5)",
+    )
+    parser.add_argument(
+        "--force-recheck-dark", action="store_true",
+        help="don't skip theaters previously flagged as dark (3+ consecutive empties)",
+    )
     args = parser.parse_args()
 
     only_slugs: set[str] | None = None
@@ -483,6 +536,8 @@ def main() -> int:
         overrides["batch_size"] = args.batch_size
     if args.batch_sleep is not None:
         overrides["batch_sleep_seconds"] = args.batch_sleep
+    if args.max_consecutive_429 is not None:
+        overrides["max_consecutive_429"] = args.max_consecutive_429
     if overrides:
         cfg = Config(**{**cfg.__dict__, **overrides})
 
@@ -493,6 +548,7 @@ def main() -> int:
         only_cities=only_cities,
         only_states=only_states,
         with_showtimes=args.showtimes,
+        force_recheck_dark=args.force_recheck_dark,
     ))
 
 

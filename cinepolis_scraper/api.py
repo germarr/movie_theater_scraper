@@ -30,6 +30,15 @@ _IMPERSONATE = "chrome124"
 _TIMEOUT_S = 20
 _BACKOFFS = (1.0, 3.0)  # up to 3 attempts on transient errors
 
+
+class CircuitOpenError(RuntimeError):
+    """Cloudflare is rate-limiting us hard; no point continuing this run.
+
+    Propagates all the way out of asyncio.gather so sibling workers are
+    cancelled. The CLI catches it and finishes the scrape_run row with
+    status='aborted_rate_limited'.
+    """
+
 _CITIES_QUERY = """
 query Cities($countryId: String!) {
   cities(country_id: $countryId) {
@@ -109,9 +118,13 @@ class ApiClient:
     connections to api-g.cinepolis.com.
     """
 
-    def __init__(self, apikey_store: ApiKeyStore) -> None:
+    def __init__(
+        self, apikey_store: ApiKeyStore, *, max_consecutive_429: int = 5,
+    ) -> None:
         self._store = apikey_store
         self._session: cffi_requests.AsyncSession | None = None
+        self._max_consecutive_429 = max_consecutive_429
+        self._consecutive_429 = 0
 
     async def __aenter__(self) -> "ApiClient":
         self._session = cffi_requests.AsyncSession(
@@ -149,11 +162,22 @@ class ApiClient:
                     log.warning("api.unauthorized_refreshing_key", url=url)
                     await self._store.refresh()
                     refreshed_once = True
-                    # Retry immediately with the new key, don't consume an attempt.
                     r = await self._session.post(url, json=payload, headers=self._headers())
                 if r.status_code == 200:
+                    # Any success resets the circuit-breaker counter.
+                    self._consecutive_429 = 0
                     return r.json()
+                if r.status_code == 429:
+                    self._consecutive_429 += 1
+                    if self._consecutive_429 >= self._max_consecutive_429:
+                        raise CircuitOpenError(
+                            f"aborting: {self._consecutive_429} consecutive HTTP 429 "
+                            f"responses (threshold={self._max_consecutive_429})"
+                        )
                 raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+            except CircuitOpenError:
+                # Never swallow — must propagate past every retry loop.
+                raise
             except Exception as e:  # noqa: BLE001
                 last_err = e
                 log.warning(
