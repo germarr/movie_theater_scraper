@@ -244,7 +244,8 @@ async def _run_in_batches(
 async def _run_passes(
     api: ApiClient,
     db: Database,
-    theaters: list[Theater],
+    catalog_theaters: list[Theater],
+    showtimes_theaters: list[Theater],
     counters: dict,
     st_counters: dict,
     *,
@@ -258,24 +259,29 @@ async def _run_passes(
     """Run the catalog pass in batches, then sequential retry, then optionally
     the showtimes pass in batches + its own retry.
 
-    Counter dicts are passed in by the caller and mutated in place so that
-    partial progress is visible even when this function raises (e.g. from
-    the CircuitOpenError circuit breaker).
+    `catalog_theaters` and `showtimes_theaters` may be different lists
+    (e.g. under --skip-fresh, catalog runs only over theaters not yet
+    catalog-fresh, and showtimes only over theaters not yet
+    showtimes-fresh — saving wasted calls when one pass is complete but
+    the other isn't).
+
+    Counter dicts are passed in by the caller and mutated in place so
+    partial progress is visible even on early exit (CircuitOpenError etc.).
     """
 
     # Pass 1: batched concurrent catalog
     log.info(
         "catalog.pass_start",
-        theaters=len(theaters),
+        theaters=len(catalog_theaters),
         batch_size=batch_size,
         batch_sleep_seconds=batch_sleep_seconds,
     )
     from .progress import get_progress
     progress = get_progress()
-    if progress is not None:
-        progress.start_pass("Catalog  ", len(theaters))
+    if catalog_theaters and progress is not None:
+        progress.start_pass("Catalog  ", len(catalog_theaters))
     await _run_in_batches(
-        _catalog_worker, theaters, counters,
+        _catalog_worker, catalog_theaters, counters,
         api=api, db=db,
         batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
         concurrency=concurrency, label="catalog",
@@ -292,7 +298,7 @@ async def _run_passes(
             (run_id,),
         ).fetchall()
     ]
-    failed = [t for t in theaters if t.external_id in set(failed_refs)]
+    failed = [t for t in catalog_theaters if t.external_id in set(failed_refs)]
     log.info("catalog.retry_pass", count=len(failed))
     if failed:
         rq: asyncio.Queue[Theater] = asyncio.Queue()
@@ -306,17 +312,17 @@ async def _run_passes(
         counters["failed"] = max(0, counters["failed"] - retry_c["scraped"])
 
     # Pass 2: batched showtimes (opt-in)
-    if with_showtimes and theaters:
+    if with_showtimes and showtimes_theaters:
         log.info(
             "showtimes.pass_start",
-            theaters=len(theaters),
+            theaters=len(showtimes_theaters),
             batch_size=batch_size,
             batch_sleep_seconds=batch_sleep_seconds,
         )
         if progress is not None:
-            progress.start_pass("Showtimes", len(theaters))
+            progress.start_pass("Showtimes", len(showtimes_theaters))
         await _run_in_batches(
-            _showtimes_worker, theaters, st_counters,
+            _showtimes_worker, showtimes_theaters, st_counters,
             api=api, db=db,
             batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
             concurrency=concurrency, label="showtimes",
@@ -332,7 +338,7 @@ async def _run_passes(
                 (run_id,),
             ).fetchall()
         ]
-        st_failed = [t for t in theaters if t.external_id in set(st_failed_refs)]
+        st_failed = [t for t in showtimes_theaters if t.external_id in set(st_failed_refs)]
         if st_failed:
             log.info("showtimes.retry_pass", count=len(st_failed))
             rq: asyncio.Queue[Theater] = asyncio.Queue()
@@ -423,35 +429,37 @@ async def run(
                         count=before - len(theaters),
                         sample=sorted(dark)[:5],
                     )
-            # Skip theaters already scraped today (opt-in via --skip-fresh) —
-            # for resuming after a rate-limited abort without redoing the work.
-            # When --showtimes is also in play, we check showtime freshness
-            # instead of catalog freshness: `last_scrape_at` is only bumped by
-            # the catalog pass, so relying on it here would skip theaters
-            # whose showtimes never made it through.
-            if skip_fresh:
-                if with_showtimes:
-                    fresh = db.get_theaters_with_fresh_showtimes()
-                    fresh_kind = "showtimes"
-                else:
-                    fresh = db.get_fresh_theater_slugs()
-                    fresh_kind = "catalog"
-                if fresh:
-                    before = len(theaters)
-                    theaters = [t for t in theaters if t.external_id not in fresh]
-                    log.info(
-                        "run.fresh_skipped",
-                        count=before - len(theaters),
-                        kind=fresh_kind,
-                    )
             random.shuffle(theaters)
             if limit is not None:
                 theaters = theaters[:limit]
             total = len(theaters)
             log.info("run.filtered", total=total)
 
+            # --skip-fresh: build per-pass work lists. Catalog pass skips
+            # theaters whose catalog was already scraped today; showtimes
+            # pass skips theaters that already have a showtimes row scraped
+            # today. Under normal `--skip-fresh --showtimes`, if catalog is
+            # 100% fresh but showtimes is partial, we'll do zero catalog
+            # calls and only fill the showtime gaps.
+            if skip_fresh:
+                catalog_fresh = db.get_fresh_theater_slugs()
+                catalog_theaters = [t for t in theaters if t.external_id not in catalog_fresh]
+                st_fresh = db.get_theaters_with_fresh_showtimes()
+                showtimes_theaters = [t for t in theaters if t.external_id not in st_fresh]
+                log.info(
+                    "run.skip_fresh",
+                    catalog_todo=len(catalog_theaters),
+                    catalog_skipped=total - len(catalog_theaters),
+                    showtimes_todo=len(showtimes_theaters) if with_showtimes else None,
+                    showtimes_skipped=(total - len(showtimes_theaters)) if with_showtimes else None,
+                )
+            else:
+                catalog_theaters = theaters
+                showtimes_theaters = theaters
+
             await _run_passes(
-                api, db, theaters, counters, st_counters,
+                api, db, catalog_theaters, showtimes_theaters,
+                counters, st_counters,
                 today=today, run_id=run_id,
                 concurrency=cfg.concurrency,
                 batch_size=cfg.batch_size,
