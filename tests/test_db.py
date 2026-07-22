@@ -197,6 +197,31 @@ def test_mark_theater_scraped_increments_and_resets():
     ).fetchone()["consecutive_empty_scrapes"] == 0
 
 
+def test_get_fresh_theater_slugs_returns_only_todays_scrapes():
+    db = _fresh_db()
+    for i, (slug, days_ago) in enumerate([
+        ("cnp-never",  None),
+        ("cnp-today",  0),
+        ("cnp-yesterday", 1),
+        ("cnp-week-old",  7),
+    ], start=1):
+        if days_ago is None:
+            db.conn.execute(
+                "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date) "
+                "VALUES (?, ?, ?, '2026-07-20', '2026-07-20')",
+                (i, slug, slug),
+            )
+        else:
+            db.conn.execute(
+                "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date, last_scrape_at) "
+                f"VALUES (?, ?, ?, '2026-07-20', '2026-07-20', datetime('now', '-{days_ago} days'))",
+                (i, slug, slug),
+            )
+    db.conn.commit()
+
+    assert db.get_fresh_theater_slugs() == {"cnp-today"}
+
+
 def test_get_dark_theater_slugs_applies_threshold_and_recheck_window():
     db = _fresh_db()
     # Seed:

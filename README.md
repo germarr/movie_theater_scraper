@@ -52,6 +52,18 @@ they're skipped for the next 7 days so we don't burn calls on dark
 locations. Any non-empty result resets the counter. Force a re-check
 with `--force-recheck-dark`.
 
+**Resume after an aborted run:** use `--skip-fresh` to skip theaters
+whose `last_scrape_at` is on or after today's local date. Handy after
+the circuit breaker fires — just re-run with `--skip-fresh` and it only
+scrapes the theaters that hadn't been reached yet:
+
+```bash
+uv run python main.py --showtimes --skip-fresh
+```
+
+Combine with `--force-recheck-dark` if you also want the flagged empties
+in the mix.
+
 ## API-key auto-refresh
 
 The scraper reads Cinépolis's static `x-apikey` from `./data/apikey.txt`

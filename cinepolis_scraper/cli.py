@@ -318,6 +318,7 @@ async def run(
     only_states: set[str] | None = None,
     with_showtimes: bool = False,
     force_recheck_dark: bool = False,
+    skip_fresh: bool = False,
 ) -> int:
     _configure_logging(cfg)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -378,6 +379,17 @@ async def run(
                         "run.dark_skipped",
                         count=before - len(theaters),
                         sample=sorted(dark)[:5],
+                    )
+            # Skip theaters already scraped today (opt-in via --skip-fresh) —
+            # for resuming after a rate-limited abort without redoing the work.
+            if skip_fresh:
+                fresh = db.get_fresh_theater_slugs()
+                if fresh:
+                    before = len(theaters)
+                    theaters = [t for t in theaters if t.external_id not in fresh]
+                    log.info(
+                        "run.fresh_skipped",
+                        count=before - len(theaters),
                     )
             random.shuffle(theaters)
             if limit is not None:
@@ -515,6 +527,10 @@ def main() -> int:
         "--force-recheck-dark", action="store_true",
         help="don't skip theaters previously flagged as dark (3+ consecutive empties)",
     )
+    parser.add_argument(
+        "--skip-fresh", action="store_true",
+        help="skip theaters already scraped today (for resuming after an aborted run)",
+    )
     args = parser.parse_args()
 
     only_slugs: set[str] | None = None
@@ -552,6 +568,7 @@ def main() -> int:
         only_states=only_states,
         with_showtimes=args.showtimes,
         force_recheck_dark=args.force_recheck_dark,
+        skip_fresh=args.skip_fresh,
     ))
 
 

@@ -451,6 +451,18 @@ class Database:
                     (scraped_at, theater_external_id),
                 )
 
+    def get_fresh_theater_slugs(self) -> set[str]:
+        """Theaters whose `last_scrape_at` is on or after today's local date.
+
+        Used by `main.py --skip-fresh` to resume an aborted run without
+        re-scraping what's already been done today.
+        """
+        rows = self.conn.execute(
+            "SELECT external_id FROM theaters "
+            "WHERE last_scrape_at >= date('now', 'localtime')"
+        ).fetchall()
+        return {r["external_id"] for r in rows}
+
     def get_dark_theater_slugs(
         self, *, empty_threshold: int = 3, recheck_after_days: int = 7,
     ) -> set[str]:
