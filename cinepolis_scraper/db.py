@@ -454,12 +454,30 @@ class Database:
     def get_fresh_theater_slugs(self) -> set[str]:
         """Theaters whose `last_scrape_at` is on or after today's local date.
 
-        Used by `main.py --skip-fresh` to resume an aborted run without
-        re-scraping what's already been done today.
+        Used by `main.py --skip-fresh` (without `--showtimes`) to resume
+        an aborted run without re-scraping what's already been done today.
         """
         rows = self.conn.execute(
             "SELECT external_id FROM theaters "
             "WHERE last_scrape_at >= date('now', 'localtime')"
+        ).fetchall()
+        return {r["external_id"] for r in rows}
+
+    def get_theaters_with_fresh_showtimes(self) -> set[str]:
+        """Theaters with at least one showtimes row scraped today (local time).
+
+        Used by `--skip-fresh` in combination with `--showtimes` — since
+        `last_scrape_at` is updated by the catalog pass alone, checking it
+        would incorrectly mark a theater "fresh" when only its catalog
+        was refreshed today but showtimes are still stale.
+        """
+        rows = self.conn.execute(
+            """
+            SELECT DISTINCT t.external_id
+            FROM theaters t
+            JOIN showtimes s ON s.theater_id = t.id
+            WHERE s.scraped_at >= date('now', 'localtime')
+            """
         ).fetchall()
         return {r["external_id"] for r in rows}
 

@@ -222,6 +222,36 @@ def test_get_fresh_theater_slugs_returns_only_todays_scrapes():
     assert db.get_fresh_theater_slugs() == {"cnp-today"}
 
 
+def test_get_theaters_with_fresh_showtimes_ignores_stale_showtime_rows():
+    db = _fresh_db()
+    # Seed two theaters + a movie + a scrape run.
+    db.conn.execute(
+        "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date) "
+        "VALUES (1, 'cnp-fresh', 'F', '2026-07-20', '2026-07-20'), "
+        "       (2, 'cnp-stale', 'S', '2026-07-20', '2026-07-20')"
+    )
+    db.conn.execute(
+        "INSERT INTO movies(id, external_id, title, first_seen_date, last_seen_date) "
+        "VALUES (1, 'm1', 'M1', '2026-07-20', '2026-07-20')"
+    )
+    run_id = db.start_run(started_at="2026-07-22T06:00:00")
+    # cnp-fresh: showtime scraped today
+    db.conn.execute(
+        "INSERT INTO showtimes(theater_id, movie_id, show_date, show_time, show_datetime, "
+        "scraped_at, run_id) VALUES (1, 1, '2026-07-25', '19:00', "
+        "'2026-07-25T19:00:00', datetime('now','localtime'), ?)", (run_id,),
+    )
+    # cnp-stale: showtime scraped yesterday
+    db.conn.execute(
+        "INSERT INTO showtimes(theater_id, movie_id, show_date, show_time, show_datetime, "
+        "scraped_at, run_id) VALUES (2, 1, '2026-07-25', '19:00', "
+        "'2026-07-25T19:00:00', datetime('now','localtime','-1 day'), ?)", (run_id,),
+    )
+    db.conn.commit()
+
+    assert db.get_theaters_with_fresh_showtimes() == {"cnp-fresh"}
+
+
 def test_get_dark_theater_slugs_applies_threshold_and_recheck_window():
     db = _fresh_db()
     # Seed:

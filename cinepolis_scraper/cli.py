@@ -425,14 +425,24 @@ async def run(
                     )
             # Skip theaters already scraped today (opt-in via --skip-fresh) —
             # for resuming after a rate-limited abort without redoing the work.
+            # When --showtimes is also in play, we check showtime freshness
+            # instead of catalog freshness: `last_scrape_at` is only bumped by
+            # the catalog pass, so relying on it here would skip theaters
+            # whose showtimes never made it through.
             if skip_fresh:
-                fresh = db.get_fresh_theater_slugs()
+                if with_showtimes:
+                    fresh = db.get_theaters_with_fresh_showtimes()
+                    fresh_kind = "showtimes"
+                else:
+                    fresh = db.get_fresh_theater_slugs()
+                    fresh_kind = "catalog"
                 if fresh:
                     before = len(theaters)
                     theaters = [t for t in theaters if t.external_id not in fresh]
                     log.info(
                         "run.fresh_skipped",
                         count=before - len(theaters),
+                        kind=fresh_kind,
                     )
             random.shuffle(theaters)
             if limit is not None:
