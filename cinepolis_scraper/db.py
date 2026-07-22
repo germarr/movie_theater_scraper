@@ -114,6 +114,29 @@ CREATE TABLE IF NOT EXISTS seat_snapshots (
 CREATE INDEX IF NOT EXISTS ix_seat_snapshots_datetime ON seat_snapshots(show_datetime);
 CREATE INDEX IF NOT EXISTS ix_seat_snapshots_theater  ON seat_snapshots(theater_id);
 CREATE INDEX IF NOT EXISTS ix_seat_snapshots_movie    ON seat_snapshots(movie_id);
+
+-- Time-series seat data: many rows per screening, one per 5-min tick.
+-- Populated by scripts/snapshot_ts.py (opt-in). Kept intentionally
+-- separate from seat_snapshots so the analytical single-point-per-screening
+-- table stays clean.
+CREATE TABLE IF NOT EXISTS seat_timeseries (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    cinema_vista_id TEXT    NOT NULL,
+    session_id      TEXT    NOT NULL,
+    theater_id      INTEGER NOT NULL REFERENCES theaters(id),
+    movie_id        INTEGER          REFERENCES movies(id),
+    show_datetime   TEXT    NOT NULL,
+    taken_at        TEXT    NOT NULL,
+    minutes_before  INTEGER NOT NULL,
+    sold            INTEGER,
+    total_seats     INTEGER,
+    by_area_json    TEXT,
+    error           TEXT,
+    UNIQUE(cinema_vista_id, session_id, taken_at)
+);
+
+CREATE INDEX IF NOT EXISTS ix_seat_ts_session_time ON seat_timeseries(cinema_vista_id, session_id, taken_at);
+CREATE INDEX IF NOT EXISTS ix_seat_ts_theater_dt   ON seat_timeseries(theater_id, show_datetime);
 """
 
 
@@ -343,6 +366,38 @@ class Database:
             cur = self.conn.execute(
                 """
                 INSERT OR IGNORE INTO seat_snapshots (
+                    cinema_vista_id, session_id, theater_id, movie_id,
+                    show_datetime, taken_at, minutes_before,
+                    sold, total_seats, by_area_json, error
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (cinema_vista_id, session_id, theater_id, movie_id,
+                 show_datetime, taken_at, minutes_before,
+                 sold, total_seats, by_area_json, error),
+            )
+            return cur.rowcount > 0
+
+    def insert_seat_timeseries(
+        self,
+        *,
+        cinema_vista_id: str,
+        session_id: str,
+        theater_id: int,
+        movie_id: int | None,
+        show_datetime: str,
+        taken_at: str,
+        minutes_before: int,
+        sold: int | None,
+        total_seats: int | None,
+        by_area_json: str | None,
+        error: str | None,
+    ) -> bool:
+        """Insert one time-series data point. UNIQUE on (cvid, session, taken_at)
+        keeps same-tick duplicates from same-tick reruns from stacking up."""
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT OR IGNORE INTO seat_timeseries (
                     cinema_vista_id, session_id, theater_id, movie_id,
                     show_datetime, taken_at, minutes_before,
                     sold, total_seats, by_area_json, error

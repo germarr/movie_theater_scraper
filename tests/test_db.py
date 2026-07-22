@@ -208,6 +208,36 @@ def test_replace_showtimes_writes_and_filters_unknown_movies():
     ]
 
 
+def test_seat_timeseries_accepts_multiple_points_per_screening():
+    db = _fresh_db()
+    _seed_run_theater_movie(db)
+    common = dict(
+        cinema_vista_id="264", session_id="12345",
+        theater_id=1, movie_id=1,
+        show_datetime="2026-07-21T19:00:00",
+        total_seats=100, by_area_json=None, error=None,
+    )
+
+    # 3 ticks over 20 min — sold rising as booking builds up
+    a = db.insert_seat_timeseries(**common, taken_at="2026-07-21T18:40:00", minutes_before=20, sold=10)
+    b = db.insert_seat_timeseries(**common, taken_at="2026-07-21T18:45:00", minutes_before=15, sold=30)
+    c = db.insert_seat_timeseries(**common, taken_at="2026-07-21T18:50:00", minutes_before=10, sold=50)
+    assert (a, b, c) == (True, True, True)
+
+    # Same tick again: UNIQUE constraint prevents duplicate.
+    d = db.insert_seat_timeseries(**common, taken_at="2026-07-21T18:50:00", minutes_before=10, sold=99)
+    assert d is False
+
+    rows = db.conn.execute(
+        "SELECT taken_at, sold FROM seat_timeseries ORDER BY taken_at"
+    ).fetchall()
+    assert [(r["taken_at"], r["sold"]) for r in rows] == [
+        ("2026-07-21T18:40:00", 10),
+        ("2026-07-21T18:45:00", 30),
+        ("2026-07-21T18:50:00", 50),
+    ]
+
+
 def test_seat_snapshot_insert_and_dedup():
     db = _fresh_db()
     _seed_run_theater_movie(db)

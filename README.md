@@ -72,7 +72,16 @@ headed because the site blocks headless.)
 
 # Every-5-min seat snapshot during operating hours (CDMX only)
 */5 10-23 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_upcoming.py >> logs/snapshot_seats.log 2>&1
+
+# Optional time-series capture for one specific theater (many rows per screening)
+*/5 * * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_ts.py --theater cinepolis-oasis-coyoacan-cdmx >> logs/seat_ts.log 2>&1
 ```
+
+The **time-series script** (`snapshot_ts.py`) writes to the separate
+`seat_timeseries` table — one row per (screening, tick), not one row
+per screening ever. Use it when you want to plot occupancy building up
+over time. Run it against a single theater at a time; run multiple
+instances for different theaters if you want.
 
 The seat-snapshot cron reads today's screenings from the DB, finds any
 starting in the next ~10 min that haven't been snapshotted yet, and
@@ -101,6 +110,9 @@ Tables:
   one row per screening ever (PRIMARY KEY on `(cinema_vista_id,
   session_id)`), taken close to showtime. Fields: `sold`, `total_seats`,
   `minutes_before`, per-area breakdown as JSON.
+- `seat_timeseries` — **populated by `scripts/snapshot_ts.py`** (opt-in,
+  per-theater); many rows per screening, one per cron tick, for
+  time-series analysis of how occupancy builds up.
 - `scrape_runs` — one row per invocation, with counts and status
 - `theater_scrape_failures` — per-run, per-theater failure log
 
