@@ -193,6 +193,15 @@ class ApiClient:
             "query": _CITIES_QUERY,
         })
 
+    async def fetch_national_movies_catalog(self, *, category: str = "now-playing") -> dict:
+        """Return every movie playing anywhere in Mexico in a single call.
+
+        Same `Movies` operation as `fetch_movies_for_cinema`, but with an
+        empty `cinemas` variable so the backend returns the country-wide
+        catalog rather than a cinema-scoped subset.
+        """
+        return await self.fetch_movies_for_cinema("", category=category)
+
     async def fetch_movies_for_cinema(self, cinema_slug: str, *, category: str = "now-playing") -> dict:
         return await self._post(MOVIES_URL, {
             "operationName": "Movies",
