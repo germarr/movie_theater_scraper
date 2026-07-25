@@ -83,7 +83,9 @@ async def run(
 
     try:
         async with ApiClient(
-            apikey_store, max_consecutive_429=cfg.max_consecutive_429,
+            apikey_store,
+            max_consecutive_429=cfg.max_consecutive_429,
+            recycle_session_after=cfg.recycle_session_after,
         ) as api:
             # Discovery — one call, all theaters
             theaters = await discover_theaters(api)
@@ -283,6 +285,8 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--batch-sleep", type=float, default=None)
     parser.add_argument("--max-consecutive-429", type=int, default=None)
+    parser.add_argument("--recycle-after", type=int, default=None,
+                        help="recycle HTTP session after N requests (default 140)")
     parser.add_argument("--force-recheck-dark", action="store_true")
     parser.add_argument("--skip-fresh", action="store_true",
                         help="skip theaters that already have showtimes scraped today")
@@ -312,6 +316,8 @@ def main() -> int:
         overrides["batch_sleep_seconds"] = args.batch_sleep
     if args.max_consecutive_429 is not None:
         overrides["max_consecutive_429"] = args.max_consecutive_429
+    if args.recycle_after is not None:
+        overrides["recycle_session_after"] = args.recycle_after
     if overrides:
         cfg = Config(**{**cfg.__dict__, **overrides})
 

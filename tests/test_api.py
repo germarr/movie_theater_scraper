@@ -41,9 +41,15 @@ class _StubKeyStore:
         return self.key
 
 
-async def _client_with(session, *, max_consecutive_429):
-    api = ApiClient(_StubKeyStore(), max_consecutive_429=max_consecutive_429)
+async def _client_with(session, *, max_consecutive_429, recycle_session_after=0):
+    api = ApiClient(
+        _StubKeyStore(),
+        max_consecutive_429=max_consecutive_429,
+        recycle_session_after=recycle_session_after,
+    )
     api._session = session
+    import asyncio as _asyncio
+    api._recycle_lock = _asyncio.Lock()
     return api
 
 
@@ -61,6 +67,67 @@ async def test_consecutive_429_opens_circuit():
     with pytest.raises(CircuitOpenError):
         await api._post("http://x", {})
     assert api._consecutive_429 >= 3
+
+
+async def test_request_count_increments_on_each_post():
+    session = _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(3)])
+    api = await _client_with(session, max_consecutive_429=3, recycle_session_after=100)
+    for _ in range(3):
+        await api._post("http://x", {})
+    assert api._request_count == 3
+
+
+async def test_maybe_recycle_below_threshold_is_noop():
+    session = _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(3)])
+    api = await _client_with(session, max_consecutive_429=3, recycle_session_after=100)
+    for _ in range(3):
+        await api._post("http://x", {})
+    recycled = await api.maybe_recycle_session()
+    assert recycled is False
+    assert api._request_count == 3  # unchanged
+
+
+async def test_maybe_recycle_at_threshold_recreates_session_and_resets_count(monkeypatch):
+    session = _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(150)])
+    api = await _client_with(session, max_consecutive_429=1000, recycle_session_after=140)
+    for _ in range(140):
+        await api._post("http://x", {})
+    assert api._request_count == 140
+
+    # Prevent the real curl_cffi AsyncSession from actually being created
+    # in this unit test — just replace with another fake.
+    from cinepolis_scraper import api as api_mod
+    class _Factory:
+        def __call__(self, *a, **kw):
+            return _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(10)])
+    monkeypatch.setattr(api_mod, "cffi_requests", type("M", (), {"AsyncSession": _Factory()}))
+
+    recycled = await api.maybe_recycle_session()
+    assert recycled is True
+    assert api._request_count == 0
+
+
+async def test_recycle_does_not_reset_429_counter():
+    """The 429 wall is server-side; recycling shouldn't hide an ongoing block."""
+    session = _FakeSession([_FakeResponse(429), _FakeResponse(429)])
+    api = await _client_with(session, max_consecutive_429=1000, recycle_session_after=1)
+    for _ in range(2):
+        try:
+            await api._post("http://x", {})
+        except Exception:
+            pass
+    assert api._consecutive_429 >= 2
+    before = api._consecutive_429
+    # Recycle
+    from cinepolis_scraper import api as api_mod
+    import pytest as _pt
+    class _F:
+        def __call__(self, *a, **kw):
+            return _FakeSession([])
+    import unittest.mock as _mock
+    with _mock.patch.object(api_mod, "cffi_requests", type("M", (), {"AsyncSession": _F()})):
+        await api.recycle_session()
+    assert api._consecutive_429 == before  # unchanged
 
 
 async def test_200_between_429s_resets_counter():

@@ -46,6 +46,15 @@ the run aborts with `scrape_runs.status='aborted_rate_limited'` and
 exit code 2. Any single 200 resets the counter. Prevents an already-
 throttled run from grinding through hundreds of doomed requests.
 
+**HTTP session recycling:** Cloudflare tracks per-connection request
+budget of ~150 requests per (IP, TLS fingerprint) session. To keep
+running past that wall without restarting the process, the client
+recycles its underlying HTTP session between batches once the request
+count exceeds `--recycle-after` (default 140, configurable via
+`CINEPOLIS_RECYCLE_AFTER`). Sleeping alone does not extend capacity —
+recycling the connection is what resets the budget. Set to `0` to
+disable.
+
 **Dark theaters:** theaters returning empty catalogs (no movies playing)
 have a `consecutive_empty_scrapes` counter. After 3 consecutive empties,
 they're skipped for the next 7 days so we don't burn calls on dark
@@ -89,6 +98,7 @@ All settings are optional environment variables:
 | `CINEPOLIS_BATCH_SIZE`         | `30`                   | Theaters per batch               |
 | `CINEPOLIS_BATCH_SLEEP`        | `45`                   | Seconds to pause between batches |
 | `CINEPOLIS_MAX_CONSECUTIVE_429`| `5`                    | Abort run after N consecutive 429s|
+| `CINEPOLIS_RECYCLE_AFTER`      | `140`                  | Recycle HTTP session after N requests |
 
 (The `CINEPOLIS_HEADLESS` variable is unused now that the runtime path
 doesn't open a browser; only the api-key refresh does, and it forces

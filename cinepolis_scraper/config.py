@@ -24,6 +24,11 @@ class Config:
     # Circuit breaker: abort the run after this many consecutive HTTP 429s.
     # A single 200 anywhere resets the counter to zero.
     max_consecutive_429: int = 5
+    # Session recycle: close+reopen the underlying HTTP session after this
+    # many total requests. Cloudflare gives each fresh (IP, JA3) session
+    # ~150 requests before it starts blocking; recycling under that number
+    # restores the budget. 140 leaves a small safety margin.
+    recycle_session_after: int = 140
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -40,5 +45,8 @@ class Config:
             ),
             max_consecutive_429=int(
                 os.environ.get("CINEPOLIS_MAX_CONSECUTIVE_429", cls.max_consecutive_429)
+            ),
+            recycle_session_after=int(
+                os.environ.get("CINEPOLIS_RECYCLE_AFTER", cls.recycle_session_after)
             ),
         )

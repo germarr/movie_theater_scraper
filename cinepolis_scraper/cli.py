@@ -237,7 +237,17 @@ async def _run_in_batches(
         ]
         await asyncio.gather(*workers)
         if i < len(batches):
-            log.info("batch.sleep", pass_=label, seconds=batch_sleep_seconds)
+            # Recycle the HTTP session if we're near Cloudflare's per-
+            # connection budget (~150). This is the fix that actually
+            # extends capacity; sleeping alone doesn't help. Both together
+            # is belt-and-suspenders.
+            recycled = await api.maybe_recycle_session()
+            if recycled and progress is not None:
+                progress.print(f"↻ recycled HTTP session (budget refreshed)")
+            log.info(
+                "batch.sleep",
+                pass_=label, seconds=batch_sleep_seconds, recycled=recycled,
+            )
             await sleep_with_countdown(batch_sleep_seconds)
 
 
@@ -392,7 +402,9 @@ async def run(
 
     try:
         async with ApiClient(
-            apikey_store, max_consecutive_429=cfg.max_consecutive_429,
+            apikey_store,
+            max_consecutive_429=cfg.max_consecutive_429,
+            recycle_session_after=cfg.recycle_session_after,
         ) as api:
             theaters = await discover_theaters(api)
             for t in theaters:
@@ -605,6 +617,11 @@ def main() -> int:
         help="abort run after N consecutive HTTP 429s (default from env or 5)",
     )
     parser.add_argument(
+        "--recycle-after", type=int, default=None,
+        help="recycle HTTP session after N requests (default from env or 140; "
+             "0 to disable — but you probably want to leave this on)",
+    )
+    parser.add_argument(
         "--force-recheck-dark", action="store_true",
         help="don't skip theaters previously flagged as dark (3+ consecutive empties)",
     )
@@ -638,6 +655,8 @@ def main() -> int:
         overrides["batch_sleep_seconds"] = args.batch_sleep
     if args.max_consecutive_429 is not None:
         overrides["max_consecutive_429"] = args.max_consecutive_429
+    if args.recycle_after is not None:
+        overrides["recycle_session_after"] = args.recycle_after
     if overrides:
         cfg = Config(**{**cfg.__dict__, **overrides})
 

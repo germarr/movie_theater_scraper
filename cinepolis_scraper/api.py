@@ -119,23 +119,66 @@ class ApiClient:
     """
 
     def __init__(
-        self, apikey_store: ApiKeyStore, *, max_consecutive_429: int = 5,
+        self,
+        apikey_store: ApiKeyStore,
+        *,
+        max_consecutive_429: int = 5,
+        recycle_session_after: int = 140,
     ) -> None:
         self._store = apikey_store
         self._session: cffi_requests.AsyncSession | None = None
         self._max_consecutive_429 = max_consecutive_429
         self._consecutive_429 = 0
+        self._recycle_after = recycle_session_after
+        self._request_count = 0
+        # Serialize recycle so N concurrent workers don't all rip the
+        # session out from under each other.
+        self._recycle_lock: asyncio.Lock | None = None
 
     async def __aenter__(self) -> "ApiClient":
         self._session = cffi_requests.AsyncSession(
             impersonate=_IMPERSONATE, timeout=_TIMEOUT_S,
         )
+        self._recycle_lock = asyncio.Lock()
         return self
 
     async def __aexit__(self, *exc) -> None:
         if self._session is not None:
             await self._session.close()
             self._session = None
+
+    async def recycle_session(self) -> int:
+        """Close the current AsyncSession and open a fresh one.
+
+        Returns the request count that had accumulated on the old session
+        (useful for logging). Cloudflare tracks per (IP, TLS fingerprint,
+        connection) budget of ~150 requests; recycling restores it.
+        """
+        assert self._recycle_lock is not None, "ApiClient not entered"
+        async with self._recycle_lock:
+            old_count = self._request_count
+            log.info("api.recycle_session", requests_since_last=old_count)
+            if self._session is not None:
+                try:
+                    await self._session.close()
+                except Exception as e:  # noqa: BLE001
+                    log.warning("api.recycle_close_failed", error=str(e)[:200])
+            self._session = cffi_requests.AsyncSession(
+                impersonate=_IMPERSONATE, timeout=_TIMEOUT_S,
+            )
+            self._request_count = 0
+            # The 429 counter is orthogonal — a real 429 wall from the
+            # server persists across sessions, so don't reset it here.
+            return old_count
+
+    async def maybe_recycle_session(self) -> bool:
+        """Recycle if request count has reached the threshold. Returns True if recycled."""
+        if self._recycle_after <= 0:
+            return False
+        if self._request_count >= self._recycle_after:
+            await self.recycle_session()
+            return True
+        return False
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -158,11 +201,13 @@ class ApiClient:
                 await asyncio.sleep(_BACKOFFS[attempt - 1] * (0.8 + random.random() * 0.4))
             try:
                 r = await self._session.post(url, json=payload, headers=self._headers())
+                self._request_count += 1
                 if r.status_code == 401 and not refreshed_once:
                     log.warning("api.unauthorized_refreshing_key", url=url)
                     await self._store.refresh()
                     refreshed_once = True
                     r = await self._session.post(url, json=payload, headers=self._headers())
+                    self._request_count += 1
                 if r.status_code == 200:
                     # Any success resets the circuit-breaker counter.
                     self._consecutive_429 = 0
