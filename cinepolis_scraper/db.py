@@ -184,8 +184,11 @@ class Database:
                 ON CONFLICT(external_id) DO UPDATE SET
                     name           = excluded.name,
                     city           = excluded.city,
-                    state          = excluded.state,
-                    address        = excluded.address,
+                    -- state/address come from Nominatim reverse-geocoding,
+                    -- not from Cinepolis discovery. Preserve existing
+                    -- backfilled values instead of clobbering with NULL.
+                    state          = COALESCE(excluded.state, state),
+                    address        = COALESCE(excluded.address, address),
                     latitude       = excluded.latitude,
                     longitude      = excluded.longitude,
                     url            = excluded.url,

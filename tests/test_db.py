@@ -88,6 +88,29 @@ def test_upsert_theater_updates_last_seen():
     assert row["last_seen_date"] == "2026-07-20"
 
 
+def test_upsert_theater_preserves_state_and_address_when_new_values_are_null():
+    """Regression: state/address come from Nominatim, not discovery. Discovery
+    upserts must not overwrite backfilled values with NULL."""
+    db = _fresh_db()
+    # First upsert: discovery inserts with no state/address (typical)
+    t = Theater(external_id="cnp-001", name="Plaza U", city="CDMX")
+    db.upsert_theater(t, today="2026-07-19")
+    # Backfill script fills in state + address
+    db.conn.execute(
+        "UPDATE theaters SET state=?, address=? WHERE external_id=?",
+        ("Ciudad de México", "Av. Insurgentes Sur 1725, CDMX", "cnp-001"),
+    )
+    db.conn.commit()
+    # Next discovery: still no state/address in the Theater dataclass
+    db.upsert_theater(t, today="2026-07-20")
+
+    row = db.conn.execute(
+        "SELECT state, address FROM theaters WHERE external_id='cnp-001'"
+    ).fetchone()
+    assert row["state"] == "Ciudad de México"
+    assert row["address"] == "Av. Insurgentes Sur 1725, CDMX"
+
+
 def test_upsert_movie_inserts_and_updates():
     db = _fresh_db()
     m = Movie(external_id="mv-1", title="Dune", duration_min=160)
