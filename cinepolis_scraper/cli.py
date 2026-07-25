@@ -218,6 +218,16 @@ async def _run_in_batches(
     if not theaters:
         return
     batches = [theaters[i:i + batch_size] for i in range(0, len(theaters), batch_size)]
+
+    # If the user's batch is bigger than the recycle threshold, split it
+    # into micro-batches sized to fit within one HTTP session's budget.
+    # Recycle only happens between (micro-)batches where no requests are
+    # in flight — this avoids races with concurrent workers.
+    recycle_after = getattr(api, "_recycle_after", 0)
+    micro_size = batch_size
+    if recycle_after > 0 and batch_size > recycle_after:
+        micro_size = recycle_after
+
     from .progress import get_progress
     progress = get_progress()
     for i, batch in enumerate(batches, 1):
@@ -226,24 +236,34 @@ async def _run_in_batches(
         )
         if progress is not None:
             progress.set_batch_status(i, len(batches))
-        q: asyncio.Queue[Theater] = asyncio.Queue()
-        for t in batch:
-            q.put_nowait(t)
-        workers = [
-            asyncio.create_task(worker_fn(
-                w, api, db, q, counters, **worker_kwargs,
-            ))
-            for w in range(concurrency)
-        ]
-        await asyncio.gather(*workers)
+
+        # Split this user-batch into micro-batches for recycle-safe execution.
+        # micro_size == batch_size when recycling isn't needed; the outer
+        # loop then behaves exactly as before.
+        micros = [batch[j:j + micro_size] for j in range(0, len(batch), micro_size)]
+        for k, micro in enumerate(micros, 1):
+            q: asyncio.Queue[Theater] = asyncio.Queue()
+            for t in micro:
+                q.put_nowait(t)
+            workers = [
+                asyncio.create_task(worker_fn(
+                    w, api, db, q, counters, **worker_kwargs,
+                ))
+                for w in range(concurrency)
+            ]
+            await asyncio.gather(*workers)
+            # Between micros within a batch: recycle if we've hit the
+            # threshold. No sleep — micros are an implementation detail.
+            if k < len(micros):
+                recycled = await api.maybe_recycle_session()
+                if recycled and progress is not None:
+                    progress.print("↻ recycled HTTP session (budget refreshed)")
+
+        # Between user batches: recycle if needed + sleep the configured pause.
         if i < len(batches):
-            # Recycle the HTTP session if we're near Cloudflare's per-
-            # connection budget (~150). This is the fix that actually
-            # extends capacity; sleeping alone doesn't help. Both together
-            # is belt-and-suspenders.
             recycled = await api.maybe_recycle_session()
             if recycled and progress is not None:
-                progress.print(f"↻ recycled HTTP session (budget refreshed)")
+                progress.print("↻ recycled HTTP session (budget refreshed)")
             log.info(
                 "batch.sleep",
                 pass_=label, seconds=batch_sleep_seconds, recycled=recycled,
