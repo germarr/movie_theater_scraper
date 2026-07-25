@@ -46,14 +46,45 @@ def _(conn1):
 @app.cell
 def _(conn):
     conn.execute("""
+    from movies
+    limit 5
+    """).df()
+    return
+
+
+@app.cell
+def _(conn):
+    conn.execute("""
+    WITH gg as (
+    SELECT movie_id,m.external_id, m.title, COUNT(m.external_id) as movie_count
+    FROM showtimes
+    LEFT JOIN movies as m ON showtimes.movie_id = m.id
+    WHERE show_date = '2026-07-24' and theater_id = 189
+    GROUP BY movie_id,m.external_id, m.title
+    ORDER BY movie_count DESC
+    )
+
+    SELECT *, SUM(movie_count) OVER(ORDER BY movie_count DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) as agg
+    FROM gg
+    ORDER BY movie_count DESC
+
+    """).df()
+    return
+
+
+@app.cell
+def _(conn):
+    conn.execute("""
     WITH aah as (SELECT theater_id,STRFTIME('%H:00:00', CAST(show_datetime AS TIMESTAMP)) AS show_time,COUNT(*) as shows
     FROM showtimes
     WHERE show_date = '2026-07-24'
     GROUP BY theater_id, show_time,show_datetime)
 
-    SELECT theater_id, COUNT(sh)
+    SELECT theater_id, COUNT(show_time) as shows, t.name, t.external_id
     FROM aah
-
+    LEFT JOIN theaters as t ON t.id = aah.theater_id
+    GROUP BY theater_id, t.name, t.external_id
+    ORDER BY shows DESC
     """).df()
     return
 
