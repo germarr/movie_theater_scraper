@@ -139,6 +139,30 @@ CREATE TABLE IF NOT EXISTS seat_timeseries (
 
 CREATE INDEX IF NOT EXISTS ix_seat_ts_session_time ON seat_timeseries(cinema_vista_id, session_id, taken_at);
 CREATE INDEX IF NOT EXISTS ix_seat_ts_theater_dt   ON seat_timeseries(theater_id, show_datetime);
+
+-- On-demand seat snapshots taken by scripts/snapshot_seats.py. Like
+-- seat_timeseries it accumulates history (many rows per screening), but
+-- it's driven manually over an arbitrary theater/date/min-time filter
+-- rather than by the near-showtime cron. Kept separate so ad-hoc pokes
+-- never pollute the automated seat_snapshots / seat_timeseries tables.
+CREATE TABLE IF NOT EXISTS seat_manual_snapshots (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    cinema_vista_id TEXT    NOT NULL,
+    session_id      TEXT    NOT NULL,
+    theater_id      INTEGER NOT NULL REFERENCES theaters(id),
+    movie_id        INTEGER          REFERENCES movies(id),
+    show_datetime   TEXT    NOT NULL,
+    taken_at        TEXT    NOT NULL,
+    minutes_before  INTEGER NOT NULL,
+    sold            INTEGER,
+    total_seats     INTEGER,
+    by_area_json    TEXT,
+    error           TEXT,
+    UNIQUE(cinema_vista_id, session_id, taken_at)
+);
+
+CREATE INDEX IF NOT EXISTS ix_seat_manual_session_time ON seat_manual_snapshots(cinema_vista_id, session_id, taken_at);
+CREATE INDEX IF NOT EXISTS ix_seat_manual_theater_dt   ON seat_manual_snapshots(theater_id, show_datetime);
 """
 
 
@@ -418,6 +442,39 @@ class Database:
             cur = self.conn.execute(
                 """
                 INSERT OR IGNORE INTO seat_timeseries (
+                    cinema_vista_id, session_id, theater_id, movie_id,
+                    show_datetime, taken_at, minutes_before,
+                    sold, total_seats, by_area_json, error
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (cinema_vista_id, session_id, theater_id, movie_id,
+                 show_datetime, taken_at, minutes_before,
+                 sold, total_seats, by_area_json, error),
+            )
+            return cur.rowcount > 0
+
+    def insert_seat_manual_snapshot(
+        self,
+        *,
+        cinema_vista_id: str,
+        session_id: str,
+        theater_id: int,
+        movie_id: int | None,
+        show_datetime: str,
+        taken_at: str,
+        minutes_before: int,
+        sold: int | None,
+        total_seats: int | None,
+        by_area_json: str | None,
+        error: str | None,
+    ) -> bool:
+        """Insert one on-demand snapshot. UNIQUE(cvid, session, taken_at) makes
+        same-second reruns a no-op while letting successive runs accumulate a
+        history for the same screening."""
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT OR IGNORE INTO seat_manual_snapshots (
                     cinema_vista_id, session_id, theater_id, movie_id,
                     show_datetime, taken_at, minutes_before,
                     sold, total_seats, by_area_json, error
