@@ -11,6 +11,7 @@ and retry once.
 from __future__ import annotations
 import asyncio
 import random
+import sys
 from typing import Any
 
 import structlog
@@ -179,6 +180,19 @@ class ApiClient:
             await self.recycle_session()
             return True
         return False
+
+    @property
+    def budget_remaining(self) -> int:
+        """Requests left on this session before it should be recycled.
+
+        The count is per-session, not per-pass: it carries across the
+        catalog pass, its retries and the showtimes pass. Callers that
+        decide *when* it's safe to stop and recycle must size their work
+        chunks off this, not off `recycle_session_after`.
+        """
+        if self._recycle_after <= 0:
+            return sys.maxsize
+        return max(0, self._recycle_after - self._request_count)
 
     def _headers(self) -> dict[str, str]:
         return {

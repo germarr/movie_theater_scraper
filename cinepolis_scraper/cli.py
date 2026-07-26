@@ -191,6 +191,16 @@ async def _showtimes_worker(
             queue.task_done()
 
 
+async def _recycle_if_needed(api: ApiClient) -> bool:
+    """Recycle the session if its budget is spent, announcing it on the bar."""
+    from .progress import get_progress
+    recycled = await api.maybe_recycle_session()
+    progress = get_progress()
+    if recycled and progress is not None:
+        progress.print("↻ recycled HTTP session (budget refreshed)")
+    return recycled
+
+
 def _apikey_path(cfg: Config) -> Path:
     """Store the apikey next to the DB by default (same data dir)."""
     return Path(cfg.db_path).parent / "apikey.txt"
@@ -219,15 +229,6 @@ async def _run_in_batches(
         return
     batches = [theaters[i:i + batch_size] for i in range(0, len(theaters), batch_size)]
 
-    # If the user's batch is bigger than the recycle threshold, split it
-    # into micro-batches sized to fit within one HTTP session's budget.
-    # Recycle only happens between (micro-)batches where no requests are
-    # in flight — this avoids races with concurrent workers.
-    recycle_after = getattr(api, "_recycle_after", 0)
-    micro_size = batch_size
-    if recycle_after > 0 and batch_size > recycle_after:
-        micro_size = recycle_after
-
     from .progress import get_progress
     progress = get_progress()
     for i, batch in enumerate(batches, 1):
@@ -237,11 +238,19 @@ async def _run_in_batches(
         if progress is not None:
             progress.set_batch_status(i, len(batches))
 
-        # Split this user-batch into micro-batches for recycle-safe execution.
-        # micro_size == batch_size when recycling isn't needed; the outer
-        # loop then behaves exactly as before.
-        micros = [batch[j:j + micro_size] for j in range(0, len(batch), micro_size)]
-        for k, micro in enumerate(micros, 1):
+        # Carve this user-batch into micro-batches that each fit inside the
+        # session's *remaining* budget. Sizing off the recycle threshold
+        # alone is wrong: the request count carries across passes and
+        # retries, so a pass can start mid-budget and blow through the
+        # Cloudflare wall before ever reaching a recycle checkpoint.
+        # Recycling only happens here, between micro-batches, where no
+        # requests are in flight — that avoids racing concurrent workers.
+        idx = 0
+        while idx < len(batch):
+            await _recycle_if_needed(api)
+            take = min(len(batch) - idx, max(1, api.budget_remaining))
+            micro = batch[idx:idx + take]
+            idx += take
             q: asyncio.Queue[Theater] = asyncio.Queue()
             for t in micro:
                 q.put_nowait(t)
@@ -252,22 +261,11 @@ async def _run_in_batches(
                 for w in range(concurrency)
             ]
             await asyncio.gather(*workers)
-            # Between micros within a batch: recycle if we've hit the
-            # threshold. No sleep — micros are an implementation detail.
-            if k < len(micros):
-                recycled = await api.maybe_recycle_session()
-                if recycled and progress is not None:
-                    progress.print("↻ recycled HTTP session (budget refreshed)")
 
-        # Between user batches: recycle if needed + sleep the configured pause.
+        # Between user batches: sleep the configured pause. (The next
+        # batch's first micro recycles if the budget calls for it.)
         if i < len(batches):
-            recycled = await api.maybe_recycle_session()
-            if recycled and progress is not None:
-                progress.print("↻ recycled HTTP session (budget refreshed)")
-            log.info(
-                "batch.sleep",
-                pass_=label, seconds=batch_sleep_seconds, recycled=recycled,
-            )
+            log.info("batch.sleep", pass_=label, seconds=batch_sleep_seconds)
             await sleep_with_countdown(batch_sleep_seconds)
 
 
@@ -331,6 +329,7 @@ async def _run_passes(
     failed = [t for t in catalog_theaters if t.external_id in set(failed_refs)]
     log.info("catalog.retry_pass", count=len(failed))
     if failed:
+        await _recycle_if_needed(api)
         rq: asyncio.Queue[Theater] = asyncio.Queue()
         for t in failed:
             rq.put_nowait(t)
@@ -371,6 +370,7 @@ async def _run_passes(
         st_failed = [t for t in showtimes_theaters if t.external_id in set(st_failed_refs)]
         if st_failed:
             log.info("showtimes.retry_pass", count=len(st_failed))
+            await _recycle_if_needed(api)
             rq: asyncio.Queue[Theater] = asyncio.Queue()
             for t in st_failed:
                 rq.put_nowait(t)
