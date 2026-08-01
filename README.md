@@ -106,19 +106,30 @@ headed because the site blocks headless.)
 
 ## Cron (daily)
 
-```
-# Daily catalog + showtimes (all theaters, ~1-3 min run)
-0 6 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python main.py --showtimes >> logs/cron.log 2>&1
+Currently installed. `$REPO` below is `/home/gerardomartinez/movie_theater_scraper`
+and `$UV` is `/home/gerardomartinez/.local/bin/uv` — cron gets a minimal PATH,
+so both need to be absolute:
 
+```
+# Daily catalog + showtimes (all theaters, ~15-25 min run)
+0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
+
+# Mirror SQLite -> Postgres, one hour later so the scrape has finished
+0 11 * * * cd $REPO && $UV run python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
+```
+
+Not currently installed — enable if you want automated seat data:
+
+```
 # Every-5-min seat snapshot during operating hours (CDMX only)
-*/5 10-23 * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_upcoming.py >> logs/snapshot_seats.log 2>&1
+*/5 10-23 * * * cd $REPO && $UV run python scripts/snapshot_upcoming.py >> logs/snapshot_seats.log 2>&1
 
 # Optional time-series capture for one specific theater (many rows per screening)
-*/5 * * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_ts.py --theater cinepolis-oasis-coyoacan-cdmx >> logs/seat_ts.log 2>&1
-
-# Mirror to Postgres hourly (incremental; safe to run any time)
-17 * * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
+*/5 * * * * cd $REPO && $UV run python scripts/snapshot_ts.py --theater cinepolis-perisur-cdmx >> logs/seat_ts.log 2>&1
 ```
+
+The `cd` matters: `sync_postgres.py` resolves both `./.env` and
+`./data/cinepolis.db` relative to the working directory.
 
 The **time-series script** (`snapshot_ts.py`) writes to the separate
 `seat_timeseries` table — one row per (screening, tick), not one row
