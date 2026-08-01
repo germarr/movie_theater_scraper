@@ -115,6 +115,9 @@ headed because the site blocks headless.)
 
 # Optional time-series capture for one specific theater (many rows per screening)
 */5 * * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/snapshot_ts.py --theater cinepolis-oasis-coyoacan-cdmx >> logs/seat_ts.log 2>&1
+
+# Mirror to Postgres hourly (incremental; safe to run any time)
+17 * * * * cd $HOME/Documents/cinepolis_scrapper && .venv/bin/python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
 ```
 
 The **time-series script** (`snapshot_ts.py`) writes to the separate
@@ -155,6 +158,61 @@ Tables:
   time-series analysis of how occupancy builds up.
 - `scrape_runs` — one row per invocation, with counts and status
 - `theater_scrape_failures` — per-run, per-theater failure log
+
+## Postgres mirror (`movie_prod`)
+
+SQLite stays the system of record. `scripts/sync_postgres.py` replicates it
+into Postgres out-of-band, so a database outage can never fail a scrape —
+the next sync just catches up.
+
+Credentials come from `./.env` (gitignored; copy `.env.example`):
+
+```bash
+cp .env.example .env   # then fill in PGHOST / PGUSER / PGPASSWORD
+```
+
+```bash
+# One-time, if the database doesn't exist yet
+uv run python scripts/sync_postgres.py --create-database
+
+# Incremental — the normal path. Resumes from the last watermark;
+# the first run has none, so it copies everything.
+uv run python scripts/sync_postgres.py
+
+# Rescan every row (still idempotent, just slower)
+uv run python scripts/sync_postgres.py --full
+
+# Row counts on both sides
+uv run python scripts/sync_postgres.py --verify
+```
+
+Every table goes through a TEMP staging table (fed by `COPY`) and merges with
+a single `INSERT ... ON CONFLICT`, so re-running is a no-op and an interrupted
+run is fixed by running it again. Each table commits separately, so a partial
+run keeps the work it finished.
+
+**Types.** The mirror uses native Postgres types rather than SQLite's TEXT:
+`date` / `time` for `show_date` / `show_time`, `jsonb` for `by_area_json`,
+and — matching how the scraper actually writes them — `timestamptz` for the
+UTC columns (`scraped_at`, `started_at`, `finished_at`, `last_scrape_at`)
+but plain `timestamp` for the naive local wall-clock ones (`show_datetime`
+is cinema-local, `taken_at` is the scraping machine's clock). Keeping those
+two naive preserves `minutes_before` arithmetic exactly as SQLite has it.
+
+**Ids.** `theaters.id`, `movies.id` and `scrape_runs.id` are stable in SQLite
+(rows are never deleted) and carry over verbatim, so every foreign key lines
+up. `showings.id` and `showtimes.id` churn — those tables are
+delete-and-reinsert per scrape — so Postgres generates its own and the sync
+matches on the natural key instead.
+
+**Deletions.** `showings` and `showtimes` lose old rows in SQLite as the
+scrape window slides forward. By default the mirror *never* deletes, so
+Postgres accumulates the history SQLite discards. Pass `--full --prune` if
+you want Postgres to match SQLite exactly instead.
+
+Schema drift between `db.SCHEMA`, `pg.PG_SCHEMA` and the sync's table specs
+is caught by `tests/test_pg_sync.py` — no database connection needed. **Add a
+column to `db.py` and those tests fail until you mirror it.**
 
 ## Targeting a subset of theaters
 

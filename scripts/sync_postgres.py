@@ -1,0 +1,547 @@
+#!/usr/bin/env python3
+"""Replicate the SQLite database into Postgres (`movie_prod`).
+
+SQLite remains the scraper's system of record. This script runs out-of-band
+— after a scrape, or on its own cron — and carries the data over. Nothing in
+the scraper's hot path touches the network for this, so a Postgres outage
+can never fail a scrape; the next sync just catches up.
+
+Every table is copied through a TEMP staging table (all-text columns, fed by
+COPY) and merged with a single `INSERT ... SELECT ... ON CONFLICT`, so the
+whole thing is idempotent: re-running is a no-op, and an interrupted run is
+fixed by running it again.
+
+    # Default: incremental. First run has no watermark, so it copies everything.
+    uv run python scripts/sync_postgres.py
+
+    # Rescan every row (still idempotent, just slower).
+    uv run python scripts/sync_postgres.py --full
+
+    # Exact mirror: also delete showings/showtimes that SQLite no longer has.
+    uv run python scripts/sync_postgres.py --full --prune
+
+    # Compare row counts on both sides.
+    uv run python scripts/sync_postgres.py --verify
+
+Deletion note: `showings` and `showtimes` are delete-and-reinsert in SQLite
+(each scrape replaces a theater's rows from today onward), so SQLite drops
+old rows as its window slides. By default this script never deletes from
+Postgres — the mirror accumulates the history SQLite discards. Pass
+`--prune` if you want Postgres to match SQLite exactly instead.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sqlite3
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from cinepolis_scraper.pg import (  # noqa: E402
+    SHOWTIMES_CONFLICT_TARGET,
+    MissingCredentials,
+    conninfo_from_env,
+    init_schema,
+    load_dotenv,
+)
+
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "cinepolis.db"
+
+
+@dataclass(frozen=True)
+class Table:
+    """How one SQLite table maps onto its Postgres mirror.
+
+    `columns` is (sqlite_column, postgres_type). The staging table holds every
+    column as `text` — exactly what SQLite hands us — and the merge casts on
+    the way in, so Postgres does the parsing rather than Python.
+    """
+
+    name: str
+    columns: tuple[tuple[str, str], ...]
+    conflict: str
+    # Columns to overwrite on conflict. Empty tuple => DO NOTHING, which is
+    # how the append-only seat tables mirror SQLite's INSERT OR IGNORE.
+    update: tuple[str, ...] = ()
+    # SQLite column driving `--incremental`. None => always copied in full.
+    watermark: str | None = None
+    # Natural-key columns used by --prune. Empty => table is never pruned.
+    prune_key: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def col_names(self) -> tuple[str, ...]:
+        return tuple(c for c, _ in self.columns)
+
+    @property
+    def select_list(self) -> str:
+        return ", ".join(f"s.{c}::{t}" for c, t in self.columns)
+
+    @property
+    def types(self) -> dict[str, str]:
+        return dict(self.columns)
+
+    def prune_join(self) -> str:
+        """Anti-join predicate matching a live row against the staging set.
+
+        `IS NOT DISTINCT FROM` rather than `=` so a nullable key part
+        (showtimes.format / language / screen) matches NULL-to-NULL instead
+        of silently failing to match and deleting the row.
+        """
+        types = self.types
+        return " AND ".join(
+            f"t.{k} IS NOT DISTINCT FROM s.{k}::{types[k]}" for k in self.prune_key
+        )
+
+
+TABLES: tuple[Table, ...] = (
+    # --- dimensions: tiny, mutate in place, always copied in full -----------
+    Table(
+        name="theaters",
+        columns=(
+            ("id", "bigint"),
+            ("external_id", "text"),
+            ("name", "text"),
+            ("city", "text"),
+            ("state", "text"),
+            ("address", "text"),
+            ("latitude", "double precision"),
+            ("longitude", "double precision"),
+            ("url", "text"),
+            ("first_seen_date", "date"),
+            ("last_seen_date", "date"),
+            ("consecutive_empty_scrapes", "integer"),
+            ("last_scrape_at", "timestamptz"),
+        ),
+        conflict="(id)",
+        update=(
+            "external_id", "name", "city", "state", "address", "latitude",
+            "longitude", "url", "first_seen_date", "last_seen_date",
+            "consecutive_empty_scrapes", "last_scrape_at",
+        ),
+    ),
+    Table(
+        name="movies",
+        columns=(
+            ("id", "bigint"),
+            ("external_id", "text"),
+            ("title", "text"),
+            ("duration_min", "integer"),
+            ("rating", "text"),
+            ("genre", "text"),
+            ("synopsis", "text"),
+            ("poster_url", "text"),
+            ("first_seen_date", "date"),
+            ("last_seen_date", "date"),
+        ),
+        conflict="(id)",
+        update=(
+            "external_id", "title", "duration_min", "rating", "genre",
+            "synopsis", "poster_url", "first_seen_date", "last_seen_date",
+        ),
+    ),
+    Table(
+        name="scrape_runs",
+        columns=(
+            ("id", "bigint"),
+            ("started_at", "timestamptz"),
+            ("finished_at", "timestamptz"),
+            ("status", "text"),
+            ("theaters_total", "integer"),
+            ("theaters_scraped", "integer"),
+            ("theaters_failed", "integer"),
+            ("showings_written", "integer"),
+            ("error", "text"),
+        ),
+        conflict="(id)",
+        # A run row is written twice: once at start, once at finish.
+        update=(
+            "finished_at", "status", "theaters_total", "theaters_scraped",
+            "theaters_failed", "showings_written", "error",
+        ),
+    ),
+    # --- facts -------------------------------------------------------------
+    Table(
+        name="showings",
+        columns=(
+            ("theater_id", "bigint"),
+            ("movie_id", "bigint"),
+            ("show_date", "date"),
+            ("formats", "text"),
+            ("languages", "text"),
+            ("scraped_at", "timestamptz"),
+            ("run_id", "bigint"),
+        ),
+        conflict="(theater_id, movie_id, show_date)",
+        update=("formats", "languages", "scraped_at", "run_id"),
+        watermark="scraped_at",
+        prune_key=("theater_id", "movie_id", "show_date"),
+    ),
+    Table(
+        name="showtimes",
+        columns=(
+            ("theater_id", "bigint"),
+            ("movie_id", "bigint"),
+            ("show_date", "date"),
+            ("show_time", "time"),
+            ("show_datetime", "timestamp"),
+            ("format", "text"),
+            ("language", "text"),
+            ("screen", "text"),
+            ("session_id", "text"),
+            ("experience", "text"),
+            ("movie_vista_id", "text"),
+            ("cinema_vista_id", "text"),
+            ("scraped_at", "timestamptz"),
+            ("run_id", "bigint"),
+        ),
+        conflict=SHOWTIMES_CONFLICT_TARGET,
+        update=(
+            "show_date", "show_time", "session_id", "experience",
+            "movie_vista_id", "cinema_vista_id", "scraped_at", "run_id",
+        ),
+        watermark="scraped_at",
+        prune_key=(
+            "theater_id", "movie_id", "show_datetime",
+            "format", "language", "screen",
+        ),
+    ),
+    Table(
+        name="theater_scrape_failures",
+        columns=(
+            ("run_id", "bigint"),
+            ("theater_ref", "text"),
+            ("error", "text"),
+            ("attempt", "integer"),
+        ),
+        conflict="(run_id, theater_ref, attempt)",
+        update=("error",),
+    ),
+    # --- append-only seat tables: first write wins, mirroring INSERT OR IGNORE
+    Table(
+        name="seat_snapshots",
+        columns=(
+            ("cinema_vista_id", "text"),
+            ("session_id", "text"),
+            ("theater_id", "bigint"),
+            ("movie_id", "bigint"),
+            ("show_datetime", "timestamp"),
+            ("taken_at", "timestamp"),
+            ("minutes_before", "integer"),
+            ("sold", "integer"),
+            ("total_seats", "integer"),
+            ("by_area_json", "jsonb"),
+            ("error", "text"),
+        ),
+        conflict="(cinema_vista_id, session_id)",
+        watermark="taken_at",
+    ),
+    Table(
+        name="seat_timeseries",
+        columns=(
+            ("cinema_vista_id", "text"),
+            ("session_id", "text"),
+            ("theater_id", "bigint"),
+            ("movie_id", "bigint"),
+            ("show_datetime", "timestamp"),
+            ("taken_at", "timestamp"),
+            ("minutes_before", "integer"),
+            ("sold", "integer"),
+            ("total_seats", "integer"),
+            ("by_area_json", "jsonb"),
+            ("error", "text"),
+        ),
+        conflict="(cinema_vista_id, session_id, taken_at)",
+        watermark="taken_at",
+    ),
+    Table(
+        name="seat_manual_snapshots",
+        columns=(
+            ("cinema_vista_id", "text"),
+            ("session_id", "text"),
+            ("theater_id", "bigint"),
+            ("movie_id", "bigint"),
+            ("show_datetime", "timestamp"),
+            ("taken_at", "timestamp"),
+            ("minutes_before", "integer"),
+            ("sold", "integer"),
+            ("total_seats", "integer"),
+            ("by_area_json", "jsonb"),
+            ("error", "text"),
+        ),
+        conflict="(cinema_vista_id, session_id, taken_at)",
+        watermark="taken_at",
+    ),
+)
+
+BY_NAME = {t.name: t for t in TABLES}
+
+
+def read_watermarks(conn) -> dict[str, str | None]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT table_name, watermark FROM sync_state")
+        return {row[0]: row[1] for row in cur.fetchall()}
+
+
+def sync_table(
+    conn,
+    sqlite_conn: sqlite3.Connection,
+    table: Table,
+    *,
+    since: str | None,
+    prune: bool,
+) -> tuple[int, int, int, str | None]:
+    """Copy one table across. Returns (read, affected, pruned, new_watermark)."""
+    cols = table.col_names
+    col_list = ", ".join(cols)
+    stg = f"stg_{table.name}"
+
+    where, params = "", ()
+    if since and table.watermark:
+        where = f" WHERE {table.watermark} >= ?"
+        params = (since,)
+
+    src = sqlite_conn.execute(f"SELECT {col_list} FROM {table.name}{where}", params)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            f"CREATE TEMP TABLE {stg} ({', '.join(f'{c} text' for c in cols)}) "
+            "ON COMMIT DROP"
+        )
+
+        read = 0
+        with cur.copy(f"COPY {stg} ({col_list}) FROM STDIN") as copy:
+            copy.set_types(["text"] * len(cols))
+            for row in src:
+                copy.write_row([None if v is None else str(v) for v in row])
+                read += 1
+
+        if read == 0:
+            return 0, 0, 0, None
+
+        cur.execute(f"ANALYZE {stg}")
+
+        if table.update:
+            assignments = ", ".join(f"{c} = EXCLUDED.{c}" for c in table.update)
+            action = f"DO UPDATE SET {assignments}"
+        else:
+            action = "DO NOTHING"
+
+        cur.execute(
+            f"INSERT INTO {table.name} ({col_list}) "
+            f"SELECT {table.select_list} FROM {stg} s "
+            f"ON CONFLICT {table.conflict} {action}"
+        )
+        affected = cur.rowcount
+
+        pruned = 0
+        if prune and table.prune_key:
+            # Anti-join on the natural key: drop anything Postgres holds that
+            # the (full) staging set doesn't. Guarded to full syncs by the
+            # caller — pruning against a partial set would delete history.
+            cur.execute(
+                f"DELETE FROM {table.name} t WHERE NOT EXISTS ("
+                f"SELECT 1 FROM {stg} s WHERE {table.prune_join()})"
+            )
+            pruned = cur.rowcount
+
+        new_watermark = None
+        if table.watermark:
+            cur.execute(f"SELECT max({table.watermark}) FROM {stg}")
+            new_watermark = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO sync_state (table_name, watermark, rows_copied, synced_at) "
+                "VALUES (%s, %s, %s, now()) "
+                "ON CONFLICT (table_name) DO UPDATE SET "
+                "  watermark = GREATEST(EXCLUDED.watermark, sync_state.watermark), "
+                "  rows_copied = sync_state.rows_copied + EXCLUDED.rows_copied, "
+                "  synced_at = EXCLUDED.synced_at",
+                (table.name, new_watermark, read),
+            )
+
+    return read, affected, pruned, new_watermark
+
+
+def verify(conn, sqlite_conn: sqlite3.Connection) -> int:
+    print(f"{'table':<24} {'sqlite':>10} {'postgres':>10}   delta")
+    print("-" * 60)
+    surplus = False
+    deficit = False
+    with conn.cursor() as cur:
+        for t in TABLES:
+            n_lite = sqlite_conn.execute(f"SELECT COUNT(*) FROM {t.name}").fetchone()[0]
+            cur.execute(f"SELECT COUNT(*) FROM {t.name}")
+            n_pg = cur.fetchone()[0]
+            delta = n_pg - n_lite
+            surplus |= delta > 0
+            deficit |= delta < 0
+            flag = "" if delta == 0 else f"  {delta:+,}"
+            print(f"{t.name:<24} {n_lite:>10,} {n_pg:>10,}{flag}")
+
+    print()
+    if deficit:
+        print("Postgres is BEHIND on at least one table — run a sync.")
+    elif surplus:
+        print(
+            "Postgres holds more rows than SQLite. Expected for showings /\n"
+            "showtimes: SQLite's window slides forward and drops old rows,\n"
+            "while the mirror keeps them. Use --full --prune for an exact match."
+        )
+    else:
+        print("In sync.")
+    return 1 if deficit else 0
+
+
+def create_database(dbname: str) -> int:
+    """CREATE DATABASE on the configured server, via the maintenance db."""
+    import psycopg
+
+    if os.environ.get("CINEPOLIS_PG_DSN") or os.environ.get("DATABASE_URL"):
+        print(
+            "Refusing to guess a maintenance connection from an explicit DSN.\n"
+            f'Create it yourself: CREATE DATABASE "{dbname}";',
+            file=sys.stderr,
+        )
+        return 1
+
+    saved = os.environ.get("PGDATABASE")
+    os.environ["PGDATABASE"] = os.environ.get("PGMAINTENANCE_DB", "postgres")
+    try:
+        with psycopg.connect(conninfo_from_env(), autocommit=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (dbname,))
+                if cur.fetchone():
+                    print(f"Database {dbname!r} already exists — nothing to do.")
+                    return 0
+                # dbname can't be parameterised in DDL; it comes from the
+                # operator's own .env, and the quotes contain the identifier.
+                cur.execute(f'CREATE DATABASE "{dbname}"')
+                print(f"Created database {dbname!r}.")
+        return 0
+    finally:
+        if saved is None:
+            os.environ.pop("PGDATABASE", None)
+        else:
+            os.environ["PGDATABASE"] = saved
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        prog="sync_postgres",
+        description="Replicate the SQLite scraper database into Postgres.",
+    )
+    ap.add_argument("--db", default=os.environ.get("CINEPOLIS_DB_PATH", str(DEFAULT_DB_PATH)),
+                    help="SQLite source path")
+    ap.add_argument("--env", default=".env", help="dotenv file with PG credentials")
+    ap.add_argument("--full", action="store_true",
+                    help="rescan every row instead of resuming from the watermark")
+    ap.add_argument("--since", default=None,
+                    help="only rows at/after this timestamp (e.g. 2026-07-30)")
+    ap.add_argument("--tables", default=None,
+                    help="comma-separated subset of tables to sync")
+    ap.add_argument("--prune", action="store_true",
+                    help="delete showings/showtimes rows SQLite no longer has "
+                         "(exact mirror); requires --full")
+    ap.add_argument("--verify", action="store_true",
+                    help="print row counts on both sides and exit")
+    ap.add_argument("--create-database", action="store_true",
+                    help="CREATE DATABASE (from PGDATABASE) on the server and exit")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="roll back instead of committing")
+    args = ap.parse_args()
+
+    load_dotenv(args.env)
+
+    if args.prune and not args.full:
+        ap.error("--prune requires --full (pruning a partial set deletes history)")
+
+    try:
+        import psycopg  # noqa: F401
+    except ModuleNotFoundError:
+        print("psycopg is not installed. Run: uv sync", file=sys.stderr)
+        return 1
+
+    try:
+        conninfo_from_env()
+    except MissingCredentials as e:
+        print(str(e), file=sys.stderr)
+        return 1
+
+    if args.create_database:
+        target = os.environ.get("PGDATABASE")
+        if not target:
+            print("PGDATABASE must be set to create a database.", file=sys.stderr)
+            return 1
+        return create_database(target)
+
+    db_path = Path(args.db)
+    if not db_path.is_file():
+        print(f"SQLite database not found: {db_path}", file=sys.stderr)
+        return 1
+
+    selected = TABLES
+    if args.tables:
+        wanted = {t.strip() for t in args.tables.split(",") if t.strip()}
+        unknown = wanted - set(BY_NAME)
+        if unknown:
+            print(f"Unknown table(s): {', '.join(sorted(unknown))}", file=sys.stderr)
+            return 1
+        # Keep declaration order — it satisfies the foreign keys.
+        selected = tuple(t for t in TABLES if t.name in wanted)
+
+    sqlite_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+
+    import psycopg
+
+    with psycopg.connect(conninfo_from_env()) as conn:
+        init_schema(conn)
+
+        if args.verify:
+            return verify(conn, sqlite_conn)
+
+        watermarks = {} if args.full else read_watermarks(conn)
+        started = time.monotonic()
+        totals = {"read": 0, "affected": 0, "pruned": 0}
+
+        for t in selected:
+            since = args.since or (None if args.full else watermarks.get(t.name))
+            t0 = time.monotonic()
+            read, affected, pruned, wm = sync_table(
+                conn, sqlite_conn, t, since=since, prune=args.prune,
+            )
+            totals["read"] += read
+            totals["affected"] += affected
+            totals["pruned"] += pruned
+            scope = f"since {since}" if since else "full"
+            extra = f", {pruned:,} pruned" if pruned else ""
+            print(
+                f"{t.name:<24} {read:>8,} read  {affected:>8,} written{extra}"
+                f"  ({scope}, {time.monotonic() - t0:.1f}s)"
+            )
+            # Commit per table so an interruption keeps the work already done
+            # along with the watermark that goes with it. `wm` is unused
+            # beyond this — sync_state already holds it.
+            del wm
+            if not args.dry_run:
+                conn.commit()
+
+        if args.dry_run:
+            conn.rollback()
+            print("\n--dry-run: rolled back.")
+        else:
+            conn.commit()
+
+        print(
+            f"\n{totals['read']:,} rows read, {totals['affected']:,} written, "
+            f"{totals['pruned']:,} pruned in {time.monotonic() - started:.1f}s"
+        )
+
+    sqlite_conn.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
