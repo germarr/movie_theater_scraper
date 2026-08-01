@@ -5,10 +5,12 @@ description = "Daily scraper for Cinépolis Mexico theaters and movie catalog"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=0.120.2",
     "curl-cffi>=0.7",
     "marimo>=0.23.14",
     "pandas>=3.0.3",
     "playwright>=1.47",
+    "pydantic-ai-slim>=2.21.0",
     "structlog>=24.4",
     "tqdm>=4.66",
 ]
