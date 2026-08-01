@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replicate the SQLite database into Postgres (`movie_prod`).
+"""Replicate the SQLite database into Postgres (`movies_prod`).
 
 SQLite remains the scraper's system of record. This script runs out-of-band
 — after a scrape, or on its own cron — and carries the data over. Nothing in

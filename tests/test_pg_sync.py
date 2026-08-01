@@ -199,7 +199,7 @@ def test_load_dotenv_reads_values(tmp_path, monkeypatch):
         "PGHOST=db.example.com\n"
         'PGPASSWORD="p@ss word"\n'
         "export PGUSER=someone\n"
-        "PGDATABASE=movie_prod\n"
+        "PGDATABASE=movies_prod\n"
     )
     for key in ("PGHOST", "PGPASSWORD", "PGUSER", "PGDATABASE"):
         monkeypatch.delenv(key, raising=False)
@@ -237,9 +237,9 @@ def test_missing_credentials_names_what_is_missing(monkeypatch):
 
 def test_dsn_wins_over_discrete_vars(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    monkeypatch.setenv("CINEPOLIS_PG_DSN", "postgresql://u:p@h/movie_prod")
+    monkeypatch.setenv("CINEPOLIS_PG_DSN", "postgresql://u:p@h/movies_prod")
     monkeypatch.setenv("PGHOST", "ignored.example.com")
-    assert pg.conninfo_from_env() == "postgresql://u:p@h/movie_prod"
+    assert pg.conninfo_from_env() == "postgresql://u:p@h/movies_prod"
 
 
 def test_conninfo_quotes_awkward_passwords(monkeypatch):
@@ -247,7 +247,7 @@ def test_conninfo_quotes_awkward_passwords(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("PGHOST", "h")
     monkeypatch.setenv("PGUSER", "u")
-    monkeypatch.setenv("PGDATABASE", "movie_prod")
+    monkeypatch.setenv("PGDATABASE", "movies_prod")
     monkeypatch.setenv("PGPASSWORD", "has space'and quote")
     conninfo = pg.conninfo_from_env()
     assert r"password='has space\'and quote'" in conninfo

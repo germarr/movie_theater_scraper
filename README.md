@@ -170,7 +170,7 @@ Tables:
 - `scrape_runs` — one row per invocation, with counts and status
 - `theater_scrape_failures` — per-run, per-theater failure log
 
-## Postgres mirror (`movie_prod`)
+## Postgres mirror (`movies_prod`)
 
 SQLite stays the system of record. `scripts/sync_postgres.py` replicates it
 into Postgres out-of-band, so a database outage can never fail a scrape —
