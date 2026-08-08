@@ -516,10 +516,17 @@ class Database:
 
         Used by `main.py --skip-fresh` (without `--showtimes`) to resume
         an aborted run without re-scraping what's already been done today.
+
+        `last_scrape_at` is stored in UTC, so it has to be converted before
+        being compared against a local date. Comparing the raw string instead
+        silently over-matches whenever the local date is behind UTC's — after
+        20:00 in UTC-4, yesterday's `2026-08-07T…+00:00` still sorts above
+        today's local `2026-08-07`, and --skip-fresh then skips theaters that
+        were never scraped today.
         """
         rows = self.conn.execute(
             "SELECT external_id FROM theaters "
-            "WHERE last_scrape_at >= date('now', 'localtime')"
+            "WHERE date(last_scrape_at, 'localtime') >= date('now', 'localtime')"
         ).fetchall()
         return {r["external_id"] for r in rows}
 
@@ -530,13 +537,16 @@ class Database:
         `last_scrape_at` is updated by the catalog pass alone, checking it
         would incorrectly mark a theater "fresh" when only its catalog
         was refreshed today but showtimes are still stale.
+
+        `scraped_at` is UTC and has to be converted first, for the same reason
+        as `get_fresh_theater_slugs` above.
         """
         rows = self.conn.execute(
             """
             SELECT DISTINCT t.external_id
             FROM theaters t
             JOIN showtimes s ON s.theater_id = t.id
-            WHERE s.scraped_at >= date('now', 'localtime')
+            WHERE date(s.scraped_at, 'localtime') >= date('now', 'localtime')
             """
         ).fetchall()
         return {r["external_id"] for r in rows}

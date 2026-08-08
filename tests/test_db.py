@@ -1,4 +1,9 @@
+import datetime as dt
 import sqlite3
+import time
+from zoneinfo import ZoneInfo
+
+import pytest
 
 from cinepolis_scraper.db import Database
 
@@ -235,9 +240,12 @@ def test_get_fresh_theater_slugs_returns_only_todays_scrapes():
                 (i, slug, slug),
             )
         else:
+            # Seed the format the scraper actually writes: UTC, ISO-8601, with
+            # an explicit +00:00 offset.
             db.conn.execute(
                 "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date, last_scrape_at) "
-                f"VALUES (?, ?, ?, '2026-07-20', '2026-07-20', datetime('now', '-{days_ago} days'))",
+                "VALUES (?, ?, ?, '2026-07-20', '2026-07-20', "
+                f"strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now', '-{days_ago} days'))",
                 (i, slug, slug),
             )
     db.conn.commit()
@@ -258,17 +266,19 @@ def test_get_theaters_with_fresh_showtimes_ignores_stale_showtime_rows():
         "VALUES (1, 'm1', 'M1', '2026-07-20', '2026-07-20')"
     )
     run_id = db.start_run(started_at="2026-07-22T06:00:00")
+    # `scraped_at` is written in UTC with an explicit offset, not local time.
     # cnp-fresh: showtime scraped today
     db.conn.execute(
         "INSERT INTO showtimes(theater_id, movie_id, show_date, show_time, show_datetime, "
         "scraped_at, run_id) VALUES (1, 1, '2026-07-25', '19:00', "
-        "'2026-07-25T19:00:00', datetime('now','localtime'), ?)", (run_id,),
+        "'2026-07-25T19:00:00', strftime('%Y-%m-%dT%H:%M:%S+00:00','now'), ?)", (run_id,),
     )
     # cnp-stale: showtime scraped yesterday
     db.conn.execute(
         "INSERT INTO showtimes(theater_id, movie_id, show_date, show_time, show_datetime, "
         "scraped_at, run_id) VALUES (2, 1, '2026-07-25', '19:00', "
-        "'2026-07-25T19:00:00', datetime('now','localtime','-1 day'), ?)", (run_id,),
+        "'2026-07-25T19:00:00', strftime('%Y-%m-%dT%H:%M:%S+00:00','now','-1 day'), ?)",
+        (run_id,),
     )
     db.conn.commit()
 
@@ -433,3 +443,64 @@ def test_replace_showtimes_deletes_future_before_insert():
     ).fetchall()
     # The stale 2026-07-28 row must be gone.
     assert [r["show_date"] for r in remaining] == ["2026-07-25"]
+
+
+@pytest.fixture
+def tz_new_york(monkeypatch):
+    """Pin the process timezone for both Python and SQLite's 'localtime'.
+
+    SQLite reads the zone from libc, so the TZ environment variable only takes
+    effect after tzset(); it has to be called again on the way out or the rest
+    of the session keeps running in New York.
+    """
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    yield ZoneInfo("America/New_York")
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_freshness_helpers_compare_utc_stamps_against_the_local_date(tz_new_york):
+    """A scrape from late yesterday must not count as today's.
+
+    `last_scrape_at` and `scraped_at` are stored in UTC, but "fresh" means
+    "today where the scraper runs". West of UTC those disagree for the last
+    few hours of every local day: a scrape at 23:00 local on the 6th is
+    stamped 03:00 UTC on the 7th, so comparing the raw string against the
+    local date '2026-08-07' matches it. `--skip-fresh` would then skip a
+    theater that has not been scraped today at all.
+    """
+    tz = tz_new_york
+    local_today = dt.datetime.now(tz).date()
+    late_yesterday = dt.datetime.combine(
+        local_today - dt.timedelta(days=1), dt.time(23, 0), tzinfo=tz
+    ).astimezone(dt.timezone.utc).isoformat(timespec="seconds")
+    this_morning = dt.datetime.combine(
+        local_today, dt.time(9, 0), tzinfo=tz
+    ).astimezone(dt.timezone.utc).isoformat(timespec="seconds")
+
+    # The premise: that UTC stamp really does carry today's local date.
+    assert late_yesterday.startswith(local_today.isoformat())
+
+    db = _fresh_db()
+    db.conn.execute(
+        "INSERT INTO theaters(id, external_id, name, first_seen_date, last_seen_date, last_scrape_at)"
+        " VALUES (1, 'cnp-late-yesterday', 'L', '2026-07-20', '2026-07-20', ?),"
+        "        (2, 'cnp-this-morning',   'T', '2026-07-20', '2026-07-20', ?)",
+        (late_yesterday, this_morning),
+    )
+    db.conn.execute(
+        "INSERT INTO movies(id, external_id, title, first_seen_date, last_seen_date)"
+        " VALUES (1, 'm1', 'M1', '2026-07-20', '2026-07-20')"
+    )
+    run_id = db.start_run(started_at="2026-07-22T06:00:00")
+    for theater_id, stamp in ((1, late_yesterday), (2, this_morning)):
+        db.conn.execute(
+            "INSERT INTO showtimes(theater_id, movie_id, show_date, show_time, show_datetime,"
+            " scraped_at, run_id) VALUES (?, 1, '2026-07-25', '19:00', '2026-07-25T19:00:00', ?, ?)",
+            (theater_id, stamp, run_id),
+        )
+    db.conn.commit()
+
+    assert db.get_fresh_theater_slugs() == {"cnp-this-morning"}
+    assert db.get_theaters_with_fresh_showtimes() == {"cnp-this-morning"}
