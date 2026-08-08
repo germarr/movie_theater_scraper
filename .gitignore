@@ -13,6 +13,15 @@ wheels/
 data/
 logs/
 
+# Test caches
+.pytest_cache/
+
+# Node / frontend
+node_modules/
+npm-debug.log*
+# Tailwind build output (regenerate with `npm run buildcss`)
+frontend/src/output.css
+
 # IDE / OS
 .DS_Store
 .idea/
