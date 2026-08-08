@@ -1,1 +1,5 @@
 @import "tailwindcss";
+
+/* Tailwind v4 only auto-detects sources next to this file. The templates live
+   in the Python package, so without this line no utilities get emitted. */
+@source "../../cinepolis_scraper/web/templates";

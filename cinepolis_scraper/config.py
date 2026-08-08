@@ -29,6 +29,21 @@ class Config:
     # ~150 requests before it starts blocking; recycling under that number
     # restores the budget. 140 leaves a small safety margin.
     recycle_session_after: int = 140
+    # --- dashboard ---
+    # Precomputed aggregates the web app serves. Rebuilt daily by
+    # scripts/build_dashboard_snapshot.py; the app never opens the database.
+    snapshot_path: str = "./data/dashboard_snapshot.json"
+    static_dir: str = "./frontend/src"
+    # Baselines compare today against the median of recent complete days.
+    baseline_window_days: int = 28
+    # "Typical" band. Robust sigma (1.4826 x MAD) on the first 12 clean days
+    # was 2.98% of the median, so +/-5% is roughly +/-1.68 sigma - the middle
+    # ~90% of ordinary days. Revisit once a couple of months have accumulated.
+    baseline_band_pct: float = 5.0
+    # A day only counts as a baseline sample if its last scrape landed before
+    # this UTC time. Scrape late enough and the API has already dropped that
+    # morning's showtimes, which reads as a low day rather than a short one.
+    baseline_scrape_cutoff_utc: str = "19:00"
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -48,5 +63,16 @@ class Config:
             ),
             recycle_session_after=int(
                 os.environ.get("CINEPOLIS_RECYCLE_AFTER", cls.recycle_session_after)
+            ),
+            snapshot_path=os.environ.get("CINEPOLIS_SNAPSHOT_PATH", cls.snapshot_path),
+            static_dir=os.environ.get("CINEPOLIS_STATIC_DIR", cls.static_dir),
+            baseline_window_days=int(
+                os.environ.get("CINEPOLIS_BASELINE_WINDOW_DAYS", cls.baseline_window_days)
+            ),
+            baseline_band_pct=float(
+                os.environ.get("CINEPOLIS_BASELINE_BAND_PCT", cls.baseline_band_pct)
+            ),
+            baseline_scrape_cutoff_utc=os.environ.get(
+                "CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC", cls.baseline_scrape_cutoff_utc
             ),
         )

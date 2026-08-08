@@ -99,6 +99,11 @@ All settings are optional environment variables:
 | `CINEPOLIS_BATCH_SLEEP`        | `45`                   | Seconds to pause between batches |
 | `CINEPOLIS_MAX_CONSECUTIVE_429`| `5`                    | Abort run after N consecutive 429s|
 | `CINEPOLIS_RECYCLE_AFTER`      | `140`                  | Recycle HTTP session after N requests |
+| `CINEPOLIS_SNAPSHOT_PATH`      | `./data/dashboard_snapshot.json` | Dashboard snapshot file |
+| `CINEPOLIS_STATIC_DIR`         | `./frontend/src`       | Directory served at `/static`     |
+| `CINEPOLIS_BASELINE_WINDOW_DAYS`| `28`                  | Days of history behind a baseline |
+| `CINEPOLIS_BASELINE_BAND_PCT`  | `5.0`                  | Delta within this reads "typical" |
+| `CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC`| `19:00`         | Days scraped later than this are excluded from baselines |
 
 (The `CINEPOLIS_HEADLESS` variable is unused now that the runtime path
 doesn't open a browser; only the api-key refresh does, and it forces
@@ -113,6 +118,10 @@ so both need to be absolute:
 ```
 # Daily catalog + showtimes (all theaters, ~15-25 min run)
 0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
+
+# Rebuild the dashboard snapshot once the scrape has finished. Read-only plus
+# one atomic write; a couple of seconds, safe to re-run.
+45 10 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py >> logs/dashboard_snapshot.log 2>&1
 
 # Mirror SQLite -> Postgres, one hour later so the scrape has finished
 0 11 * * * cd $REPO && $UV run python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
@@ -256,6 +265,75 @@ Or fill in the `state` column from lat/lng via Nominatim reverse geocoding:
 ```bash
 uv run python scripts/backfill_state.py --csv theaters.csv
 ```
+
+To go the other way — push the CSV's states back into a database whose
+`theaters.state` is empty — use the CSV importer instead. It's a plain UPDATE
+rather than 500 geocodes at 1/second, and `upsert_theater` merges with
+`COALESCE(excluded.state, state)` so the values survive later scrapes:
+
+```bash
+uv run python scripts/backfill_state_from_csv.py --dry-run
+uv run python scripts/backfill_state_from_csv.py
+```
+
+## Dashboard
+
+A single page summarising today's billboard: films playing, screenings by
+state, the largest complexes, and the mix by screen type, language, genre and
+regular-vs-VIP — each headline number next to a baseline and a 14-day
+sparkline.
+
+The page reads a precomputed JSON snapshot and never opens the 106 MB SQLite
+file from a request thread. `tests/test_web_isolation.py` enforces that by
+asserting `cinepolis_scraper.web` doesn't import the database layer at all.
+
+```bash
+# Build the snapshot by hand (cron already does this at 10:45)
+uv run python scripts/build_dashboard_snapshot.py
+uv run python scripts/build_dashboard_snapshot.py --date 2026-08-01 --stdout
+
+# Build the stylesheet — output.css is gitignored, so a fresh checkout needs this
+cd frontend && npm run buildcss && cd ..
+
+# Serve (dev; the installed service already runs on 8010)
+uv run python -m uvicorn cinepolis_scraper.web.app:app --port 8010
+```
+
+Routes: `/` (the page), `/api/snapshot` (the raw JSON), `/healthz` (returns
+503 when the snapshot is missing or more than 36 h old, so a silently failed
+cron gets caught).
+
+### Service
+
+Installed and enabled at boot as `cinepolis-dashboard`, listening on **8010**
+(80, 443, 8000, 8080, 6001 and 6002 all belong to the Coolify/Traefik stack).
+
+```bash
+sudo systemctl status cinepolis-dashboard
+sudo systemctl restart cinepolis-dashboard
+sudo journalctl -u cinepolis-dashboard -f
+```
+
+The unit lives in `deploy/cinepolis-dashboard.service`; edits there need a
+`sudo cp` to `/etc/systemd/system/` plus `systemctl daemon-reload`.
+
+It binds `0.0.0.0` and this box has no host firewall, so the page is reachable
+from anything that can route to the Pi. Nothing on it is secret — it is public
+cinema listings — but there is no auth, so don't put anything sensitive on this
+port later without adding some.
+
+Two things worth knowing about the numbers:
+
+- **Baselines compare against the median of recent complete days.** A day only
+  counts if its scrape finished before `CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC`
+  — the API stops returning showtimes that have already started, so a late
+  scrape reports a short day rather than a slow one. 2026-07-25 finished at
+  20:06 UTC and is excluded for exactly that reason.
+- **The film count deliberately has no above/below verdict.** It swings with
+  the release calendar (Thursday openings, one-off event screenings), so a
+  median comparison would flag every Thursday as abnormal. The number and its
+  sparkline are shown; the judgement is withheld until same-weekday history is
+  deep enough to mean something.
 
 ## Tests
 

@@ -1,0 +1,31 @@
+# Dashboard web server. Install with:
+#   sudo cp deploy/cinepolis-dashboard.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cinepolis-dashboard
+#
+# It serves a precomputed JSON snapshot and never opens the database, so it
+# needs no coordination with the scrape running at 10:00.
+
+[Unit]
+Description=Cinepolis dashboard (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gerardomartinez
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
+# .venv/bin/python rather than `uv run`: uv re-resolves the environment on
+# every start, which inside a Restart= loop with no network turns a blip into
+# a crash loop. WorkingDirectory is load-bearing — the project is never
+# installed (`[tool.uv] package = false`), so imports and the default
+# snapshot/static paths all resolve from the repo root.
+ExecStart=/home/gerardomartinez/movie_theater_scraper/.venv/bin/python -m uvicorn \
+    cinepolis_scraper.web.app:app --host 0.0.0.0 --port 8010
+# One worker on purpose: the snapshot cache is per-process, so extra workers
+# just mean extra copies of the same dict.
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
