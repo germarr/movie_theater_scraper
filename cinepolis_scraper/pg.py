@@ -64,11 +64,14 @@ CREATE TABLE IF NOT EXISTS movies (
     id              bigint PRIMARY KEY,
     external_id     text UNIQUE,
     title           text NOT NULL,
+    original_name   text,
     duration_min    integer,
     rating          text,
     genre           text,
     synopsis        text,
     poster_url      text,
+    distributor     text,
+    release_date    date,
     first_seen_date date NOT NULL,
     last_seen_date  date NOT NULL
 );

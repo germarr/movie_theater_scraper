@@ -175,3 +175,132 @@ def test_same_weekday_insufficient_until_four_samples():
     assert same_weekday_baseline(100, [100], band_pct=5.0)["verdict"] == "insufficient"
     assert same_weekday_baseline(100, [100] * 3, band_pct=5.0)["verdict"] == "insufficient"
     assert same_weekday_baseline(100, [100] * 4, band_pct=5.0)["verdict"] == "typical"
+
+
+# --- movies section -------------------------------------------------------
+
+from cinepolis_scraper.dashboard.build import (  # noqa: E402
+    align_series,
+    concentration,
+    format_headline,
+    full_billboard_through,
+    movie_status,
+    rotation_date,
+    wow_delta,
+)
+
+
+@pytest.mark.parametrize(
+    "day,expected",
+    [
+        ("2026-08-06", "2026-08-06"),  # Thursday maps to itself
+        ("2026-08-07", "2026-08-06"),  # Friday
+        ("2026-08-09", "2026-08-06"),  # Sunday
+        ("2026-08-05", "2026-07-30"),  # Wednesday looks back a full week
+        ("2026-08-03", "2026-07-30"),  # Monday
+    ],
+)
+def test_rotation_date_lands_on_the_previous_thursday(day, expected):
+    assert rotation_date(day) == expected
+
+
+def test_rotation_date_crosses_a_month_boundary():
+    assert rotation_date("2026-09-01") == "2026-08-27"
+
+
+def test_movie_status_uses_the_release_date_when_present():
+    got, censored = movie_status(release_date="2026-08-06", debut_date="2026-08-06",
+                                 rotation="2026-08-06", data_floor="2026-07-25")
+    assert (got, censored) == ("new", False)
+    got, censored = movie_status(release_date="2026-07-16", debut_date="2026-07-25",
+                                 rotation="2026-08-06", data_floor="2026-07-25")
+    assert (got, censored) == ("holdover", False)
+
+
+def test_movie_status_counts_a_wednesday_preview_as_new():
+    # Spider-Man opened Wednesday 2026-07-29, the day before its rotation.
+    # Without the preview lead the biggest opening in the data reads as a
+    # holdover during its own first week.
+    assert movie_status(release_date="2026-07-29", debut_date="2026-07-29",
+                        rotation="2026-07-30", data_floor="2026-07-25",
+                        preview_lead_days=1) == ("new", False)
+    assert movie_status(release_date="2026-07-29", debut_date="2026-07-29",
+                        rotation="2026-07-30", data_floor="2026-07-25",
+                        preview_lead_days=0) == ("holdover", False)
+
+
+def test_movie_status_without_a_release_date_falls_back_to_first_sighting():
+    assert movie_status(release_date=None, debut_date="2026-08-06",
+                        rotation="2026-08-06", data_floor="2026-07-25") == ("new", False)
+
+
+def test_movie_status_never_calls_a_pre_existing_film_new():
+    # A film whose first sighting is the earliest date we hold was already
+    # running before records began. Without this guard, a database only a few
+    # days old labels its entire billboard "new".
+    assert movie_status(release_date=None, debut_date="2026-07-25",
+                        rotation="2026-07-23", data_floor="2026-07-25") == ("holdover", True)
+
+
+def test_movie_status_with_no_information_is_not_new():
+    assert movie_status(release_date=None, debut_date=None,
+                        rotation="2026-08-06", data_floor="2026-07-25") == ("holdover", True)
+
+
+def test_align_series_pads_absent_days_with_zero():
+    dates = ["2026-08-05", "2026-08-06", "2026-08-07"]
+    assert align_series({"2026-08-06": 1798, "2026-08-07": 1835}, dates) == [0, 1798, 1835]
+
+
+def test_align_series_preserves_a_full_run():
+    dates = ["2026-08-05", "2026-08-06", "2026-08-07"]
+    assert align_series({d: i for i, d in enumerate(dates)}, dates) == [0, 1, 2]
+
+
+def test_wow_delta_real_values():
+    assert wow_delta(7821, 9139) == -14.4
+    assert wow_delta(1647, 2427) == -32.1
+
+
+def test_wow_delta_is_none_when_the_film_did_not_play():
+    # A new release is not "+100%"; it has no prior week.
+    assert wow_delta(1835, 0) is None
+
+
+def test_concentration_on_the_real_billboard():
+    pcts = [50.79, 11.92, 10.70, 5.57, 5.57, 4.05, 3.95, 1.83, 1.33, 1.25, 1.21,
+            0.48, 0.47, 0.19, 0.18, 0.12, 0.11, 0.08, 0.06, 0.06, 0.04, 0.03, 0.01]
+    got = concentration(pcts)
+    assert got["top1_pct"] == 50.79
+    assert got["top3_pct"] == 73.41
+    assert got["tail_films"] == 16
+
+
+def test_concentration_handles_an_empty_billboard():
+    assert concentration([])["top1_pct"] == 0.0
+
+
+def test_format_headline_flags_a_2d_only_film():
+    got = format_headline([{"key": "2D", "label": "2D", "count": 28, "pct": 100.0}])
+    assert got["only_2d"] is True
+    assert got["extra"] == []
+
+
+def test_format_headline_drops_2d_from_the_notable_list():
+    items = [{"key": "2D", "count": 6556}, {"key": "3D", "count": 815}, {"key": "IMAX", "count": 53}]
+    got = format_headline(items)
+    assert got["only_2d"] is False
+    assert [i["key"] for i in got["extra"]] == ["3D", "IMAX"]
+
+
+def test_full_billboard_through_finds_the_presale_cliff():
+    # Real shape: a real billboard for a few days, then advance sales only.
+    depth = [{"show_date": d, "movies": m} for d, m in [
+        ("2026-08-08", 23), ("2026-08-09", 23), ("2026-08-10", 23),
+        ("2026-08-11", 24), ("2026-08-12", 24),
+        ("2026-08-13", 3), ("2026-08-14", 6), ("2026-08-15", 6)]]
+    assert full_billboard_through(depth, 23) == "2026-08-12"
+
+
+def test_full_billboard_through_with_no_future_data():
+    assert full_billboard_through([], 23) is None

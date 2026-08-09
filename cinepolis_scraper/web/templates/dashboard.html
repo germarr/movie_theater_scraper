@@ -58,6 +58,170 @@
     {% endwith %}
   </section>
 
+  {# Guarded so a snapshot written before this section existed still renders
+     the rest of the page instead of failing. #}
+  {% if snap.movies %}
+  {% set mv = snap.movies %}
+  {% set top_pct = mv.films[0].pct if mv.films else 100 %}
+  <section class="mt-10">
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 class="text-lg font-semibold tracking-tight">Películas</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {{ mv.film_count }} en cartelera
+        {%- if mv.rotation.new_count %} · {{ mv.rotation.new_count }} estrenaron el {{ mv.rotation.label }}{% endif %}
+        {%- if mv.departed %} · {{ mv.departed | length }} salieron{% endif %}
+      </p>
+    </div>
+
+    {# One title is over half the country's screenings. Stated once, up front,
+       so the per-card bars below (which are scaled to the leader) read
+       correctly. #}
+    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        {% for f in mv.films[:3] %}
+          <div class="h-full {{ ['bg-indigo-500 dark:bg-indigo-400','bg-indigo-400 dark:bg-indigo-500','bg-indigo-300 dark:bg-indigo-600'][loop.index0] }}"
+               style="width: {{ f.pct }}%" title="{{ f.title }} {{ f.pct }}%"></div>
+        {% endfor %}
+      </div>
+      <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        Las 3 películas más programadas son el {{ mv.concentration.top3_pct }}% de las funciones.
+        {%- if mv.concentration.top1_pct >= 40 %}
+          <span class="font-medium text-slate-700 dark:text-slate-200">
+            {{ mv.films[0].title }} sola es el {{ mv.concentration.top1_pct }}%.
+          </span>
+        {%- endif %}
+        Las {{ mv.concentration.tail_films }} con menos programación suman {{ mv.concentration.tail_pct }}%.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for f in mv.films[:mv.card_limit] %}
+        {% with f=f, top_pct=top_pct %}{% include "_movie_card.html" %}{% endwith %}
+      {% endfor %}
+    </div>
+
+    {% set tail = mv.films[mv.card_limit:] %}
+    {% if tail %}
+      <div class="mt-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h3 class="mb-3 text-sm font-semibold">Resto de la cartelera</h3>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
+              <th scope="col" class="pb-2 font-medium">Película</th>
+              <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
+              <th scope="col" class="pb-2 text-right font-medium">Complejos</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for f in tail %}
+              <tr>
+                <td class="py-1.5 pr-2">
+                  {{ f.title }}
+                  {%- if f.status == "new" %}
+                    <span class="ml-1 rounded bg-indigo-100 px-1 py-0.5 text-[10px] font-semibold uppercase text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">nueva</span>
+                  {%- endif %}
+                </td>
+                <td class="py-1.5 pl-2 text-right tabular-nums">{{ f.screenings | thousands }}</td>
+                <td class="py-1.5 pl-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{{ f.theaters }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {# Per film, format is nearly always "just 2D". Per format, films are
+         concentrated -- which is the actual story. #}
+      <div class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h3 class="mb-1 text-sm font-semibold">Quién ocupa cada formato</h3>
+        <p class="mb-3 text-xs text-slate-400 dark:text-slate-500">Funciones fuera de sala 2D tradicional.</p>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
+              <th scope="col" class="pb-2 font-medium">Formato</th>
+              <th scope="col" class="pb-2 font-medium">Películas</th>
+              <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for o in mv.format_owners %}
+              {# The leading film's own count is printed only when it differs
+                 from the format total, i.e. when more than one film competes
+                 for the format. Otherwise the same number twice reads as two. #}
+              {% set others = o.films | length - 1 %}
+              <tr class="align-top">
+                <th scope="row" class="py-1.5 pr-2 text-left font-normal text-slate-700 dark:text-slate-300">{{ o.label }}</th>
+                <td class="py-1.5 pr-2 text-xs text-slate-500 dark:text-slate-400">
+                  {{ o.films[0].title }}
+                  {%- if others %}
+                    <span class="block text-slate-400 dark:text-slate-500">
+                      {{ o.films[0].count | thousands }} funciones · +{{ others }} película{{ "s" if others != 1 }} más
+                    </span>
+                  {%- endif %}
+                </td>
+                <td class="py-1.5 text-right font-medium tabular-nums text-slate-900 dark:text-slate-100">{{ o.count | thousands }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h3 class="mb-1 text-sm font-semibold">Próximos estrenos</h3>
+        <p class="mb-3 text-xs text-slate-400 dark:text-slate-500">
+          Cifras del día de estreno.
+          {%- if mv.coming_soon.reliable_through %}
+            A partir del {{ mv.coming_soon.reliable_through }} sólo hay preventa de funciones
+            especiales, así que esos números van a crecer.
+          {%- endif %}
+        </p>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
+              <th scope="col" class="pb-2 font-medium">Fecha</th>
+              <th scope="col" class="pb-2 font-medium">Película</th>
+              <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
+              <th scope="col" class="pb-2 text-right font-medium">Complejos</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for r in mv.coming_soon.rows[:10] %}
+              <tr>
+                <td class="py-1.5 pr-2 tabular-nums text-xs text-slate-400 dark:text-slate-500">{{ r.debut_date[5:] }}</td>
+                <td class="py-1.5 pr-2">
+                  {{ r.title }}
+                  {%- if r.presale_only %}
+                    <span class="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">preventa</span>
+                  {%- endif %}
+                </td>
+                <td class="py-1.5 pl-2 text-right tabular-nums">{{ r.debut_screenings | thousands }}</td>
+                <td class="py-1.5 pl-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{{ r.debut_theaters }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if mv.departed %}
+      <div class="mt-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h3 class="mb-3 text-sm font-semibold">Salieron de cartelera</h3>
+        <ul class="space-y-1 text-sm">
+          {% for r in mv.departed %}
+            <li class="flex items-baseline justify-between gap-3">
+              <span>{{ r.title }}</span>
+              <span class="text-xs text-slate-400 dark:text-slate-500">
+                última función el {{ r.last_show_date }} · {{ r.prev_screenings }} funciones hace 7 días
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
 
     <div class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -70,10 +234,10 @@
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
-            <th class="pb-2 font-medium">Estado</th>
-            <th class="pb-2 text-right font-medium">Complejos</th>
-            <th class="pb-2 text-right font-medium">Funciones</th>
-            <th class="pb-2 text-right font-medium">%</th>
+            <th scope="col" class="pb-2 font-medium">Estado</th>
+            <th scope="col" class="pb-2 text-right font-medium">Complejos</th>
+            <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
+            <th scope="col" class="pb-2 text-right font-medium">%</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -104,9 +268,9 @@
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
-            <th class="pb-2 font-medium">Complejo</th>
-            <th class="pb-2 text-right font-medium">Salas</th>
-            <th class="pb-2 text-right font-medium">Funciones</th>
+            <th scope="col" class="pb-2 font-medium">Complejo</th>
+            <th scope="col" class="pb-2 text-right font-medium">Salas</th>
+            <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -122,7 +286,7 @@
                 <span class="block text-xs text-slate-400 dark:text-slate-500">{{ r.city }}, {{ r.state }}</span>
               </td>
               <td class="py-2 text-right font-medium tabular-nums">{{ r.auditoriums }}</td>
-              <td class="py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{{ r.screenings }}</td>
+              <td class="py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{{ r.screenings | thousands }}</td>
             </tr>
           {% endfor %}
         </tbody>

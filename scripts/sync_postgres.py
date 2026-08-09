@@ -129,18 +129,22 @@ TABLES: tuple[Table, ...] = (
             ("id", "bigint"),
             ("external_id", "text"),
             ("title", "text"),
+            ("original_name", "text"),
             ("duration_min", "integer"),
             ("rating", "text"),
             ("genre", "text"),
             ("synopsis", "text"),
             ("poster_url", "text"),
+            ("distributor", "text"),
+            ("release_date", "date"),
             ("first_seen_date", "date"),
             ("last_seen_date", "date"),
         ),
         conflict="(id)",
         update=(
-            "external_id", "title", "duration_min", "rating", "genre",
-            "synopsis", "poster_url", "first_seen_date", "last_seen_date",
+            "external_id", "title", "original_name", "duration_min", "rating",
+            "genre", "synopsis", "poster_url", "distributor", "release_date",
+            "first_seen_date", "last_seen_date",
         ),
     ),
     Table(
@@ -157,10 +161,14 @@ TABLES: tuple[Table, ...] = (
             ("error", "text"),
         ),
         conflict="(id)",
-        # A run row is written twice: once at start, once at finish.
+        # A run row is written twice: once at start, once at finish. Both writes
+        # carry the same started_at, so refreshing it is a no-op for a live run
+        # -- but it matters when SQLite is rebuilt and renumbers from 1: the new
+        # ids land on rows the mirror already holds, and an excluded started_at
+        # would leave them frozen at the previous occupant's timestamp.
         update=(
-            "finished_at", "status", "theaters_total", "theaters_scraped",
-            "theaters_failed", "showings_written", "error",
+            "started_at", "finished_at", "status", "theaters_total",
+            "theaters_scraped", "theaters_failed", "showings_written", "error",
         ),
     ),
     # --- facts -------------------------------------------------------------

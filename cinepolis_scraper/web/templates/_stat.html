@@ -35,17 +35,9 @@
 
   {# Sparkline. With 12 samples the verdict above is weak evidence; showing
      every day lets the reader judge it instead of taking the badge on faith. #}
-  {% if spark %}
-    {% set lo = spark | min %}
-    {% set hi = spark | max %}
-    {% set span = (hi - lo) or 1 %}
-    <div class="mt-3 flex h-8 items-end gap-px" aria-hidden="true">
-      {% for n in spark %}
-        <div class="flex-1 rounded-sm {{ 'bg-indigo-500 dark:bg-indigo-400' if loop.last else 'bg-slate-200 dark:bg-slate-700' }}"
-             style="height: {{ 20 + 80 * (n - lo) / span }}%"></div>
-      {% endfor %}
-    </div>
-  {% endif %}
+  <div class="mt-3">
+    {% include "_sparkline.html" %}
+  </div>
 
   <p class="mt-2 text-xs leading-snug text-slate-400 dark:text-slate-500">
     {% if b.samples %}

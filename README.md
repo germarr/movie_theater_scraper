@@ -322,7 +322,26 @@ from anything that can route to the Pi. Nothing on it is secret — it is public
 cinema listings — but there is no auth, so don't put anything sensitive on this
 port later without adding some.
 
-Two things worth knowing about the numbers:
+### Movie artwork and release dates
+
+`scripts/backfill_movie_media.py` pulls the national catalog (one request per
+category, not one per theater) and fills in `poster_url`, `release_date`,
+`original_name` and `distributor`. The daily scrape learns these too, but only
+for films it happens to see and only from the next run onward, so run this once
+after a fresh checkout:
+
+```bash
+uv run python scripts/backfill_movie_media.py --dry-run
+uv run python scripts/backfill_movie_media.py --check-urls 5
+```
+
+Posters live in Cinépolis's Pimcore DAM. The API returns a path and a filename
+separately, and the path carries an instance prefix the CDN refuses to serve —
+`parse.poster_url_from_media` handles the assembly. We store the medium
+(107×160, ~15 KB) rather than the large (720×1022, ~350 KB); at twenty-odd
+cards a page that is the difference between 350 KB and 8 MB.
+
+Four things worth knowing about the numbers:
 
 - **Baselines compare against the median of recent complete days.** A day only
   counts if its scrape finished before `CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC`
@@ -334,6 +353,21 @@ Two things worth knowing about the numbers:
   median comparison would flag every Thursday as abnormal. The number and its
   sparkline are shown; the judgement is withheld until same-weekday history is
   deep enough to mean something.
+- **Per-film movement is week-over-week, never a rolling average.** Cinépolis
+  rotates the billboard on Thursdays, and a 7-day mean straddles a rotation and
+  reports the calendar as if it were a trend. Each card compares against the
+  same weekday a week earlier; a film that wasn't playing then shows no delta
+  rather than "+100%".
+- **"New this week" uses `movies.release_date`, never `first_seen_date`.**
+  `first_seen_date` is when the title entered *our* catalog — for most rows
+  that's just the day scraping began, and for pre-sale titles it can lead the
+  first showtime by a month. `release_date` is the real theatrical date from
+  the API. A film is new if it released on or after the most recent Thursday,
+  less a day of lead for Wednesday previews (Spider-Man opened Wednesday
+  2026-07-29, the day before its rotation). Where no release date is known the
+  code falls back to the first showtime we observed and refuses to call a film
+  new if that equals the earliest date in the database — otherwise a young
+  database labels its entire billboard as new.
 
 ## Tests
 

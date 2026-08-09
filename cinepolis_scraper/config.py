@@ -44,6 +44,19 @@ class Config:
     # this UTC time. Scrape late enough and the API has already dropped that
     # morning's showtimes, which reads as a low day rather than a short one.
     baseline_scrape_cutoff_utc: str = "19:00"
+    # --- movies section ---
+    movies_card_limit: int = 12          # cards; the rest go in a compact tail table
+    movies_series_days: int = 13         # per-film sparkline lookback
+    movies_coming_soon_days: int = 21
+    # Below this many screenings a percentage is noise -- one screening is not
+    # "100% Sala Platino" -- so the card shows raw counts instead.
+    movies_min_screenings_for_pct: int = 10
+    # Cinepolis rotates the billboard on Thursdays (Python Monday=0).
+    billboard_rotation_weekday: int = 3
+    # Tentpoles open Wednesday for previews: Spider-Man opened 2026-07-29, the
+    # day before its rotation. Without a day of lead it reads as a holdover on
+    # its own opening week.
+    billboard_preview_lead_days: int = 1
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -74,5 +87,26 @@ class Config:
             ),
             baseline_scrape_cutoff_utc=os.environ.get(
                 "CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC", cls.baseline_scrape_cutoff_utc
+            ),
+            movies_card_limit=int(
+                os.environ.get("CINEPOLIS_MOVIES_CARD_LIMIT", cls.movies_card_limit)
+            ),
+            movies_series_days=int(
+                os.environ.get("CINEPOLIS_MOVIES_SERIES_DAYS", cls.movies_series_days)
+            ),
+            movies_coming_soon_days=int(
+                os.environ.get("CINEPOLIS_MOVIES_COMING_SOON_DAYS", cls.movies_coming_soon_days)
+            ),
+            movies_min_screenings_for_pct=int(
+                os.environ.get(
+                    "CINEPOLIS_MOVIES_MIN_SCREENINGS_FOR_PCT",
+                    cls.movies_min_screenings_for_pct,
+                )
+            ),
+            billboard_rotation_weekday=int(
+                os.environ.get("CINEPOLIS_ROTATION_WEEKDAY", cls.billboard_rotation_weekday)
+            ),
+            billboard_preview_lead_days=int(
+                os.environ.get("CINEPOLIS_PREVIEW_LEAD_DAYS", cls.billboard_preview_lead_days)
             ),
         )

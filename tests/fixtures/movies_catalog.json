@@ -1,0 +1,231 @@
+{
+  "data": {
+    "movies": {
+      "totalCount": 3,
+      "edges": [
+        {
+          "node": {
+            "id": "spider-man-un-nuevo-dia",
+            "name": "Spider-Man: Un Nuevo Día",
+            "originalName": "Spider-Man: Brand New Day",
+            "rating": "B",
+            "ratingDescription": "Para adolescentes de 12 años en adelante.\nLa narrativa puede ser compleja. Presenta cierto grado de violencia, no extrema, por motivos específicos y no vinculada con lo sexual, poniendo en claro sus consecuencias. Los desnudos son breves y no detallados y las escenas sexuales sólo sugeridas. Se puede tratar el tema de las adicciones y las drogas pero sin exhibir su consumo. La violencia verbal no puede ser extrema.",
+            "genre": [
+              "AVENTURA",
+              "ACCIÓN"
+            ],
+            "synopsis": "Comienza un nuevo día para Peter Parker. Luchar contra el crimen a tiempo completo como Spider-Man en un mundo que no lo recuerda, sumado a la presión de ver a sus viejos amigos seguir adelante sin él, provoca un cambio en Peter que quizás no pueda controlar. Pero esa transformación podría ser lo único que detenga una nueva y aterradora amenaza para la ciudad y sus seres queridos: un poderoso villano que ni siquiera pueden ver. El mundo puede haber olvidado a Peter Parker, pero él no los ha olvidado a ellos.",
+            "length": "145 min",
+            "languages": [
+              "es",
+              "en"
+            ],
+            "formats": [
+              "2D"
+            ],
+            "distributor": "Sony",
+            "releaseDate": "2026-07-29T06:00",
+            "media": [
+              {
+                "type": "image",
+                "code": "movie_card",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_900x900_3/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_900x900_3/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_900x900_3/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "header_purchase_flow",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x502_1/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x502_1/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x502_1/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "poster",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/80x80_53/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_107x160_5/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_720x1022_2/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "header_movie_detail",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x900_5/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x900_5/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_1440x900_5/"
+                }
+              },
+              {
+                "type": "video",
+                "code": "trailer_mp4",
+                "resource": "resource.mp4",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/6a19e4cd4cc01spidermanbrandnewday/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/6a19e4cd4cc01spidermanbrandnewday/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/6a19e4cd4cc01spidermanbrandnewday/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_1/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_1/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_1/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_2/",
+                  "medium": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_2/",
+                  "large": "/pimcore/19229/assets/Mexico/Tickets/Movies/SpiderManUnNuevoDia/Es/SMBND_STILL_767x496_2/"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "id": "la-odisea",
+            "name": "La Odisea",
+            "originalName": "The Odyssey",
+            "rating": "B",
+            "ratingDescription": "Para adolescentes de 12 años en adelante.\nLa narrativa puede ser compleja. Presenta cierto grado de violencia, no extrema, por motivos específicos y no vinculada con lo sexual, poniendo en claro sus consecuencias. Los desnudos son breves y no detallados y las escenas sexuales sólo sugeridas. Se puede tratar el tema de las adicciones y las drogas pero sin exhibir su consumo. La violencia verbal no puede ser extrema.",
+            "genre": [
+              "ACCIÓN",
+              "ÉPICA"
+            ],
+            "synopsis": "El legendario Odiseo enfrenta peligros épicos en su viaje de regreso a casa tras la Guerra de Troya. Se topa con criaturas míticas y dioses caprichosos, superando obstáculos increíbles antes de reunirse con su amada Penélope.",
+            "length": "172 min",
+            "languages": [
+              "es",
+              "en"
+            ],
+            "formats": [
+              "2D"
+            ],
+            "distributor": "Universal",
+            "releaseDate": "2026-07-16T06:00",
+            "media": [
+              {
+                "type": "image",
+                "code": "movie_card",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/18_Movie_Card_900x900px_/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/18_Movie_Card_900x900px_/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/18_Movie_Card_900x900px_/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "header_purchase_flow",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/12_Header_flujo_de_compra_1440x502px_/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/12_Header_flujo_de_compra_1440x502px_/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/12_Header_flujo_de_compra_1440x502px_/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "poster",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/21_P_ster_80x80px__2/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/19_P_ster_107x160px__2/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/9_P_ster_720x1022px__2/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "header_movie_detail",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5_Header_movie_details_1440x900px__2/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5_Header_movie_details_1440x900px__2/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5_Header_movie_details_1440x900px__2/"
+                }
+              },
+              {
+                "type": "video",
+                "code": "trailer_mp4",
+                "resource": "resource.mp4",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/6a0df392ebc25laodisea/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/6a0df392ebc25laodisea/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/6a0df392ebc25laodisea/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/3_2/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/3_2/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/3_2/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/4/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/4/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/4/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/5/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/7_1/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/7_1/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/7_1/"
+                }
+              },
+              {
+                "type": "image",
+                "code": "carousel",
+                "resource": "resource.jpg",
+                "sizes": {
+                  "small": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/8/",
+                  "medium": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/8/",
+                  "large": "/pimcore/18924/assets/Mexico/Tickets/Movies/LaOdisea/Es/8/"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

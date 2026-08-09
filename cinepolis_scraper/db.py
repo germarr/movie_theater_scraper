@@ -24,11 +24,19 @@ CREATE TABLE IF NOT EXISTS movies (
     id              INTEGER PRIMARY KEY,
     external_id     TEXT UNIQUE,
     title           TEXT NOT NULL,
+    original_name   TEXT,
     duration_min    INTEGER,
     rating          TEXT,
     genre           TEXT,
     synopsis        TEXT,
-    poster_url      TEXT,
+    poster_url      TEXT,          -- media[code=poster].sizes.medium, 107x160
+    distributor     TEXT,
+    -- Real theatrical release from the API, NOT the date we first saw the film.
+    -- `first_seen_date` is when the title entered our catalog, which for 65% of
+    -- rows is just the day scraping started, and can lead the first showtime by
+    -- up to a month for pre-sale titles. Anything reasoning about "new this
+    -- week" must use this column.
+    release_date    TEXT,
     first_seen_date TEXT NOT NULL,
     last_seen_date  TEXT NOT NULL
 );
@@ -193,6 +201,10 @@ class Database:
                 self.conn.execute(
                     "ALTER TABLE theaters ADD COLUMN last_scrape_at TEXT"
                 )
+            movie_cols = {r[1] for r in self.conn.execute("PRAGMA table_info(movies)").fetchall()}
+            for name in ("original_name", "distributor", "release_date"):
+                if name not in movie_cols:
+                    self.conn.execute(f"ALTER TABLE movies ADD COLUMN {name} TEXT")
 
     def close(self) -> None:
         self.conn.close()
@@ -232,21 +244,29 @@ class Database:
         with self.conn:
             self.conn.execute(
                 """
-                INSERT INTO movies (external_id, title, duration_min, rating,
-                                    genre, synopsis, poster_url,
+                INSERT INTO movies (external_id, title, original_name, duration_min,
+                                    rating, genre, synopsis, poster_url,
+                                    distributor, release_date,
                                     first_seen_date, last_seen_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(external_id) DO UPDATE SET
                     title          = excluded.title,
                     duration_min   = excluded.duration_min,
                     rating         = excluded.rating,
                     genre          = excluded.genre,
                     synopsis       = excluded.synopsis,
-                    poster_url     = excluded.poster_url,
+                    -- These four only arrive from the national catalog query.
+                    -- A theater-scoped response that omits them must not blank
+                    -- what a previous run already learned.
+                    original_name  = COALESCE(excluded.original_name, original_name),
+                    poster_url     = COALESCE(excluded.poster_url, poster_url),
+                    distributor    = COALESCE(excluded.distributor, distributor),
+                    release_date   = COALESCE(excluded.release_date, release_date),
                     last_seen_date = excluded.last_seen_date
                 """,
-                (m.external_id, m.title, m.duration_min, m.rating,
-                 m.genre, m.synopsis, m.poster_url, today, today),
+                (m.external_id, m.title, m.original_name, m.duration_min, m.rating,
+                 m.genre, m.synopsis, m.poster_url, m.distributor, m.release_date,
+                 today, today),
             )
             row = self.conn.execute(
                 "SELECT id FROM movies WHERE external_id=?", (m.external_id,)

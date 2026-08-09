@@ -26,6 +26,45 @@ _BILLBOARD_RE = re.compile(
 
 _LENGTH_RE = re.compile(r"(\d+)\s*min", re.IGNORECASE)
 
+# Movie artwork lives in Cinepolis's Pimcore DAM. `media` is a list of
+# {type, code, resource, sizes{small,medium,large}}; `code` distinguishes
+# poster from movie_card, carousel, trailer_mp4 and the header variants.
+_POSTER_HOST = "https://pimcore-content.cinepolis.com"
+# sizes.* are paths carrying a Pimcore instance prefix the CDN does not serve.
+_PIMCORE_PREFIX_RE = re.compile(r"^/pimcore/\d+")
+# small=80x80, medium=107x160, large=720x1022. Medium is ~15 KB against ~350 KB
+# for large, which is what makes a page of twenty-odd posters reasonable.
+POSTER_SIZE = "medium"
+
+
+def poster_url_from_media(media, *, size: str = POSTER_SIZE) -> str | None:
+    """Absolute poster URL from a movie node's `media` list, or None.
+
+    The API hands back a directory-ish path and a separate filename, and the
+    path carries an instance prefix that 403s if you leave it on. The three
+    steps below were each verified against the live CDN.
+    """
+    if not media:
+        return None
+    entry = next((m for m in media if (m or {}).get("code") == "poster"), None)
+    if entry is None:
+        return None
+    path = (entry.get("sizes") or {}).get(size)
+    if not path:
+        return None
+    suffix = ""
+    resource = entry.get("resource") or ""
+    if "." in resource:
+        suffix = resource[resource.rindex("."):]
+    return _POSTER_HOST + _PIMCORE_PREFIX_RE.sub("", path).rstrip("/") + (suffix or ".jpg")
+
+
+def _release_date(raw) -> str | None:
+    """`2026-07-29T06:00` -> `2026-07-29`. The time is always 06:00 and means nothing."""
+    if not raw or not isinstance(raw, str):
+        return None
+    return raw[:10] or None
+
 
 def _parse_float(v) -> float | None:
     if v in (None, ""):
@@ -92,12 +131,16 @@ def parse_movies_data(
         movies.append(
             Movie(
                 external_id=slug,
-                title=node.get("name") or slug,
+                # Some titles come back padded ("Moana ", "Hasta El Fin Del Mundo ").
+                title=(node.get("name") or slug).strip(),
                 duration_min=_duration_min(node.get("length")),
                 rating=node.get("rating"),
                 genre=_csv(node.get("genre")),
                 synopsis=node.get("synopsis"),
-                poster_url=None,
+                poster_url=poster_url_from_media(node.get("media")),
+                original_name=(node.get("originalName") or "").strip() or None,
+                distributor=(node.get("distributor") or "").strip() or None,
+                release_date=_release_date(node.get("releaseDate")),
             )
         )
         listings.append(

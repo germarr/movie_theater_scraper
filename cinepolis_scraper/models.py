@@ -24,6 +24,11 @@ class Movie:
     genre: str | None = None
     synopsis: str | None = None
     poster_url: str | None = None
+    original_name: str | None = None
+    distributor: str | None = None
+    # Actual theatrical release date (YYYY-MM-DD), from the API. Not to be
+    # confused with when we first saw the title -- see movies.release_date.
+    release_date: str | None = None
 
 
 @dataclass

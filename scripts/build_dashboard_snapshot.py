@@ -77,6 +77,19 @@ def main() -> int:
     )
     if base["excluded_days"]:
         print(f"  excluded from baseline (scraped too late): {base['excluded_days']}")
+    mv = snapshot.get("movies")
+    if mv:
+        top = mv["films"][0] if mv["films"] else None
+        print(
+            f"  {mv['rotation']['new_count']} estrenos since the {mv['rotation']['date']} "
+            f"rotation, {len(mv['departed'])} departed, "
+            f"{len(mv['coming_soon']['rows'])} coming"
+            + (f"; top film {top['title']} at {top['pct']}%" if top else "")
+        )
+        missing = sum(1 for f in mv["films"] if not f["poster_url"])
+        if missing:
+            print(f"  warning: {missing} films have no poster "
+                  f"(run scripts/backfill_movie_media.py)")
     unmapped = snapshot["tables"]["states"]["unmapped_screenings"]
     if unmapped:
         print(f"  warning: {unmapped} screenings at theaters with no state")

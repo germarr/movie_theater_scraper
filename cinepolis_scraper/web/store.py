@@ -15,7 +15,15 @@ import structlog
 
 log = structlog.get_logger(__name__)
 
-SNAPSHOT_VERSION = 1
+# What the builder writes today.
+SNAPSHOT_VERSION = 2
+# What this server still agrees to render. Kept wider than SNAPSHOT_VERSION on
+# purpose: the snapshot on disk is only rebuilt by cron, so on the morning of a
+# deploy the running code is always newer than the file it finds. Accepting the
+# previous version means new code can start against an old snapshot and simply
+# omit the sections it doesn't have, instead of showing "no data" until the next
+# cron run. Drop a version from this set once every deployment has cycled past it.
+SUPPORTED_VERSIONS = frozenset({1, 2})
 
 
 class SnapshotStore:
@@ -51,10 +59,11 @@ class SnapshotStore:
                 log.warning("dashboard.snapshot_parse_failed", path=str(self.path), error=str(exc))
                 self._mtime = mtime
                 return self._data
-            if data.get("version") != SNAPSHOT_VERSION:
+            if data.get("version") not in SUPPORTED_VERSIONS:
                 log.warning(
-                    "dashboard.snapshot_version_mismatch",
-                    path=str(self.path), found=data.get("version"), expected=SNAPSHOT_VERSION,
+                    "dashboard.snapshot_version_unsupported",
+                    path=str(self.path), found=data.get("version"),
+                    supported=sorted(SUPPORTED_VERSIONS),
                 )
                 self._mtime = mtime
                 return self._data

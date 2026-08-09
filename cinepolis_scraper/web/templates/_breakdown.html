@@ -16,9 +16,12 @@
       <li>
         <div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
           <span class="truncate text-slate-700 dark:text-slate-300">{{ item.label }}</span>
+          {# The unit is named once in the panel header, which a screen reader
+             never hears next to a row. Repeat it there, visually hidden. #}
+          {% set unit = "etiquetas" if panel.basis == "genre_tags" else "funciones" %}
           <span class="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">
-            <span class="font-medium text-slate-900 dark:text-slate-100">{{ item.pct }}%</span>
-            <span class="text-xs">· {{ item.count | thousands }}</span>
+            <span class="font-medium text-slate-900 dark:text-slate-100">{{ item.pct }}%<span class="sr-only"> de las {{ unit }}</span></span>
+            <span class="text-xs">· {{ item.count | thousands }}<span class="sr-only"> {{ unit }}</span></span>
           </span>
         </div>
         <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">

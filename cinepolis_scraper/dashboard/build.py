@@ -18,7 +18,7 @@ from . import queries
 
 log = structlog.get_logger(__name__)
 
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2
 
 # Display names for the combined format/experience dimension. Unknown codes
 # fall through unchanged: a new Cinepolis brand should render as its raw code,
@@ -150,6 +150,112 @@ def is_complete_day(last_scraped_at: str | None, *, cutoff_utc: str) -> bool:
     return stamp.time() <= cutoff
 
 
+def rotation_date(show_date: str, *, weekday: int = 3) -> str:
+    """The most recent billboard rotation on or before `show_date`.
+
+    Cinepolis rotates on Thursdays, so a film opening on rotation day is new
+    that same day -- `(d.weekday() - 3) % 7` is 0 on a Thursday.
+    """
+    d = dt.date.fromisoformat(show_date)
+    return (d - dt.timedelta(days=(d.weekday() - weekday) % 7)).isoformat()
+
+
+def movie_status(
+    *,
+    release_date: str | None,
+    debut_date: str | None,
+    rotation: str,
+    data_floor: str | None,
+    preview_lead_days: int = 1,
+) -> tuple[str, bool]:
+    """Classify a film as ``new`` or ``holdover``, plus whether its start is unknown.
+
+    `release_date` is the real theatrical date and settles it outright. The
+    preview lead exists because tentpoles open the Wednesday before their
+    rotation; without it, the biggest opening in the dataset reads as a
+    holdover during its own first week.
+
+    Only when there is no release date do we fall back to the first show_date
+    we happened to observe -- and then a film whose first observation equals
+    the earliest date in the database was already running before records began,
+    so it must never be called new. Without that guard, a database only a few
+    days old labels the *entire* billboard as new.
+    """
+    window_start = (
+        dt.date.fromisoformat(rotation) - dt.timedelta(days=preview_lead_days)
+    ).isoformat()
+    if release_date:
+        return ("new" if release_date >= window_start else "holdover"), False
+    if debut_date is None:
+        return "holdover", True
+    if data_floor is not None and debut_date <= data_floor:
+        return "holdover", True
+    return ("new" if debut_date >= window_start else "holdover"), False
+
+
+def align_series(points: dict[str, int], dates: Sequence[str]) -> list[int]:
+    """Densify ragged per-day counts onto a shared date axis.
+
+    Zero rather than null for a missing day: a film absent from the billboard
+    genuinely ran nothing, and the zeros are what make the rotation breaks
+    legible in the bar strip.
+    """
+    return [points.get(d, 0) for d in dates]
+
+
+def wow_delta(today: int, prev: int) -> float | None:
+    """Percent change against the same weekday a week ago.
+
+    None when the film did not play then -- a new release is not "+100%", it
+    has no prior week to compare against.
+    """
+    if not prev:
+        return None
+    return round(100.0 * (today - prev) / prev, 1)
+
+
+def concentration(pcts: Sequence[float], *, tail_below: float = 2.0) -> dict[str, Any]:
+    """How top-heavy the billboard is. One film is over half of it today."""
+    ordered = sorted(pcts, reverse=True)
+    tail = [p for p in ordered if p < tail_below]
+    return {
+        "top1_pct": round(ordered[0], 2) if ordered else 0.0,
+        "top3_pct": round(sum(ordered[:3]), 2),
+        "top5_pct": round(sum(ordered[:5]), 2),
+        "tail_films": len(tail),
+        "tail_pct": round(sum(tail), 2),
+    }
+
+
+def format_headline(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Split a film's format mix into "is it only 2D" plus the notable rest.
+
+    2D is the baseline and is never worth drawing: most films are entirely 2D,
+    and a full-width bar labelled 2D says nothing. What is worth showing is
+    what else a film plays in.
+    """
+    extra = [i for i in items if i["key"] != "2D"]
+    return {"only_2d": not extra, "extra": extra}
+
+
+def full_billboard_through(
+    depth_rows: Sequence[dict[str, Any]], today_movies: int, *, ratio: float = 0.5
+) -> str | None:
+    """Last future date that still looks like a real billboard.
+
+    Beyond roughly a week ahead the rows are advance sales for one-off events,
+    and the film count collapses -- 24 a day to 3. Anything past this date will
+    keep growing as those dates fill in, so it must not be compared with today.
+    """
+    cutoff = today_movies * ratio
+    last = None
+    for row in depth_rows:
+        if row["movies"] < cutoff:
+            break
+        last = row["show_date"]
+    return last
+
+
 def _verdict(delta_pct: float, *, band_pct: float) -> str:
     if abs(delta_pct) <= band_pct:
         return "typical"
@@ -233,6 +339,166 @@ def _metric_block(
     return {"value": value, "baseline": trailing}
 
 
+def _group(rows: Iterable[Any], key: str = "movie_id") -> dict[int, list[Any]]:
+    out: dict[int, list[Any]] = {}
+    for r in rows:
+        out.setdefault(r[key], []).append(r)
+    return out
+
+
+def build_movies_section(
+    db: Database, *, show_date: str, cfg: Config, series_dates: Sequence[str]
+) -> dict[str, Any]:
+    """The per-film section: what is playing, what moved, what is new, what is coming."""
+    rows = queries.by_movie(db, show_date=show_date)
+    total = sum(r["screenings"] for r in rows)
+
+    formats = _group(queries.movie_screen_type(db, show_date=show_date))
+    langs = _group(queries.movie_language(db, show_date=show_date))
+    wow = {r["movie_id"]: r for r in queries.movie_week_over_week(db, show_date=show_date)}
+    debuts = {r["movie_id"]: r for r in queries.movie_debuts(db, show_date=show_date)}
+    series: dict[int, dict[str, int]] = {}
+    for r in queries.movie_series(db, show_date=show_date, window_days=cfg.movies_series_days):
+        series.setdefault(r["movie_id"], {})[r["show_date"]] = r["count"]
+
+    data_floor = next(iter(debuts.values()))["data_floor"] if debuts else None
+    rotation = rotation_date(show_date, weekday=cfg.billboard_rotation_weekday)
+    compare_date = (
+        dt.date.fromisoformat(show_date) - dt.timedelta(days=7)
+    ).isoformat()
+    # With under a week of history every film would look "departed" and every
+    # comparison would be against nothing. Say so rather than publish noise.
+    has_prior = data_floor is not None and compare_date >= data_floor
+
+    films: list[dict[str, Any]] = []
+    for r in rows:
+        mid = r["movie_id"]
+        d = debuts.get(mid)
+        status, censored = movie_status(
+            release_date=r["release_date"],
+            debut_date=d["debut_date"] if d else None,
+            rotation=rotation,
+            data_floor=data_floor,
+            preview_lead_days=cfg.billboard_preview_lead_days,
+        )
+        n = r["screenings"]
+        # A percentage off a handful of screenings is not a fact about a film.
+        show_pct = n >= cfg.movies_min_screenings_for_pct
+        fmt_items = breakdown(
+            [(x["key"], screen_type_label(x["key"]), x["count"]) for x in formats.get(mid, [])]
+        )
+        lang_items = breakdown(
+            [(x["key"], language_label(x["key"]), x["count"]) for x in langs.get(mid, [])]
+        )
+        w = wow.get(mid)
+        prev = w["prev_screenings"] if w else 0
+        films.append({
+            "movie_id": mid,
+            "title": (r["title"] or "").strip(),
+            "rating": r["rating"],
+            "duration_min": r["duration_min"],
+            "genres": [g for g in (normalize_genre(t) for t in (r["genre"] or "").split(",")) if g],
+            "poster_url": r["poster_url"],
+            "distributor": r["distributor"],
+            "release_date": None if censored else r["release_date"],
+            "status": status,
+            "start_unknown": censored,
+            "screenings": n,
+            "pct": r["pct"],
+            "theaters": r["theaters"],
+            "auditoriums": r["auditoriums"],
+            "screens_per_theater": round(r["auditoriums"] / r["theaters"], 1)
+            if r["theaters"] else None,
+            "premium": r["premium"],
+            "premium_pct": round(100.0 * r["premium"] / n, 1) if (show_pct and n) else None,
+            "show_pct": show_pct,
+            "week_over_week": None if not has_prior else {
+                "prev_screenings": prev,
+                "prev_theaters": w["prev_theaters"] if w else 0,
+                "delta_pct": wow_delta(n, prev),
+            },
+            "formats": {"total": n, "basis": "screenings", "items": fmt_items,
+                        **format_headline(fmt_items)},
+            "languages": {"total": n, "basis": "screenings", "items": lang_items,
+                          "single": len(lang_items) == 1},
+            "series": align_series(series.get(mid, {}), series_dates),
+        })
+
+    # Per film, format is sparse -- most play only 2D. Per format, films are
+    # concentrated, and that is the finding worth showing: the premium circuit
+    # today is one blockbuster plus a single IMAX title.
+    owners: dict[str, dict[str, Any]] = {}
+    for mid, items in formats.items():
+        title = next((f["title"] for f in films if f["movie_id"] == mid), None)
+        for x in items:
+            if x["key"] == "2D":
+                continue
+            o = owners.setdefault(x["key"], {"key": x["key"],
+                                             "label": screen_type_label(x["key"]),
+                                             "count": 0, "films": []})
+            o["count"] += x["count"]
+            o["films"].append({"title": title, "count": x["count"]})
+    for o in owners.values():
+        o["films"].sort(key=lambda f: -f["count"])
+    format_owners = sorted(owners.values(), key=lambda o: -o["count"])
+
+    depth = [dict(r) for r in queries.forward_billboard_depth(
+        db, show_date=show_date, horizon_days=cfg.movies_coming_soon_days)]
+    reliable_through = full_billboard_through(depth, len(rows))
+    soon = []
+    for r in queries.coming_soon(db, show_date=show_date,
+                                 horizon_days=cfg.movies_coming_soon_days):
+        soon.append({
+            "movie_id": r["movie_id"],
+            "title": (r["title"] or "").strip(),
+            "poster_url": r["poster_url"],
+            "distributor": r["distributor"],
+            "rating": r["rating"],
+            "debut_date": r["debut_date"],
+            "debut_screenings": r["debut_screenings"],
+            "debut_theaters": r["debut_theaters"],
+            # Past the reliable window these are advance sales for one-off
+            # events, and their numbers will keep growing.
+            "presale_only": bool(reliable_through and r["debut_date"] > reliable_through),
+        })
+
+    departed = [] if not has_prior else [
+        {"movie_id": r["movie_id"], "title": (r["title"] or "").strip(),
+         "poster_url": r["poster_url"], "prev_screenings": r["prev_screenings"],
+         "prev_theaters": r["prev_theaters"], "last_show_date": r["last_show_date"]}
+        for r in queries.departed_movies(db, show_date=show_date)
+    ]
+
+    return {
+        "basis": "screenings",
+        "total_screenings": total,
+        "film_count": len(films),
+        "card_limit": cfg.movies_card_limit,
+        "series_dates": list(series_dates),
+        "rotation": {
+            "date": rotation,
+            "label": date_label_es(rotation),
+            "preview_lead_days": cfg.billboard_preview_lead_days,
+            "new_count": sum(1 for f in films if f["status"] == "new"),
+            "start_unknown_count": sum(1 for f in films if f["start_unknown"]),
+            "data_floor": data_floor,
+        },
+        "week_over_week": {
+            "compare_date": compare_date if has_prior else None,
+            "available": has_prior,
+        },
+        "concentration": concentration([f["pct"] for f in films]),
+        "films": films,
+        "departed": departed,
+        "format_owners": format_owners,
+        "coming_soon": {
+            "horizon_days": cfg.movies_coming_soon_days,
+            "reliable_through": reliable_through,
+            "rows": soon,
+        },
+    }
+
+
 def build_snapshot(db: Database, *, show_date: str, cfg: Config, top_n: int = 10) -> dict[str, Any]:
     """Assemble the whole snapshot for one day."""
     head = queries.headline(db, show_date=show_date)
@@ -307,6 +573,12 @@ def build_snapshot(db: Database, *, show_date: str, cfg: Config, top_n: int = 10
             "auditoriums": block("auditoriums", head["auditoriums"]),
         },
         "history": history,
+        # Per-film series share the headline sparklines' date axis, so the two
+        # read against each other and there is only one axis to reason about.
+        "movies": build_movies_section(
+            db, show_date=show_date, cfg=cfg,
+            series_dates=[d["show_date"] for d in history],
+        ),
         "breakdowns": {
             "screen_type": {
                 "total": screenings_total, "basis": "screenings",

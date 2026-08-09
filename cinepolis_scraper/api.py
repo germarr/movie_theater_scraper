@@ -64,6 +64,8 @@ query Movies($countryId: String!, $category: String, $cinemas: String, $limit: I
       node {
         id name originalName rating ratingDescription
         genre synopsis length languages formats
+        distributor releaseDate
+        media { type code resource sizes { small medium large } }
       }
     }
   }
@@ -270,6 +272,20 @@ class ApiClient:
                 "cinemas": cinema_slug,
                 "limit": 100,
             },
+            "query": _MOVIES_QUERY,
+        })
+
+    async def fetch_catalog(self, *, category: str = "now-playing", limit: int = 100) -> dict:
+        """The national movie catalog, not scoped to a cinema.
+
+        `cinemas` is optional on this operation, and omitting it returns every
+        title in the country in one request -- which is all we need for the
+        artwork and release dates, rather than 500 per-theater calls.
+        `category` is "now-playing" or "coming-soon".
+        """
+        return await self._post(MOVIES_URL, {
+            "operationName": "Movies",
+            "variables": {"countryId": "MX", "category": category, "limit": limit},
             "query": _MOVIES_QUERY,
         })
 

@@ -1,0 +1,16 @@
+{# A bar strip over `spark` (list of ints), last bar highlighted.
+
+   Bars are scaled lo..hi into 20..100% of the box so a flat series still reads
+   as bars rather than a solid block. Params: `spark`, optional `height`
+   (a Tailwind h-* class). #}
+{% if spark %}
+  {% set lo = spark | min %}
+  {% set hi = spark | max %}
+  {% set span = (hi - lo) or 1 %}
+  <div class="flex {{ height | default('h-8') }} items-end gap-px" aria-hidden="true">
+    {% for n in spark %}
+      <div class="flex-1 rounded-sm {{ 'bg-indigo-500 dark:bg-indigo-400' if loop.last else 'bg-slate-200 dark:bg-slate-700' }}"
+           style="height: {{ 20 + 80 * (n - lo) / span }}%"></div>
+    {% endfor %}
+  </div>
+{% endif %}
