@@ -1,16 +1,35 @@
-# Cinépolis MX Scraper
+# Mexican Cinema Scraper
 
-Daily scraper for Cinépolis Mexico. Calls the site's own GraphQL API
-directly (bypassing Cloudflare via `curl_cffi` Chrome TLS impersonation
-and the SPA's static `x-apikey`) to collect:
+Daily scraper for Mexico's two largest cinema chains, calling each site's own
+API directly to collect:
 
-- **Theaters** — every Cinépolis cinema in Mexico with city, state, coordinates
-- **Movie catalog** — today's movies playing at each theater with formats + languages
-- **Showtimes (opt-in)** — per-showing datetime, format, language, screen for
-  the next ~16-25 days per theater
+- **Theaters** — every cinema with city, state, coordinates
+- **Movie catalog** — movies playing at each theater with formats + languages
+- **Showtimes (opt-in)** — per-showing datetime, format, language, screen
+
+| | Cinépolis | Cinemex |
+|---|---|---|
+| Transport | GraphQL behind Cloudflare | plain REST JSON |
+| Auth | `x-apikey`, auto-refreshed via headed Playwright on 401 | static `X-API-Consumer-Key` |
+| Theaters | 501 | 279 |
+| Forward window | ~16-25 days | ~6 weeks incl. pre-sales |
+| Defences needed | TLS impersonation, batching, session recycling | keep concurrency ≲ 8 |
+
+Both chains write to **one** SQLite database, distinguished by a `chain`
+column on `theaters` / `movies` / `scrape_runs`. Everything downstream keys on
+the integer `theater_id` / `movie_id`, which stay globally unique, so
+`showings` and `showtimes` need no chain column of their own.
 
 Data lands in local SQLite for later analysis (e.g. with the included
 marimo notebook).
+
+### Adding a third chain
+
+Write a `ChainAdapter` (see `theater_scraper/chains/base.py`) exposing
+`discover_theaters` / `scrape_catalog` / `scrape_showtimes`, drop it in
+`theater_scraper/chains/<name>/`, and register it in `chains/__init__.py`.
+The retry, circuit-breaker, session-recycling, batching and database layers
+are chain-agnostic and need no changes.
 
 ## Setup
 
@@ -23,15 +42,24 @@ uv run playwright install chromium
 ## Run
 
 ```bash
-# Full scrape — catalog only, all theaters
+# Full scrape — catalog only, all theaters (defaults to Cinépolis)
 uv run python main.py
 
 # Catalog + per-showing times (opt-in)
 uv run python main.py --showtimes
+
+# The other chain
+uv run python main.py --chain cinemex --showtimes
 ```
 
+`--chain` also picks that chain's tuned defaults for concurrency, batch size,
+batch sleep and session recycling, since Cinépolis needs Cloudflare defences
+that would only waste time against Cinemex. An explicit flag or `CINEPOLIS_*`
+env var still overrides them.
+
 No browser windows open under normal operation. Data lands in
-`data/cinepolis.db`. Logs stream to stderr and `logs/scraper.log`.
+`data/cinepolis.db` (both chains — the filename predates the second chain).
+Logs stream to stderr and `logs/scraper.log`.
 
 **Performance:** all runs use batching by default (30 theaters per batch,
 45 s pause between batches) so sustained load stays below Cloudflare's
@@ -127,6 +155,14 @@ so both need to be absolute:
 0 11 * * * cd $REPO && $UV run python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
 ```
 
+Cinemex is not yet installed in cron. A full run is ~2 minutes (279 cinemas,
+no rate-limit pauses), so it fits comfortably before the snapshot rebuild:
+
+```
+# Cinemex catalog + showtimes
+30 10 * * * cd $REPO && $UV run python main.py --chain cinemex --showtimes >> logs/cinemex.log 2>&1
+```
+
 Not currently installed — enable if you want automated seat data:
 
 ```
@@ -162,8 +198,13 @@ snapshot cron in `caffeinate` or leave the machine plugged in with
 
 Tables:
 
-- `theaters` — one row per Cinépolis theater
-- `movies` — one row per movie currently in circulation
+- `theaters` — one row per theater; `UNIQUE(chain, external_id)`
+- `movies` — one row per movie currently in circulation, per chain;
+  `UNIQUE(chain, external_id)`. The same film playing at both chains is two
+  rows — there is no cross-chain film identity yet.
+  `director` / `cast_list` / `country` / `year` are Cinemex-only (Cinépolis's
+  API doesn't publish them); `release_date` is Cinépolis-only (Cinemex's
+  `date_created` is a CMS stamp, not a release date).
 - `showings` — one (theater, movie, date) row with `formats` and `languages`
   as CSV; today only
 - `showtimes` — **opt-in via `--showtimes` flag**; one row per actual
