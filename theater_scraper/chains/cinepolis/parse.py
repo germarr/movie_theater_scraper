@@ -11,7 +11,7 @@ import json
 import re
 from typing import List
 
-from .models import Movie, Showing, Showtime, Theater
+from ...models import Movie, Showing, Showtime, Theater
 
 _BASE = "https://cinepolis.com"
 

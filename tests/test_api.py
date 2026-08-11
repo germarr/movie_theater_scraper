@@ -5,7 +5,7 @@ specific status-code sequences deterministically.
 """
 import pytest
 
-from theater_scraper.api import ApiClient, CircuitOpenError
+from theater_scraper.chains.cinepolis.api import ApiClient, CircuitOpenError
 
 
 class _FakeResponse:
@@ -19,13 +19,20 @@ class _FakeResponse:
 
 
 class _FakeSession:
-    """Feeds successive responses off a queue."""
+    """Feeds successive responses off a queue.
+
+    Mirrors curl_cffi's `session.request(method, url, ...)`, which is what
+    `BaseApiClient` drives so that GraphQL POSTs and REST GETs share one
+    retry/circuit-breaker path.
+    """
     def __init__(self, responses):
         self._responses = list(responses)
         self.calls = 0
+        self.methods: list[str] = []
 
-    async def post(self, url, json=None, headers=None):
+    async def request(self, method, url, headers=None, **kwargs):
         self.calls += 1
+        self.methods.append(method)
         if self._responses:
             return self._responses.pop(0)
         return _FakeResponse(500)
@@ -96,7 +103,7 @@ async def test_maybe_recycle_at_threshold_recreates_session_and_resets_count(mon
 
     # Prevent the real curl_cffi AsyncSession from actually being created
     # in this unit test — just replace with another fake.
-    from theater_scraper import api as api_mod
+    from theater_scraper.core import http as api_mod
     class _Factory:
         def __call__(self, *a, **kw):
             return _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(10)])
@@ -119,7 +126,7 @@ async def test_recycle_does_not_reset_429_counter():
     assert api._consecutive_429 >= 2
     before = api._consecutive_429
     # Recycle
-    from theater_scraper import api as api_mod
+    from theater_scraper.core import http as api_mod
     import pytest as _pt
     class _F:
         def __call__(self, *a, **kw):

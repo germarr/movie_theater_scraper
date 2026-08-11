@@ -14,13 +14,14 @@ import asyncio
 import datetime as dt
 import logging
 import logging.handlers
+import os
 import random
 import sys
 from pathlib import Path
 
 import structlog
 
-from .api import ApiClient, CircuitOpenError
+from .core.http import BaseApiClient, CircuitOpenError
 from .progress import (
     Progress,
     is_stderr_tty,
@@ -28,13 +29,10 @@ from .progress import (
     set_progress,
     sleep_with_countdown,
 )
-from .apikey import ApiKeyStore
+from .chains import CHAIN_NAMES, ChainAdapter, get_adapter
 from .config import Config
 from .db import Database
-from .discovery import discover_theaters
 from .models import Theater
-from .showtimes import scrape_theater_showtimes
-from .theater import scrape_theater_catalog
 
 
 def _configure_logging(cfg: Config, *, tty: bool) -> None:
@@ -82,11 +80,12 @@ log = structlog.get_logger(__name__)
 
 async def _catalog_worker(
     worker_id: int,
-    api: ApiClient,
+    api: BaseApiClient,
     db: Database,
     queue: asyncio.Queue,
     counters: dict,
     *,
+    adapter: ChainAdapter,
     today: str,
     run_id: int,
     attempt: int,
@@ -98,17 +97,18 @@ async def _catalog_worker(
             return
         scraped_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         try:
-            movies, listings = await scrape_theater_catalog(
+            movies, listings = await adapter.scrape_catalog(
                 api, theater, show_date=today,
             )
             for m in movies:
-                db.upsert_movie(m, today=today)
+                db.upsert_movie(m, today=today, chain=adapter.name)
             written = db.replace_showings_for_theater_day(
                 theater_external_id=theater.external_id,
                 show_date=today,
                 showings=listings,
                 run_id=run_id,
                 scraped_at=scraped_at,
+                chain=adapter.name,
             )
             counters["scraped"] += 1
             counters["listings"] += written
@@ -117,6 +117,7 @@ async def _catalog_worker(
                 theater_external_id=theater.external_id,
                 was_empty=(len(movies) == 0),
                 scraped_at=scraped_at,
+                chain=adapter.name,
             )
         except CircuitOpenError:
             # Circuit breaker: propagate past asyncio.gather so the run aborts.
@@ -140,11 +141,12 @@ async def _catalog_worker(
 
 async def _showtimes_worker(
     worker_id: int,
-    api: ApiClient,
+    api: BaseApiClient,
     db: Database,
     queue: asyncio.Queue,
     counters: dict,
     *,
+    adapter: ChainAdapter,
     from_date: str,
     run_id: int,
     attempt: int,
@@ -156,13 +158,14 @@ async def _showtimes_worker(
             return
         scraped_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         try:
-            showtimes = await scrape_theater_showtimes(api, theater)
+            showtimes = await adapter.scrape_showtimes(api, theater)
             written, skipped = db.replace_showtimes_for_theater(
                 theater_external_id=theater.external_id,
                 from_date=from_date,
                 showtimes=showtimes,
                 run_id=run_id,
                 scraped_at=scraped_at,
+                chain=adapter.name,
             )
             counters["scraped"] += 1
             counters["showtimes"] += written
@@ -191,7 +194,7 @@ async def _showtimes_worker(
             queue.task_done()
 
 
-async def _recycle_if_needed(api: ApiClient) -> bool:
+async def _recycle_if_needed(api: BaseApiClient) -> bool:
     """Recycle the session if its budget is spent, announcing it on the bar."""
     from .progress import get_progress
     recycled = await api.maybe_recycle_session()
@@ -201,17 +204,12 @@ async def _recycle_if_needed(api: ApiClient) -> bool:
     return recycled
 
 
-def _apikey_path(cfg: Config) -> Path:
-    """Store the apikey next to the DB by default (same data dir)."""
-    return Path(cfg.db_path).parent / "apikey.txt"
-
-
 async def _run_in_batches(
     worker_fn,
     theaters: list[Theater],
     counters: dict,
     *,
-    api: ApiClient,
+    api: BaseApiClient,
     db: Database,
     batch_size: int,
     batch_sleep_seconds: float,
@@ -270,13 +268,14 @@ async def _run_in_batches(
 
 
 async def _run_passes(
-    api: ApiClient,
+    api: BaseApiClient,
     db: Database,
     catalog_theaters: list[Theater],
     showtimes_theaters: list[Theater],
     counters: dict,
     st_counters: dict,
     *,
+    adapter: ChainAdapter,
     today: str,
     run_id: int,
     concurrency: int,
@@ -313,7 +312,7 @@ async def _run_passes(
         api=api, db=db,
         batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
         concurrency=concurrency, label="catalog",
-        today=today, run_id=run_id, attempt=1,
+        adapter=adapter, today=today, run_id=run_id, attempt=1,
     )
     if progress is not None:
         progress.close()
@@ -335,7 +334,8 @@ async def _run_passes(
             rq.put_nowait(t)
         retry_c = {"scraped": 0, "failed": 0, "listings": 0}
         await _catalog_worker(99, api, db, rq, retry_c,
-                              today=today, run_id=run_id, attempt=2)
+                              adapter=adapter, today=today,
+                              run_id=run_id, attempt=2)
         counters["scraped"] += retry_c["scraped"]
         counters["listings"] += retry_c["listings"]
         counters["failed"] = max(0, counters["failed"] - retry_c["scraped"])
@@ -355,7 +355,7 @@ async def _run_passes(
             api=api, db=db,
             batch_size=batch_size, batch_sleep_seconds=batch_sleep_seconds,
             concurrency=concurrency, label="showtimes",
-            from_date=today, run_id=run_id, attempt=1,
+            adapter=adapter, from_date=today, run_id=run_id, attempt=1,
         )
         if progress is not None:
             progress.close()
@@ -376,7 +376,8 @@ async def _run_passes(
                 rq.put_nowait(t)
             retry_c = {"scraped": 0, "failed": 0, "showtimes": 0, "skipped_unknown_movie": 0}
             await _showtimes_worker(99, api, db, rq, retry_c,
-                                     from_date=today, run_id=run_id, attempt=2)
+                                     adapter=adapter, from_date=today,
+                                     run_id=run_id, attempt=2)
             st_counters["scraped"] += retry_c["scraped"]
             st_counters["showtimes"] += retry_c["showtimes"]
             st_counters["skipped_unknown_movie"] += retry_c["skipped_unknown_movie"]
@@ -393,6 +394,7 @@ async def run(
     with_showtimes: bool = False,
     force_recheck_dark: bool = False,
     skip_fresh: bool = False,
+    chain: str = "cinepolis",
 ) -> int:
     tty = is_stderr_tty()
     _configure_logging(cfg, tty=tty)
@@ -400,14 +402,17 @@ async def run(
     set_progress(progress)
     started_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     today = dt.date.today().isoformat()
+    adapter = get_adapter(chain)
     if tty:
-        progress.print(f"Cinépolis scraper — run started {started_at} (today={today})")
+        progress.print(
+            f"{adapter.name} scraper — run started {started_at} (today={today})"
+        )
 
     db = Database(cfg.db_path)
     db.init_schema()
-    run_id = db.start_run(started_at=started_at)
+    run_id = db.start_run(started_at=started_at, chain=adapter.name)
     log.info(
-        "run.start", run_id=run_id, today=today,
+        "run.start", run_id=run_id, chain=adapter.name, today=today,
         concurrency=cfg.concurrency, limit=limit,
         only_slugs=len(only_slugs) if only_slugs else None,
         only_cities=sorted(only_cities) if only_cities else None,
@@ -415,20 +420,15 @@ async def run(
         with_showtimes=with_showtimes,
     )
 
-    apikey_store = ApiKeyStore(_apikey_path(cfg))
     total = 0
     counters = {"scraped": 0, "failed": 0, "listings": 0}
     st_counters = {"scraped": 0, "failed": 0, "showtimes": 0, "skipped_unknown_movie": 0}
 
     try:
-        async with ApiClient(
-            apikey_store,
-            max_consecutive_429=cfg.max_consecutive_429,
-            recycle_session_after=cfg.recycle_session_after,
-        ) as api:
-            theaters = await discover_theaters(api)
+        async with adapter.client(cfg) as api:
+            theaters = await adapter.discover_theaters(api)
             for t in theaters:
-                db.upsert_theater(t, today=today)
+                db.upsert_theater(t, today=today, chain=adapter.name)
             # Filters
             if only_slugs is not None:
                 discovered = {t.external_id for t in theaters}
@@ -442,7 +442,10 @@ async def run(
             if only_states is not None:
                 state_by_slug = {
                     row["external_id"]: (row["state"] or "").lower()
-                    for row in db.conn.execute("SELECT external_id, state FROM theaters")
+                    for row in db.conn.execute(
+                        "SELECT external_id, state FROM theaters WHERE chain = ?",
+                        (adapter.name,),
+                    )
                 }
                 wanted = {s.lower() for s in only_states}
                 theaters = [
@@ -452,7 +455,7 @@ async def run(
             # Skip theaters known to be "dark" (3+ consecutive empty scrapes,
             # last checked within 7 days). --force-recheck-dark overrides.
             if not force_recheck_dark:
-                dark = db.get_dark_theater_slugs()
+                dark = db.get_dark_theater_slugs(chain=adapter.name)
                 if dark:
                     before = len(theaters)
                     theaters = [t for t in theaters if t.external_id not in dark]
@@ -474,9 +477,9 @@ async def run(
             # 100% fresh but showtimes is partial, we'll do zero catalog
             # calls and only fill the showtime gaps.
             if skip_fresh:
-                catalog_fresh = db.get_fresh_theater_slugs()
+                catalog_fresh = db.get_fresh_theater_slugs(chain=adapter.name)
                 catalog_theaters = [t for t in theaters if t.external_id not in catalog_fresh]
-                st_fresh = db.get_theaters_with_fresh_showtimes()
+                st_fresh = db.get_theaters_with_fresh_showtimes(chain=adapter.name)
                 showtimes_theaters = [t for t in theaters if t.external_id not in st_fresh]
                 log.info(
                     "run.skip_fresh",
@@ -492,7 +495,7 @@ async def run(
             await _run_passes(
                 api, db, catalog_theaters, showtimes_theaters,
                 counters, st_counters,
-                today=today, run_id=run_id,
+                adapter=adapter, today=today, run_id=run_id,
                 concurrency=cfg.concurrency,
                 batch_size=cfg.batch_size,
                 batch_sleep_seconds=cfg.batch_sleep_seconds,
@@ -599,7 +602,11 @@ def _load_slugs(path: str) -> set[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="cinepolis-scraper")
+    parser = argparse.ArgumentParser(prog="theater-scraper")
+    parser.add_argument(
+        "--chain", choices=CHAIN_NAMES, default="cinepolis",
+        help="which cinema chain to scrape (default: cinepolis)",
+    )
     parser.add_argument(
         "--limit", type=int, default=None,
         help="only scrape the first N discovered theaters (for smoke tests)",
@@ -677,6 +684,21 @@ def main() -> int:
         overrides["max_consecutive_429"] = args.max_consecutive_429
     if args.recycle_after is not None:
         overrides["recycle_session_after"] = args.recycle_after
+
+    # Chain defaults fill in only what the operator hasn't spoken to. The
+    # Config defaults are Cinepolis's Cloudflare settings, and applying them
+    # to Cinemex would spend 45-second pauses defending against a rate limit
+    # that isn't there -- but an explicit flag or env var still wins.
+    chain_defaults = get_adapter(args.chain).defaults
+    for field, env_var in (
+        ("concurrency", "CINEPOLIS_CONCURRENCY"),
+        ("batch_size", "CINEPOLIS_BATCH_SIZE"),
+        ("batch_sleep_seconds", "CINEPOLIS_BATCH_SLEEP"),
+        ("recycle_session_after", "CINEPOLIS_RECYCLE_AFTER"),
+    ):
+        if env_var not in os.environ and field not in overrides:
+            overrides[field] = getattr(chain_defaults, field)
+
     if overrides:
         cfg = Config(**{**cfg.__dict__, **overrides})
 
@@ -689,6 +711,7 @@ def main() -> int:
         with_showtimes=args.showtimes,
         force_recheck_dark=args.force_recheck_dark,
         skip_fresh=args.skip_fresh,
+        chain=args.chain,
     ))
 
 

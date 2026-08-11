@@ -6,7 +6,7 @@ checked against the live CDN before being encoded here.
 """
 import json
 
-from theater_scraper.parse import _release_date, parse_movies_data, poster_url_from_media
+from theater_scraper.chains.cinepolis.parse import _release_date, parse_movies_data, poster_url_from_media
 
 # The real shape, from tests/fixtures/movies_catalog.json.
 SPIDER_MEDIA = [

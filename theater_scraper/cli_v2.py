@@ -18,10 +18,9 @@ import random
 
 import structlog
 
-from .api import ApiClient, CircuitOpenError
-from .apikey import ApiKeyStore
+from .chains.cinepolis.api import ApiClient, CircuitOpenError
+from .chains.cinepolis.apikey import ApiKeyStore
 from .cli import (
-    _apikey_path,
     _configure_logging,
     _load_slugs,
     _run_in_batches,
@@ -29,9 +28,9 @@ from .cli import (
 )
 from .config import Config
 from .db import Database
-from .discovery import discover_theaters
+from .chains.cinepolis.adapter import CinepolisAdapter
 from .models import Theater
-from .parse import parse_movies_data
+from .chains.cinepolis.parse import parse_movies_data
 from .progress import (
     Progress,
     is_stderr_tty,
@@ -74,7 +73,7 @@ async def run(
         only_states=sorted(only_states) if only_states else None,
     )
 
-    apikey_store = ApiKeyStore(_apikey_path(cfg))
+    apikey_store = ApiKeyStore(Path(cfg.db_path).parent / "apikey.txt")
     total = 0
     counters = {"scraped": 0, "failed": 0, "listings": 0}  # unused in v2
     st_counters = {"scraped": 0, "failed": 0, "showtimes": 0,
@@ -88,7 +87,7 @@ async def run(
             recycle_session_after=cfg.recycle_session_after,
         ) as api:
             # Discovery — one call, all theaters
-            theaters = await discover_theaters(api)
+            theaters = await CinepolisAdapter().discover_theaters(api)
             for t in theaters:
                 db.upsert_theater(t, today=today)
 
