@@ -1,0 +1,225 @@
+[
+ {
+  "id": 1,
+  "name": "Aguascalientes",
+  "lat": 21.923739,
+  "lng": -102.297856,
+  "platinum": false,
+  "area": {
+   "id": 1,
+   "name": "Aguascalientes"
+  },
+  "state": {
+   "id": 1,
+   "name": "Aguascalientes"
+  },
+  "info": {
+   "address": "Indepencia No. 2351, Col. Trojes De Alonso, Aguascalientes, Aguascalientes.",
+   "phone": "0155-5257-6969",
+   "neighborhood": "",
+   "hours": "",
+   "description": "",
+   "facebook_url": null,
+   "twitter_url": null,
+   "instagram_url": null,
+   "footer_msg": "",
+   "coming_soon_text": "",
+   "jobs_form": "",
+   "map_image": "//statics.cinemex.com/uploads/cms/cinemas/1-map.jpg",
+   "map_link": "https://www.google.com/maps/search/?api=1&query=21.923739,-102.297856&query_place_id=ChIJeTcpqKHvKYQRm86KHa6078E"
+  },
+  "candybar": false,
+  "includeQr": true,
+  "market": false,
+  "image": "",
+  "status": "open",
+  "maintenance_message": "",
+  "attributes": [
+   "3d"
+  ],
+  "alt_cinemas": []
+ },
+ {
+  "id": 197,
+  "name": "Altabrisa Platino",
+  "lat": 17.967486,
+  "lng": -92.939403,
+  "platinum": true,
+  "area": {
+   "id": 74,
+   "name": "Villahermosa"
+  },
+  "state": {
+   "id": 27,
+   "name": "Tabasco"
+  },
+  "info": {
+   "address": "Periférico Carlos Pellicer Cámara N°129, Col. 1ro De Mayo C.P. 86190, Villa Hermosa Tabasco.",
+   "phone": "0155-5257-6969",
+   "neighborhood": "",
+   "hours": "",
+   "description": "",
+   "facebook_url": null,
+   "twitter_url": null,
+   "instagram_url": null,
+   "footer_msg": "",
+   "coming_soon_text": "",
+   "jobs_form": "",
+   "map_image": "//statics.cinemex.com/uploads/cms/cinemas/197-map.jpg",
+   "map_link": "https://www.google.com/maps/search/?api=1&query=17.967486,-92.939403&query_place_id=ChIJmyCgMGPX7YURtoq9CVUqWxU"
+  },
+  "candybar": false,
+  "includeQr": true,
+  "market": false,
+  "image": "",
+  "status": "open",
+  "maintenance_message": "",
+  "attributes": [
+   "3d",
+   "platinum"
+  ],
+  "alt_cinemas": [
+   {
+    "id": 196,
+    "name": "Altabrisa",
+    "platinum": false
+   }
+  ]
+ },
+ {
+  "id": 382,
+  "name": "Ambar Fashion Mall Platino",
+  "lat": 16.744715,
+  "lng": -93.072865,
+  "platinum": true,
+  "area": {
+   "id": 92,
+   "name": "Tuxtla"
+  },
+  "state": {
+   "id": 32,
+   "name": "Chiapas"
+  },
+  "info": {
+   "address": "Carretera Tuxtla - Chiapa de Corzo No. 651, esquina Boulevard Salomón Gonzales Blanco",
+   "phone": "+0155 52576969",
+   "neighborhood": "",
+   "hours": "",
+   "description": "",
+   "facebook_url": null,
+   "twitter_url": null,
+   "instagram_url": null,
+   "footer_msg": "",
+   "coming_soon_text": "",
+   "jobs_form": "",
+   "map_image": "//statics.cinemex.com/uploads/cms/cinemas/382-map.jpg",
+   "map_link": "https://www.google.com/maps/search/?api=1&query=16.744715,-93.072865&query_place_id=ChIJFwvVgKAn7YURHFe_IfiDaoQ"
+  },
+  "candybar": false,
+  "includeQr": true,
+  "market": false,
+  "image": "",
+  "status": "open",
+  "maintenance_message": "",
+  "attributes": [
+   "platinum"
+  ],
+  "alt_cinemas": [
+   {
+    "id": 380,
+    "name": "Ambar Fashion Mall",
+    "platinum": false
+   }
+  ]
+ },
+ {
+  "id": 86,
+  "name": "Altavista",
+  "lat": 19.349047,
+  "lng": -99.189989,
+  "platinum": false,
+  "area": {
+   "id": 20,
+   "name": "Sur"
+  },
+  "state": {
+   "id": 8,
+   "name": "CDMX y Área Metropolitana"
+  },
+  "info": {
+   "address": "Calzada Desierto De Los Leones No.52, Col. San Ángel, México D.F.",
+   "phone": "5552576969",
+   "neighborhood": "",
+   "hours": "",
+   "description": "",
+   "facebook_url": null,
+   "twitter_url": null,
+   "instagram_url": null,
+   "footer_msg": "",
+   "coming_soon_text": "",
+   "jobs_form": "",
+   "map_image": "//statics.cinemex.com/uploads/cms/cinemas/86-map.jpg",
+   "map_link": "https://www.google.com/maps/search/?api=1&query=19.349047,-99.189989&query_place_id=ChIJn10gWh0A0oURZrOP4af-wBU"
+  },
+  "candybar": false,
+  "includeQr": true,
+  "market": false,
+  "image": "",
+  "status": "open",
+  "maintenance_message": "",
+  "attributes": [
+   "3d",
+   "art"
+  ],
+  "alt_cinemas": []
+ },
+ {
+  "id": 75,
+  "name": "Antara Market",
+  "lat": 19.438892,
+  "lng": -99.203219,
+  "platinum": false,
+  "area": {
+   "id": 19,
+   "name": "Poniente"
+  },
+  "state": {
+   "id": 8,
+   "name": "CDMX y Área Metropolitana"
+  },
+  "info": {
+   "address": "Av. Ejercito Nacional No. 843-B, Col. Granada D.F.",
+   "phone": "5552576969",
+   "neighborhood": "",
+   "hours": "",
+   "description": "",
+   "facebook_url": null,
+   "twitter_url": null,
+   "instagram_url": null,
+   "footer_msg": "",
+   "coming_soon_text": "",
+   "jobs_form": "",
+   "map_image": "//statics.cinemex.com/uploads/cms/cinemas/75-map.jpg",
+   "map_link": "https://www.google.com/maps/search/?api=1&query=19.438892,-99.203219&query_place_id=ChIJs4nT1xoC0oURRpC7xl0_Pbg"
+  },
+  "candybar": false,
+  "includeQr": true,
+  "market": true,
+  "image": "",
+  "status": "open",
+  "maintenance_message": "",
+  "attributes": [
+   "3d",
+   "cx",
+   "premium",
+   "market"
+  ],
+  "alt_cinemas": [
+   {
+    "id": 76,
+    "name": "Antara Platino",
+    "platinum": true
+   }
+  ]
+ }
+]

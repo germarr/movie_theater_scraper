@@ -1,0 +1,228 @@
+[
+ {
+  "id": 72426,
+  "name": "El final de la Calle Oak",
+  "score": 0,
+  "cover": "//statics.cinemex.com/movie_posters/movie_posters/1786145806-28c4ac62a93fdd93-200x295.jpg",
+  "type": [
+   "preview"
+  ],
+  "info": {
+   "sinopsis": "Tras un misterioso evento cósmico que arranca a la calle Oak de los suburbios y transporta el vecindario a un lugar desconocido, la familia Platt pronto descubre que su supervivencia depende de mantenerse unida mientras intenta orientarse en un entorno ahora irreconocible.",
+   "original_title": "The End of Oak Street",
+   "director": "David Robert Mitchell",
+   "cast": "Anne Hathaway - Denise, Ewan McGregor - Greg, Maisy Stella - Audrey, Christina Convery - Brian",
+   "country": "Estados Unidos",
+   "genre": [
+    "Acción",
+    "Ciencia Ficcion"
+   ],
+   "rating": "TBC",
+   "year": "2026",
+   "duration": "TBC",
+   "trailer": "https://www.youtube.com/watch?v=kXOIjLnMATg",
+   "imdb_url": "",
+   "distributor": "Warner Brothers Pictures"
+  },
+  "attributes": [],
+  "parent_id": null,
+  "poster_small": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_small.jpeg",
+  "poster_medium": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_medium.jpeg",
+  "poster_big": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster.jpeg",
+  "poster": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster.jpeg",
+  "poster_gif": null,
+  "poster_mp4": null,
+  "poster_featured": null,
+  "poster_featured_web": null,
+  "featured_bg": "//statics.cinemex.com/movie_posters/movie_posters/1786145806-28c4ac62a93fdd93-750x1125.jpg",
+  "url": "//cinemex.com/pelicula/72426/el-final-de-la-calle-oak",
+  "featured": true,
+  "featured_text": "",
+  "display_title": false,
+  "spotlight": false,
+  "ribbons": [
+   {
+    "label": "Pre-estreno",
+    "bgcolor": "##fff",
+    "textcolor": "##000"
+   }
+  ],
+  "date_created": "2026-08-06",
+  "popularity": 23,
+  "colors": {
+   "traditional": {
+    "accent": null,
+    "background": null,
+    "text": null,
+    "button_text": null
+   }
+  },
+  "extra": {
+   "fb_pixels": [
+    "2019958738257977"
+   ]
+  },
+  "position": 450,
+  "images": {
+   "poster": {
+    "jpeg": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster.jpeg",
+    "webp": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster.webp",
+    "avif": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster.avif"
+   },
+   "poster_medium": {
+    "jpeg": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_medium.jpeg",
+    "webp": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_medium.webp",
+    "avif": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_medium.avif"
+   },
+   "poster_small": {
+    "jpeg": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_small.jpeg",
+    "webp": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_small.webp",
+    "avif": "https://statics.cinemex.com/uploads/cms/movie_posters/1786145806-28c4ac62a93fdd93-poster_small.avif"
+   }
+  },
+  "versions": [],
+  "label": ""
+ },
+ {
+  "id": 71757,
+  "name": "Toy Story 5",
+  "score": 0,
+  "cover": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-200x295.jpg",
+  "type": [],
+  "info": {
+   "sinopsis": "Los juguetes están de regreso y esta vez, el propósito de jugar de Buzz Lightyear, Woody, Jessie y el resto del grupo se ve amenazado cuando se enfrentan a Lilypad, una nueva tableta que llega con sus propias ideas disruptivas sobre lo que es mejor para su niña, Bonnie. ¿Volverá el juego a ser como antes?",
+   "original_title": "Toy Story 5",
+   "director": "McKenna Harris, Andrew Stanton",
+   "cast": "Keanu Reeves, Tom Hanks, Annie Potts, Bonnie Hunt",
+   "country": "Estados Unidos",
+   "genre": [
+    "Animación",
+    "Aventura",
+    "Comedia",
+    "Familiar"
+   ],
+   "rating": "A",
+   "year": "2026",
+   "duration": "1h 42m",
+   "trailer": "https://www.youtube.com/watch?v=MLNvqEnX-4Y",
+   "imdb_url": "",
+   "distributor": "The Walt Disney Company"
+  },
+  "attributes": [],
+  "parent_id": null,
+  "poster_small": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-360x540.jpg",
+  "poster_medium": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-750x1125.jpg",
+  "poster_big": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-1080x1620.jpg",
+  "poster": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-1080x1620.jpg",
+  "poster_gif": null,
+  "poster_mp4": null,
+  "poster_featured": null,
+  "poster_featured_web": null,
+  "featured_bg": "//statics.cinemex.com/movie_posters/02M1pUn4glS508I-750x1125.jpg",
+  "url": "//cinemex.com/pelicula/71757/toy-story-5",
+  "featured": false,
+  "featured_text": "",
+  "display_title": false,
+  "spotlight": false,
+  "ribbons": [],
+  "date_created": "2026-05-26",
+  "popularity": 4,
+  "colors": {
+   "traditional": {
+    "accent": null,
+    "background": null,
+    "text": null,
+    "button_text": null
+   }
+  },
+  "extra": {
+   "fb_pixels": [
+    ""
+   ]
+  },
+  "position": 450,
+  "images": {
+   "poster": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/02M1pUn4glS508I-1080x1620.jpg"
+   },
+   "poster_medium": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/02M1pUn4glS508I-750x1125.jpg"
+   },
+   "poster_small": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/02M1pUn4glS508I-360x540.jpg"
+   }
+  },
+  "versions": [],
+  "label": ""
+ },
+ {
+  "id": 71994,
+  "name": "Minions & Monstruos",
+  "score": 0,
+  "cover": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-200x295.jpg",
+  "type": [],
+  "info": {
+   "sinopsis": "Se trata de un relato disparatado, absurdo y sorprendentemente “verídico” sobre la forma en que los Minions irrumpieron en Hollywood, alcanzaron la fama como supercelebridades, lo arruinaron todo a su paso, liberaron criaturas monstruosas por todo el planeta y, finalmente, tuvieron que aliarse para intentar arreglar el desastre monumental que ellos mismos provocaron.",
+   "original_title": "Minions & Monstruos",
+   "director": "Pierre Coffin",
+   "cast": "Zoey Deutch, Christoph Waltz, Jeff Bridges",
+   "country": "Estados Unidos",
+   "genre": [
+    "Animación",
+    "Comedia"
+   ],
+   "rating": "A",
+   "year": "2026",
+   "duration": "1h 24m",
+   "trailer": "https://www.youtube.com/watch?v=a-EzTr9pNEA",
+   "imdb_url": "",
+   "distributor": "Universal Pictures"
+  },
+  "attributes": [],
+  "parent_id": null,
+  "poster_small": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-360x540.jpg",
+  "poster_medium": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-750x1125.jpg",
+  "poster_big": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-1080x1620.jpg",
+  "poster": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-1080x1620.jpg",
+  "poster_gif": null,
+  "poster_mp4": null,
+  "poster_featured": null,
+  "poster_featured_web": null,
+  "featured_bg": "//statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-750x1125.jpg",
+  "url": "//cinemex.com/pelicula/71994/minions-monstruos",
+  "featured": false,
+  "featured_text": "",
+  "display_title": false,
+  "spotlight": false,
+  "ribbons": [],
+  "date_created": "2026-06-13",
+  "popularity": 6,
+  "colors": {
+   "traditional": {
+    "accent": null,
+    "background": null,
+    "text": null,
+    "button_text": null
+   }
+  },
+  "extra": {
+   "fb_pixels": [
+    ""
+   ]
+  },
+  "position": 450,
+  "images": {
+   "poster": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-1080x1620.jpg"
+   },
+   "poster_medium": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-750x1125.jpg"
+   },
+   "poster_small": {
+    "jpeg": "https://statics.cinemex.com/movie_posters/ppuchYNHS5uXHVE-360x540.jpg"
+   }
+  },
+  "versions": [],
+  "label": ""
+ }
+]
