@@ -29,6 +29,12 @@ class Movie:
     # Actual theatrical release date (YYYY-MM-DD), from the API. Not to be
     # confused with when we first saw the title -- see movies.release_date.
     release_date: str | None = None
+    # Only Cinemex publishes these, and it does so in the same billboard
+    # response, so they cost nothing extra. Always None for Cinepolis.
+    director: str | None = None
+    cast_list: str | None = None
+    country: str | None = None
+    year: str | None = None
 
 
 @dataclass

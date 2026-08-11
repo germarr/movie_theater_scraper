@@ -3,10 +3,19 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import structlog
+
+log = structlog.get_logger(__name__)
+
 SCHEMA = """
+-- `chain` namespaces external_id: Cinepolis slugs ("cinepolis-ajusco-cdmx")
+-- and Cinemex numeric ids ("1") are only unique *within* a chain, so every
+-- natural key here is (chain, external_id). The integer `id` stays globally
+-- unique, which is why showings/showtimes need no chain column of their own.
 CREATE TABLE IF NOT EXISTS theaters (
     id                        INTEGER PRIMARY KEY,
-    external_id               TEXT UNIQUE,
+    chain                     TEXT NOT NULL DEFAULT 'cinepolis',
+    external_id               TEXT NOT NULL,
     name                      TEXT NOT NULL,
     city                      TEXT,
     state                     TEXT,
@@ -17,12 +26,14 @@ CREATE TABLE IF NOT EXISTS theaters (
     first_seen_date           TEXT NOT NULL,
     last_seen_date            TEXT NOT NULL,
     consecutive_empty_scrapes INTEGER NOT NULL DEFAULT 0,
-    last_scrape_at            TEXT
+    last_scrape_at            TEXT,
+    UNIQUE(chain, external_id)
 );
 
 CREATE TABLE IF NOT EXISTS movies (
     id              INTEGER PRIMARY KEY,
-    external_id     TEXT UNIQUE,
+    chain           TEXT NOT NULL DEFAULT 'cinepolis',
+    external_id     TEXT NOT NULL,
     title           TEXT NOT NULL,
     original_name   TEXT,
     duration_min    INTEGER,
@@ -31,6 +42,13 @@ CREATE TABLE IF NOT EXISTS movies (
     synopsis        TEXT,
     poster_url      TEXT,          -- media[code=poster].sizes.medium, 107x160
     distributor     TEXT,
+    -- Free metadata from the Cinemex billboard response; NULL for Cinepolis,
+    -- whose API exposes none of it. `cast_list` rather than `cast` because
+    -- CAST is a SQL keyword.
+    director        TEXT,
+    cast_list       TEXT,
+    country         TEXT,
+    year            TEXT,
     -- Real theatrical release from the API, NOT the date we first saw the film.
     -- `first_seen_date` is when the title entered our catalog, which for 65% of
     -- rows is just the day scraping started, and can lead the first showtime by
@@ -38,11 +56,13 @@ CREATE TABLE IF NOT EXISTS movies (
     -- week" must use this column.
     release_date    TEXT,
     first_seen_date TEXT NOT NULL,
-    last_seen_date  TEXT NOT NULL
+    last_seen_date  TEXT NOT NULL,
+    UNIQUE(chain, external_id)
 );
 
 CREATE TABLE IF NOT EXISTS scrape_runs (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    chain             TEXT NOT NULL DEFAULT 'cinepolis',
     started_at        TEXT NOT NULL,
     finished_at       TEXT,
     status            TEXT NOT NULL,
@@ -173,6 +193,80 @@ CREATE INDEX IF NOT EXISTS ix_seat_manual_session_time ON seat_manual_snapshots(
 CREATE INDEX IF NOT EXISTS ix_seat_manual_theater_dt   ON seat_manual_snapshots(theater_id, show_datetime);
 """
 
+# One-time rebuild for databases created before `chain` existed. Everything
+# already in such a file is by definition Cinepolis, so the new column is
+# populated with that literal. Column lists are spelled out rather than
+# `SELECT *` so the copy still lines up if the column order ever drifts.
+_CHAIN_REBUILD_SQL = """
+BEGIN;
+
+CREATE TABLE theaters_chain_new (
+    id                        INTEGER PRIMARY KEY,
+    chain                     TEXT NOT NULL DEFAULT 'cinepolis',
+    external_id               TEXT NOT NULL,
+    name                      TEXT NOT NULL,
+    city                      TEXT,
+    state                     TEXT,
+    address                   TEXT,
+    latitude                  REAL,
+    longitude                 REAL,
+    url                       TEXT,
+    first_seen_date           TEXT NOT NULL,
+    last_seen_date            TEXT NOT NULL,
+    consecutive_empty_scrapes INTEGER NOT NULL DEFAULT 0,
+    last_scrape_at            TEXT,
+    UNIQUE(chain, external_id)
+);
+
+INSERT INTO theaters_chain_new (
+    id, chain, external_id, name, city, state, address, latitude, longitude,
+    url, first_seen_date, last_seen_date, consecutive_empty_scrapes, last_scrape_at
+)
+SELECT id, 'cinepolis', external_id, name, city, state, address, latitude, longitude,
+       url, first_seen_date, last_seen_date, consecutive_empty_scrapes, last_scrape_at
+  FROM theaters;
+
+DROP TABLE theaters;
+ALTER TABLE theaters_chain_new RENAME TO theaters;
+
+CREATE TABLE movies_chain_new (
+    id              INTEGER PRIMARY KEY,
+    chain           TEXT NOT NULL DEFAULT 'cinepolis',
+    external_id     TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    original_name   TEXT,
+    duration_min    INTEGER,
+    rating          TEXT,
+    genre           TEXT,
+    synopsis        TEXT,
+    poster_url      TEXT,
+    distributor     TEXT,
+    director        TEXT,
+    cast_list       TEXT,
+    country         TEXT,
+    year            TEXT,
+    release_date    TEXT,
+    first_seen_date TEXT NOT NULL,
+    last_seen_date  TEXT NOT NULL,
+    UNIQUE(chain, external_id)
+);
+
+INSERT INTO movies_chain_new (
+    id, chain, external_id, title, original_name, duration_min, rating, genre,
+    synopsis, poster_url, distributor, director, cast_list, country, year,
+    release_date, first_seen_date, last_seen_date
+)
+SELECT id, 'cinepolis', external_id, title, original_name, duration_min, rating, genre,
+       synopsis, poster_url, distributor, director, cast_list, country, year,
+       release_date, first_seen_date, last_seen_date
+  FROM movies;
+
+DROP TABLE movies;
+ALTER TABLE movies_chain_new RENAME TO movies;
+
+COMMIT;
+"""
+
 
 class Database:
     def __init__(self, path: str) -> None:
@@ -188,10 +282,13 @@ class Database:
             self.conn.executescript(SCHEMA)
         self._migrate()
 
+    def _columns(self, table: str) -> set[str]:
+        return {r[1] for r in self.conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
     def _migrate(self) -> None:
         """Add columns SCHEMA CREATE IF NOT EXISTS can't add to existing tables."""
         with self.conn:
-            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(theaters)").fetchall()}
+            cols = self._columns("theaters")
             if "consecutive_empty_scrapes" not in cols:
                 self.conn.execute(
                     "ALTER TABLE theaters ADD COLUMN "
@@ -201,23 +298,62 @@ class Database:
                 self.conn.execute(
                     "ALTER TABLE theaters ADD COLUMN last_scrape_at TEXT"
                 )
-            movie_cols = {r[1] for r in self.conn.execute("PRAGMA table_info(movies)").fetchall()}
-            for name in ("original_name", "distributor", "release_date"):
+            if "chain" not in self._columns("scrape_runs"):
+                self.conn.execute(
+                    "ALTER TABLE scrape_runs ADD COLUMN "
+                    "chain TEXT NOT NULL DEFAULT 'cinepolis'"
+                )
+            movie_cols = self._columns("movies")
+            for name in ("original_name", "distributor", "release_date",
+                         "director", "cast_list", "country", "year"):
                 if name not in movie_cols:
                     self.conn.execute(f"ALTER TABLE movies ADD COLUMN {name} TEXT")
+        self._migrate_chain()
+
+    def _migrate_chain(self) -> None:
+        """Introduce `chain` and re-key on (chain, external_id).
+
+        ALTER TABLE can add the column but cannot swap `external_id UNIQUE`
+        for a composite unique, so a pre-chain database needs the full
+        rebuild-and-rename dance. The integer `id` is carried over verbatim,
+        which is what keeps the showings/showtimes/seat_* foreign keys valid
+        across the swap.
+        """
+        if "chain" in self._columns("theaters"):
+            return  # already migrated, or created fresh from SCHEMA
+
+        log.info("db.migrate_chain.start", path=self.path)
+        # PRAGMA foreign_keys is a no-op inside a transaction, so it has to be
+        # set while none is open — hence the commit first.
+        self.conn.commit()
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            # executescript, not `with self.conn`: the script carries its own
+            # BEGIN/COMMIT so the rebuild is atomic on its own terms.
+            self.conn.executescript(_CHAIN_REBUILD_SQL)
+        finally:
+            self.conn.execute("PRAGMA foreign_keys = ON")
+
+        broken = self.conn.execute("PRAGMA foreign_key_check").fetchall()
+        if broken:
+            raise RuntimeError(
+                f"chain migration left {len(broken)} dangling foreign keys; "
+                "database has been left as-is for inspection"
+            )
+        log.info("db.migrate_chain.done")
 
     def close(self) -> None:
         self.conn.close()
 
-    def upsert_theater(self, t, today: str) -> int:
+    def upsert_theater(self, t, today: str, *, chain: str = "cinepolis") -> int:
         with self.conn:
             cur = self.conn.execute(
                 """
-                INSERT INTO theaters (external_id, name, city, state, address,
+                INSERT INTO theaters (chain, external_id, name, city, state, address,
                                       latitude, longitude, url,
                                       first_seen_date, last_seen_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(external_id) DO UPDATE SET
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(chain, external_id) DO UPDATE SET
                     name           = excluded.name,
                     city           = excluded.city,
                     -- state/address come from Nominatim reverse-geocoding,
@@ -230,26 +366,28 @@ class Database:
                     url            = excluded.url,
                     last_seen_date = excluded.last_seen_date
                 """,
-                (t.external_id, t.name, t.city, t.state, t.address,
+                (chain, t.external_id, t.name, t.city, t.state, t.address,
                  t.latitude, t.longitude, t.url, today, today),
             )
             if cur.lastrowid and cur.rowcount == 1:
                 return cur.lastrowid
             row = self.conn.execute(
-                "SELECT id FROM theaters WHERE external_id=?", (t.external_id,)
+                "SELECT id FROM theaters WHERE chain=? AND external_id=?",
+                (chain, t.external_id),
             ).fetchone()
             return row["id"]
 
-    def upsert_movie(self, m, today: str) -> int:
+    def upsert_movie(self, m, today: str, *, chain: str = "cinepolis") -> int:
         with self.conn:
             self.conn.execute(
                 """
-                INSERT INTO movies (external_id, title, original_name, duration_min,
+                INSERT INTO movies (chain, external_id, title, original_name, duration_min,
                                     rating, genre, synopsis, poster_url,
                                     distributor, release_date,
+                                    director, cast_list, country, year,
                                     first_seen_date, last_seen_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(external_id) DO UPDATE SET
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(chain, external_id) DO UPDATE SET
                     title          = excluded.title,
                     duration_min   = excluded.duration_min,
                     rating         = excluded.rating,
@@ -262,22 +400,29 @@ class Database:
                     poster_url     = COALESCE(excluded.poster_url, poster_url),
                     distributor    = COALESCE(excluded.distributor, distributor),
                     release_date   = COALESCE(excluded.release_date, release_date),
+                    director       = COALESCE(excluded.director, director),
+                    cast_list      = COALESCE(excluded.cast_list, cast_list),
+                    country        = COALESCE(excluded.country, country),
+                    year           = COALESCE(excluded.year, year),
                     last_seen_date = excluded.last_seen_date
                 """,
-                (m.external_id, m.title, m.original_name, m.duration_min, m.rating,
+                (chain, m.external_id, m.title, m.original_name, m.duration_min, m.rating,
                  m.genre, m.synopsis, m.poster_url, m.distributor, m.release_date,
+                 m.director, m.cast_list, m.country, m.year,
                  today, today),
             )
             row = self.conn.execute(
-                "SELECT id FROM movies WHERE external_id=?", (m.external_id,)
+                "SELECT id FROM movies WHERE chain=? AND external_id=?",
+                (chain, m.external_id),
             ).fetchone()
             return row["id"]
 
-    def start_run(self, started_at: str) -> int:
+    def start_run(self, started_at: str, *, chain: str = "cinepolis") -> int:
         with self.conn:
             cur = self.conn.execute(
-                "INSERT INTO scrape_runs (started_at, status) VALUES (?, 'running')",
-                (started_at,),
+                "INSERT INTO scrape_runs (chain, started_at, status) "
+                "VALUES (?, ?, 'running')",
+                (chain, started_at),
             )
             return cur.lastrowid
 
@@ -314,9 +459,11 @@ class Database:
         showings,
         run_id: int,
         scraped_at: str,
+        chain: str = "cinepolis",
     ) -> int:
         theater_row = self.conn.execute(
-            "SELECT id FROM theaters WHERE external_id=?", (theater_external_id,)
+            "SELECT id FROM theaters WHERE chain=? AND external_id=?",
+            (chain, theater_external_id),
         ).fetchone()
         if not theater_row:
             raise ValueError(f"unknown theater external_id={theater_external_id!r}")
@@ -330,7 +477,8 @@ class Database:
             written = 0
             for s in showings:
                 mrow = self.conn.execute(
-                    "SELECT id FROM movies WHERE external_id=?", (s.movie_external_id,)
+                    "SELECT id FROM movies WHERE chain=? AND external_id=?",
+                    (chain, s.movie_external_id),
                 ).fetchone()
                 if not mrow:
                     raise ValueError(f"unknown movie external_id={s.movie_external_id!r}")
@@ -354,6 +502,7 @@ class Database:
         showtimes,
         run_id: int,
         scraped_at: str,
+        chain: str = "cinepolis",
     ) -> tuple[int, int]:
         """Replace all showtimes for a theater from `from_date` onwards.
 
@@ -364,7 +513,8 @@ class Database:
         Returns (written, skipped_unknown_movie).
         """
         theater_row = self.conn.execute(
-            "SELECT id FROM theaters WHERE external_id=?", (theater_external_id,)
+            "SELECT id FROM theaters WHERE chain=? AND external_id=?",
+            (chain, theater_external_id),
         ).fetchone()
         if not theater_row:
             raise ValueError(f"unknown theater external_id={theater_external_id!r}")
@@ -376,7 +526,8 @@ class Database:
         def movie_id_for(slug: str) -> int | None:
             if slug not in movie_ids:
                 row = self.conn.execute(
-                    "SELECT id FROM movies WHERE external_id=?", (slug,)
+                    "SELECT id FROM movies WHERE chain=? AND external_id=?",
+                    (chain, slug),
                 ).fetchone()
                 movie_ids[slug] = row["id"] if row else None
             return movie_ids[slug]
@@ -508,6 +659,7 @@ class Database:
 
     def mark_theater_scraped(
         self, *, theater_external_id: str, was_empty: bool, scraped_at: str,
+        chain: str = "cinepolis",
     ) -> None:
         """Record the outcome of a theater's catalog scrape.
 
@@ -520,18 +672,18 @@ class Database:
                     "UPDATE theaters "
                     "SET consecutive_empty_scrapes = consecutive_empty_scrapes + 1, "
                     "    last_scrape_at = ? "
-                    "WHERE external_id = ?",
-                    (scraped_at, theater_external_id),
+                    "WHERE chain = ? AND external_id = ?",
+                    (scraped_at, chain, theater_external_id),
                 )
             else:
                 self.conn.execute(
                     "UPDATE theaters "
                     "SET consecutive_empty_scrapes = 0, last_scrape_at = ? "
-                    "WHERE external_id = ?",
-                    (scraped_at, theater_external_id),
+                    "WHERE chain = ? AND external_id = ?",
+                    (scraped_at, chain, theater_external_id),
                 )
 
-    def get_fresh_theater_slugs(self) -> set[str]:
+    def get_fresh_theater_slugs(self, *, chain: str = "cinepolis") -> set[str]:
         """Theaters whose `last_scrape_at` is on or after today's local date.
 
         Used by `main.py --skip-fresh` (without `--showtimes`) to resume
@@ -546,11 +698,13 @@ class Database:
         """
         rows = self.conn.execute(
             "SELECT external_id FROM theaters "
-            "WHERE date(last_scrape_at, 'localtime') >= date('now', 'localtime')"
+            "WHERE chain = ? "
+            "  AND date(last_scrape_at, 'localtime') >= date('now', 'localtime')",
+            (chain,),
         ).fetchall()
         return {r["external_id"] for r in rows}
 
-    def get_theaters_with_fresh_showtimes(self) -> set[str]:
+    def get_theaters_with_fresh_showtimes(self, *, chain: str = "cinepolis") -> set[str]:
         """Theaters with at least one showtimes row scraped today (local time).
 
         Used by `--skip-fresh` in combination with `--showtimes` — since
@@ -566,13 +720,16 @@ class Database:
             SELECT DISTINCT t.external_id
             FROM theaters t
             JOIN showtimes s ON s.theater_id = t.id
-            WHERE date(s.scraped_at, 'localtime') >= date('now', 'localtime')
-            """
+            WHERE t.chain = ?
+              AND date(s.scraped_at, 'localtime') >= date('now', 'localtime')
+            """,
+            (chain,),
         ).fetchall()
         return {r["external_id"] for r in rows}
 
     def get_dark_theater_slugs(
         self, *, empty_threshold: int = 3, recheck_after_days: int = 7,
+        chain: str = "cinepolis",
     ) -> set[str]:
         """Return external_ids of theaters we should skip this run.
 
@@ -584,11 +741,12 @@ class Database:
         rows = self.conn.execute(
             """
             SELECT external_id FROM theaters
-            WHERE consecutive_empty_scrapes >= ?
+            WHERE chain = ?
+              AND consecutive_empty_scrapes >= ?
               AND last_scrape_at IS NOT NULL
               AND julianday('now') - julianday(last_scrape_at) < ?
             """,
-            (empty_threshold, recheck_after_days),
+            (chain, empty_threshold, recheck_after_days),
         ).fetchall()
         return {r["external_id"] for r in rows}
 

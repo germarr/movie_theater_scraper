@@ -46,7 +46,8 @@ SHOWTIMES_CONFLICT_TARGET = (
 PG_SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS theaters (
     id                        bigint PRIMARY KEY,
-    external_id               text UNIQUE,
+    chain                     text NOT NULL DEFAULT 'cinepolis',
+    external_id               text NOT NULL,
     name                      text NOT NULL,
     city                      text,
     state                     text,
@@ -57,12 +58,14 @@ CREATE TABLE IF NOT EXISTS theaters (
     first_seen_date           date NOT NULL,
     last_seen_date            date NOT NULL,
     consecutive_empty_scrapes integer NOT NULL DEFAULT 0,
-    last_scrape_at            timestamptz
+    last_scrape_at            timestamptz,
+    UNIQUE (chain, external_id)
 );
 
 CREATE TABLE IF NOT EXISTS movies (
     id              bigint PRIMARY KEY,
-    external_id     text UNIQUE,
+    chain           text NOT NULL DEFAULT 'cinepolis',
+    external_id     text NOT NULL,
     title           text NOT NULL,
     original_name   text,
     duration_min    integer,
@@ -71,13 +74,19 @@ CREATE TABLE IF NOT EXISTS movies (
     synopsis        text,
     poster_url      text,
     distributor     text,
+    director        text,
+    cast_list       text,
+    country         text,
+    year            text,
     release_date    date,
     first_seen_date date NOT NULL,
-    last_seen_date  date NOT NULL
+    last_seen_date  date NOT NULL,
+    UNIQUE (chain, external_id)
 );
 
 CREATE TABLE IF NOT EXISTS scrape_runs (
     id               bigint PRIMARY KEY,
+    chain            text NOT NULL DEFAULT 'cinepolis',
     started_at       timestamptz NOT NULL,
     finished_at      timestamptz,
     status           text NOT NULL,
@@ -286,8 +295,48 @@ def connect(*, autocommit: bool = False):
     return psycopg.connect(conninfo_from_env(), autocommit=autocommit)
 
 
+# PG_SCHEMA is CREATE TABLE IF NOT EXISTS throughout, which is silently
+# useless against a mirror that already exists — the table is there, so the
+# new columns never arrive and the next COPY fails on "column chain does not
+# exist". Postgres has idempotent DDL for exactly this, so the migration is
+# just a list rather than SQLite's rebuild-and-rename dance.
+#
+# The unique swap matters as much as the columns: the old
+# `external_id UNIQUE` would reject a Cinemex id that collided with a
+# Cinepolis one. Nothing collides today (slugs vs numeric strings), but the
+# constraint would be enforcing the wrong rule.
+PG_MIGRATIONS = """
+ALTER TABLE theaters    ADD COLUMN IF NOT EXISTS chain text NOT NULL DEFAULT 'cinepolis';
+ALTER TABLE movies      ADD COLUMN IF NOT EXISTS chain text NOT NULL DEFAULT 'cinepolis';
+ALTER TABLE scrape_runs ADD COLUMN IF NOT EXISTS chain text NOT NULL DEFAULT 'cinepolis';
+
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS director  text;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS cast_list text;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS country   text;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS year      text;
+
+-- Pre-existing drift, unrelated to chains: these three were added to the
+-- SQLite schema after the mirror was first created, and CREATE TABLE IF NOT
+-- EXISTS never backfilled them. The mirror has been silently missing them
+-- since; `tests/test_pg_sync.py` compares the three *definitions* and so
+-- couldn't see a live database lagging behind them.
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS original_name text;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS distributor   text;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS release_date  date;
+
+ALTER TABLE theaters DROP CONSTRAINT IF EXISTS theaters_external_id_key;
+ALTER TABLE movies   DROP CONSTRAINT IF EXISTS movies_external_id_key;
+
+CREATE UNIQUE INDEX IF NOT EXISTS theaters_chain_external_id_key
+    ON theaters (chain, external_id);
+CREATE UNIQUE INDEX IF NOT EXISTS movies_chain_external_id_key
+    ON movies (chain, external_id);
+"""
+
+
 def init_schema(conn) -> None:
-    """Create the mirror's tables and indexes if they don't exist."""
+    """Create the mirror's tables and indexes, then bring an older one forward."""
     with conn.cursor() as cur:
         cur.execute(PG_SCHEMA)
+        cur.execute(PG_MIGRATIONS)
     conn.commit()

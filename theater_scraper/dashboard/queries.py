@@ -24,7 +24,19 @@ _NOT_A_FILM = " AND ".join(f"m.external_id NOT LIKE '{p}%'" for p in NON_FILM_PR
 # Every panel filters non-films the same way, so each number on the page
 # describes the same set of screenings. Skip it anywhere and that panel's
 # percentages stop reconciling with the headline.
-FILMS_ONLY = f"JOIN movies m ON m.id = s.movie_id AND {_NOT_A_FILM}"
+# The dashboard reports on one chain at a time. Cinemex's screen-type
+# vocabulary (platinum/premium/confort) and its `state` values (marketing
+# regions like "CDMX y Área Metropolitana", not federal entities) don't line
+# up with Cinepolis's, so mixing the two would produce numbers that look
+# comparable and aren't. Filtering on `movies` is enough to scope the whole
+# page: a showtime's movie belongs to exactly one chain, so this transitively
+# constrains every screening-level aggregate below.
+DASHBOARD_CHAIN = "cinepolis"
+
+FILMS_ONLY = (
+    f"JOIN movies m ON m.id = s.movie_id AND {_NOT_A_FILM} "
+    f"AND m.chain = '{DASHBOARD_CHAIN}'"
+)
 
 # Cinepolis VIP is a separate complex brand, not a hall type inside a regular
 # complex (that's `experience`, e.g. Sala Platino). 78 theaters are slugged
@@ -311,7 +323,9 @@ def movie_debuts(db: Database, *, show_date: str) -> list[sqlite3.Row]:
         f"""
         SELECT s.movie_id,
                MIN(s.show_date) AS debut_date,
-               (SELECT MIN(show_date) FROM showtimes) AS data_floor
+               (SELECT MIN(x.show_date) FROM showtimes x
+                  JOIN movies xm ON xm.id = x.movie_id
+                 WHERE xm.chain = '{DASHBOARD_CHAIN}') AS data_floor
         FROM showtimes s
         {FILMS_ONLY}
         WHERE s.movie_id IN (SELECT movie_id FROM showtimes WHERE show_date = ?)
@@ -416,13 +430,26 @@ def forward_billboard_depth(db: Database, *, show_date: str,
 
 
 def latest_run(db: Database) -> sqlite3.Row | None:
+    """The most recent run *for this chain*.
+
+    Without the filter the footer would credit the page to whichever chain
+    scraped last, and the Cinemex cron is scheduled after the Cinepolis one.
+    """
     return db.conn.execute(
-        "SELECT id, started_at, finished_at, status FROM scrape_runs ORDER BY id DESC LIMIT 1"
+        "SELECT id, started_at, finished_at, status FROM scrape_runs "
+        "WHERE chain = ? ORDER BY id DESC LIMIT 1",
+        (DASHBOARD_CHAIN,),
     ).fetchone()
 
 
 def last_scraped_at(db: Database, *, show_date: str) -> str | None:
     row = db.conn.execute(
-        "SELECT MAX(scraped_at) FROM showtimes WHERE show_date = ?", (show_date,)
+        f"""
+        SELECT MAX(s.scraped_at)
+          FROM showtimes s
+          JOIN movies m ON m.id = s.movie_id AND m.chain = '{DASHBOARD_CHAIN}'
+         WHERE s.show_date = ?
+        """,
+        (show_date,),
     ).fetchone()
     return row[0] if row else None

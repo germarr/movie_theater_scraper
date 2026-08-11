@@ -103,6 +103,7 @@ TABLES: tuple[Table, ...] = (
         name="theaters",
         columns=(
             ("id", "bigint"),
+            ("chain", "text"),
             ("external_id", "text"),
             ("name", "text"),
             ("city", "text"),
@@ -118,7 +119,7 @@ TABLES: tuple[Table, ...] = (
         ),
         conflict="(id)",
         update=(
-            "external_id", "name", "city", "state", "address", "latitude",
+            "chain", "external_id", "name", "city", "state", "address", "latitude",
             "longitude", "url", "first_seen_date", "last_seen_date",
             "consecutive_empty_scrapes", "last_scrape_at",
         ),
@@ -127,6 +128,7 @@ TABLES: tuple[Table, ...] = (
         name="movies",
         columns=(
             ("id", "bigint"),
+            ("chain", "text"),
             ("external_id", "text"),
             ("title", "text"),
             ("original_name", "text"),
@@ -136,14 +138,19 @@ TABLES: tuple[Table, ...] = (
             ("synopsis", "text"),
             ("poster_url", "text"),
             ("distributor", "text"),
+            ("director", "text"),
+            ("cast_list", "text"),
+            ("country", "text"),
+            ("year", "text"),
             ("release_date", "date"),
             ("first_seen_date", "date"),
             ("last_seen_date", "date"),
         ),
         conflict="(id)",
         update=(
-            "external_id", "title", "original_name", "duration_min", "rating",
-            "genre", "synopsis", "poster_url", "distributor", "release_date",
+            "chain", "external_id", "title", "original_name", "duration_min", "rating",
+            "genre", "synopsis", "poster_url", "distributor",
+            "director", "cast_list", "country", "year", "release_date",
             "first_seen_date", "last_seen_date",
         ),
     ),
@@ -151,6 +158,7 @@ TABLES: tuple[Table, ...] = (
         name="scrape_runs",
         columns=(
             ("id", "bigint"),
+            ("chain", "text"),
             ("started_at", "timestamptz"),
             ("finished_at", "timestamptz"),
             ("status", "text"),
@@ -167,7 +175,7 @@ TABLES: tuple[Table, ...] = (
         # ids land on rows the mirror already holds, and an excluded started_at
         # would leave them frozen at the previous occupant's timestamp.
         update=(
-            "started_at", "finished_at", "status", "theaters_total",
+            "chain", "started_at", "finished_at", "status", "theaters_total",
             "theaters_scraped", "theaters_failed", "showings_written", "error",
         ),
     ),
