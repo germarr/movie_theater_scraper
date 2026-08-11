@@ -1,7 +1,7 @@
 """Pure transforms and baseline math — no database, no fixtures."""
 import pytest
 
-from cinepolis_scraper.dashboard.build import (
+from theater_scraper.dashboard.build import (
     baseline,
     breakdown,
     date_label_es,
@@ -179,7 +179,7 @@ def test_same_weekday_insufficient_until_four_samples():
 
 # --- movies section -------------------------------------------------------
 
-from cinepolis_scraper.dashboard.build import (  # noqa: E402
+from theater_scraper.dashboard.build import (  # noqa: E402
     align_series,
     concentration,
     format_headline,

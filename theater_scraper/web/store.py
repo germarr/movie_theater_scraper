@@ -1,6 +1,6 @@
 """Snapshot loading for the web app.
 
-Deliberately imports nothing from `cinepolis_scraper.db`. The dashboard reads
+Deliberately imports nothing from `theater_scraper.db`. The dashboard reads
 a precomputed JSON file and never opens the 106 MB SQLite database from a
 request thread — `tests/test_web_isolation.py` enforces that.
 """

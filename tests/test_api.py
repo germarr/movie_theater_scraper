@@ -5,7 +5,7 @@ specific status-code sequences deterministically.
 """
 import pytest
 
-from cinepolis_scraper.api import ApiClient, CircuitOpenError
+from theater_scraper.api import ApiClient, CircuitOpenError
 
 
 class _FakeResponse:
@@ -96,7 +96,7 @@ async def test_maybe_recycle_at_threshold_recreates_session_and_resets_count(mon
 
     # Prevent the real curl_cffi AsyncSession from actually being created
     # in this unit test — just replace with another fake.
-    from cinepolis_scraper import api as api_mod
+    from theater_scraper import api as api_mod
     class _Factory:
         def __call__(self, *a, **kw):
             return _FakeSession([_FakeResponse(200, {"data": {"ok": 1}}) for _ in range(10)])
@@ -119,7 +119,7 @@ async def test_recycle_does_not_reset_429_counter():
     assert api._consecutive_429 >= 2
     before = api._consecutive_429
     # Recycle
-    from cinepolis_scraper import api as api_mod
+    from theater_scraper import api as api_mod
     import pytest as _pt
     class _F:
         def __call__(self, *a, **kw):

@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from cinepolis_scraper.config import Config
+from theater_scraper.config import Config
 
 
 def test_defaults(monkeypatch):

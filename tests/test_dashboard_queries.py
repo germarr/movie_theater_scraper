@@ -1,10 +1,10 @@
 """Aggregate queries against a small, hand-checkable in-memory database."""
 import json
 
-from cinepolis_scraper.config import Config
-from cinepolis_scraper.dashboard import queries
-from cinepolis_scraper.dashboard.build import build_snapshot
-from cinepolis_scraper.db import Database
+from theater_scraper.config import Config
+from theater_scraper.dashboard import queries
+from theater_scraper.dashboard.build import build_snapshot
+from theater_scraper.db import Database
 
 DAY = "2026-08-07"
 PREV = "2026-08-06"

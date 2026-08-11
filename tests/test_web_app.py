@@ -5,8 +5,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from cinepolis_scraper.web.app import create_app
-from cinepolis_scraper.web.store import SnapshotStore, age_days
+from theater_scraper.web.app import create_app
+from theater_scraper.web.store import SnapshotStore, age_days
 
 
 def _movie(title, **kw):

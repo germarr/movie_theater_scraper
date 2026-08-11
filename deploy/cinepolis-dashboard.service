@@ -21,7 +21,7 @@ WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
 # installed (`[tool.uv] package = false`), so imports and the default
 # snapshot/static paths all resolve from the repo root.
 ExecStart=/home/gerardomartinez/movie_theater_scraper/.venv/bin/python -m uvicorn \
-    cinepolis_scraper.web.app:app --host 0.0.0.0 --port 8010
+    theater_scraper.web.app:app --host 0.0.0.0 --port 8010
 # One worker on purpose: the snapshot cache is per-process, so extra workers
 # just mean extra copies of the same dict.
 Restart=on-failure

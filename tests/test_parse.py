@@ -1,6 +1,6 @@
 import json
 
-from cinepolis_scraper.parse import (
+from theater_scraper.parse import (
     parse_billboard_by_cinema_data,
     parse_locations_page,
     parse_theater_page,

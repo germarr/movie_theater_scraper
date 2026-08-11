@@ -18,8 +18,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from cinepolis_scraper import pg  # noqa: E402
-from cinepolis_scraper.db import Database  # noqa: E402
+from theater_scraper import pg  # noqa: E402
+from theater_scraper.db import Database  # noqa: E402
 from scripts import sync_postgres as sync  # noqa: E402
 
 # Tables that live only in SQLite as bookkeeping, or only in Postgres.

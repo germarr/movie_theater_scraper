@@ -285,7 +285,7 @@ sparkline.
 
 The page reads a precomputed JSON snapshot and never opens the 106 MB SQLite
 file from a request thread. `tests/test_web_isolation.py` enforces that by
-asserting `cinepolis_scraper.web` doesn't import the database layer at all.
+asserting `theater_scraper.web` doesn't import the database layer at all.
 
 ```bash
 # Build the snapshot by hand (cron already does this at 10:45)
@@ -296,7 +296,7 @@ uv run python scripts/build_dashboard_snapshot.py --date 2026-08-01 --stdout
 cd frontend && npm run buildcss && cd ..
 
 # Serve (dev; the installed service already runs on 8010)
-uv run python -m uvicorn cinepolis_scraper.web.app:app --port 8010
+uv run python -m uvicorn theater_scraper.web.app:app --port 8010
 ```
 
 Routes: `/` (the page), `/api/snapshot` (the raw JSON), `/healthz` (returns

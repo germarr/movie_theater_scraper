@@ -9,8 +9,8 @@ runs past the wall before it ever reaches a recycle checkpoint.
 import asyncio
 import sys
 
-from cinepolis_scraper.cli import _run_in_batches
-from cinepolis_scraper.models import Theater
+from theater_scraper.cli import _run_in_batches
+from theater_scraper.models import Theater
 
 
 class _FakeApi:

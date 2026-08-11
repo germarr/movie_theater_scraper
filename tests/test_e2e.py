@@ -5,11 +5,11 @@ Run with:
 """
 import pytest
 
-from cinepolis_scraper.api import ApiClient
-from cinepolis_scraper.apikey import ApiKeyStore
-from cinepolis_scraper.discovery import discover_theaters
-from cinepolis_scraper.showtimes import scrape_theater_showtimes
-from cinepolis_scraper.theater import scrape_theater_catalog
+from theater_scraper.api import ApiClient
+from theater_scraper.apikey import ApiKeyStore
+from theater_scraper.discovery import discover_theaters
+from theater_scraper.showtimes import scrape_theater_showtimes
+from theater_scraper.theater import scrape_theater_catalog
 
 
 @pytest.mark.e2e

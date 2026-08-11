@@ -1,7 +1,7 @@
 [project]
-name = "cinepolis-scrapper"
+name = "movie-theater-scraper"
 version = "0.1.0"
-description = "Daily scraper for Cinépolis Mexico theaters and movie catalog"
+description = "Daily scraper for Mexican cinema chains (Cinépolis, Cinemex): theaters, catalog and showtimes"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -32,7 +32,7 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 markers = [
-    "e2e: end-to-end test that hits cinepolis.com (opt-in; not run by default)",
+    "e2e: end-to-end test that hits a live chain API (opt-in; not run by default)",
 ]
 addopts = "-m 'not e2e'"
 

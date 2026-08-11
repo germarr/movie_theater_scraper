@@ -4,7 +4,7 @@ Reads only the precomputed JSON snapshot — no database, no query at request
 time. See `store.SnapshotStore` for the caching and failure behaviour.
 
 Run it:
-    uv run python -m uvicorn cinepolis_scraper.web.app:app --port 8010
+    uv run python -m uvicorn theater_scraper.web.app:app --port 8010
 """
 from __future__ import annotations
 import datetime as dt

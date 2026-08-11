@@ -1,4 +1,4 @@
-from cinepolis_scraper.models import Movie, ScrapeRun, Showing, Theater
+from theater_scraper.models import Movie, ScrapeRun, Showing, Theater
 
 
 def test_theater_defaults():

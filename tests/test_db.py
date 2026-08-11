@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from cinepolis_scraper.db import Database
+from theater_scraper.db import Database
 
 
 def test_init_creates_all_tables():
@@ -59,7 +59,7 @@ def test_showings_composite_unique():
         raise AssertionError("expected UNIQUE constraint violation")
 
 
-from cinepolis_scraper.models import Movie, Theater
+from theater_scraper.models import Movie, Theater
 
 
 def _fresh_db():
@@ -130,7 +130,7 @@ def test_upsert_movie_inserts_and_updates():
     assert row["last_seen_date"] == "2026-07-21"
 
 
-from cinepolis_scraper.models import Showing
+from theater_scraper.models import Showing
 
 
 def test_start_and_finish_run():
@@ -322,7 +322,7 @@ def test_record_failure():
     assert [(r["attempt"], r["error"]) for r in rows] == [(1, "timeout"), (2, "challenge")]
 
 
-from cinepolis_scraper.models import Showtime
+from theater_scraper.models import Showtime
 
 
 def test_replace_showtimes_writes_and_filters_unknown_movies():

@@ -7,7 +7,7 @@ handle from a request thread, on a connection created without
 `check_same_thread=False`.
 
 Run in a subprocess so the result cannot be polluted by another test in the
-session having already imported `cinepolis_scraper.db`.
+session having already imported `theater_scraper.db`.
 """
 import subprocess
 import sys
@@ -17,8 +17,8 @@ _ROOT = Path(__file__).resolve().parents[1]
 
 _PROBE = """
 import sys
-import cinepolis_scraper.web.app  # noqa: F401
-leaked = [m for m in sys.modules if m in ('cinepolis_scraper.db', 'sqlite3')]
+import theater_scraper.web.app  # noqa: F401
+leaked = [m for m in sys.modules if m in ('theater_scraper.db', 'sqlite3')]
 print(','.join(sorted(leaked)))
 """
 
@@ -31,6 +31,6 @@ def test_web_app_does_not_import_the_database_layer():
     assert proc.returncode == 0, proc.stderr
     leaked = [m for m in proc.stdout.strip().split(",") if m]
     assert leaked == [], (
-        f"cinepolis_scraper.web pulled in {leaked}. The dashboard serves a "
+        f"theater_scraper.web pulled in {leaked}. The dashboard serves a "
         f"precomputed JSON snapshot; it must not reach for the database."
     )

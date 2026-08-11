@@ -10,7 +10,7 @@ you get an SQLite copy that reflects whatever the mirror currently holds
 already dropped).
 
 Approach: create a fresh `<db>.new` next to the target, initialise the same
-schema (`cinepolis_scraper.db.SCHEMA`), stream every table across, then
+schema (`theater_scraper.db.SCHEMA`), stream every table across, then
 atomically swap. The previous file is kept as `<db>.bak` so `mv` reverts.
 If anything fails before the swap the live database is untouched.
 
@@ -38,8 +38,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from cinepolis_scraper.db import SCHEMA  # noqa: E402
-from cinepolis_scraper.pg import (  # noqa: E402
+from theater_scraper.db import SCHEMA  # noqa: E402
+from theater_scraper.pg import (  # noqa: E402
     MissingCredentials,
     conninfo_from_env,
     load_dotenv,

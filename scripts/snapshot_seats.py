@@ -35,9 +35,9 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT))
 
-from cinepolis_scraper.api import ApiClient  # noqa: E402
-from cinepolis_scraper.apikey import ApiKeyStore  # noqa: E402
-from cinepolis_scraper.db import Database  # noqa: E402
+from theater_scraper.api import ApiClient  # noqa: E402
+from theater_scraper.apikey import ApiKeyStore  # noqa: E402
+from theater_scraper.db import Database  # noqa: E402
 
 DB_PATH = _ROOT / "data" / "cinepolis.db"
 

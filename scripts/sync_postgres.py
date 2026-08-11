@@ -41,7 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from cinepolis_scraper.pg import (  # noqa: E402
+from theater_scraper.pg import (  # noqa: E402
     SHOWTIMES_CONFLICT_TARGET,
     MissingCredentials,
     conninfo_from_env,
