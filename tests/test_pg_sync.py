@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from theater_scraper import pg  # noqa: E402
 from theater_scraper.db import Database  # noqa: E402
+from scripts import sync_from_postgres as restore  # noqa: E402
 from scripts import sync_postgres as sync  # noqa: E402
 
 # Tables that live only in SQLite as bookkeeping, or only in Postgres.
@@ -119,7 +120,6 @@ def test_update_and_key_columns_are_in_the_spec():
     for table in sync.TABLES:
         cols = set(table.col_names)
         assert set(table.update) <= cols, f"{table.name}: bad update column"
-        assert set(table.prune_key) <= cols, f"{table.name}: bad prune key"
         if table.watermark:
             assert table.watermark in cols, f"{table.name}: bad watermark"
 
@@ -143,11 +143,28 @@ def test_showtimes_conflict_target_matches_its_unique_index():
     assert sync.BY_NAME["showtimes"].conflict == pg.SHOWTIMES_CONFLICT_TARGET
 
 
-def test_prune_only_where_sqlite_actually_deletes():
-    """Only the delete-and-reinsert tables are prunable. Pruning an
-    append-only table would erase history Postgres is meant to keep."""
-    prunable = {t.name for t in sync.TABLES if t.prune_key}
-    assert prunable == {"showings", "showtimes"}
+def test_restore_filters_exist_where_sqlite_actually_deletes():
+    """Only the delete-and-reinsert tables accumulate superseded rows in the
+    mirror, so only they need reconstructing on restore. Everything else is
+    immutable history or already deduplicated by a DO NOTHING natural key.
+
+    (This was `test_prune_only_where_sqlite_actually_deletes`. The mirror is
+    append-only and `--prune` is gone — the same set now drives the restore
+    filter instead. If a third delete-and-reinsert table ever appears, this
+    is still the test that fires.)
+    """
+    assert set(restore.RESTORE_SQL) == {"showings", "showtimes"}
+
+
+def test_the_sync_can_never_delete_from_the_mirror():
+    """Postgres is the system of record and SQLite lives on an unreliable Pi.
+    An anti-join delete driven by a stale or partially-scraped local file
+    could silently destroy the durable copy, so the capability is absent by
+    construction rather than merely unused."""
+    source = Path(sync.__file__).read_text()
+    assert "DELETE FROM" not in source.upper().replace("DELETE  FROM", "DELETE FROM")
+    assert not hasattr(sync.Table, "prune_join")
+    assert not any(hasattr(t, "prune_key") for t in sync.TABLES)
 
 
 def test_append_only_tables_do_nothing_on_conflict():
@@ -156,11 +173,38 @@ def test_append_only_tables_do_nothing_on_conflict():
         assert sync.BY_NAME[name].update == (), f"{name} should DO NOTHING"
 
 
-def test_prune_join_is_null_safe():
-    join = sync.BY_NAME["showtimes"].prune_join()
-    assert "COALESCE" not in join
-    assert join.count("IS NOT DISTINCT FROM") == 6
-    assert "t.format IS NOT DISTINCT FROM s.format::text" in join
+def test_restore_filter_targets_known_tables():
+    assert set(restore.RESTORE_SQL) <= set(sync.BY_NAME)
+
+
+def test_restore_filter_selects_every_synced_column():
+    """The restore INSERT uses Table.col_names; if the SELECT list drifts
+    from it the columns would silently misalign."""
+    for name, template in restore.RESTORE_SQL.items():
+        cols = sync.BY_NAME[name].col_names
+        sql = template.format(cols=", ".join(f"s.{c}" for c in cols))
+        for c in cols:
+            assert f"s.{c}" in sql, f"{name}.{c} missing from restore SELECT"
+
+
+def test_restore_filter_never_converts_a_timestamp_to_a_date():
+    """dc03f85 fixed a bug where a UTC stamp was compared against a local
+    date. The filter compares timestamp-to-timestamp and date-to-date only;
+    this keeps it that way."""
+    for name, template in restore.RESTORE_SQL.items():
+        sql = template.lower()
+        for banned in ("::date", "date(", "at time zone", "now()",
+                       "current_date", "localtime", "strftime"):
+            assert banned not in sql, f"{name}: restore filter uses {banned!r}"
+
+
+def test_restore_filter_is_dialect_portable():
+    """Portability is what lets tests/test_restore_filter.py exercise the
+    real SQL against in-memory SQLite instead of needing a live Postgres."""
+    for name, template in restore.RESTORE_SQL.items():
+        sql = template.lower()
+        for banned in ("filter (", "distinct on", "over ("):
+            assert banned not in sql, f"{name}: restore filter uses {banned!r}"
 
 
 def test_select_list_casts_every_column():
@@ -306,5 +350,57 @@ def test_live_database_satisfies_the_mirrors_constraints():
             "WHERE by_area_json IS NOT NULL AND json_valid(by_area_json) = 0"
         ).fetchone()[0]
         assert invalid == 0, "by_area_json would fail the ::jsonb cast"
+    finally:
+        conn.close()
+
+
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parent.parent / "data" / "cinepolis.db").is_file(),
+    reason="no local database to check",
+)
+def test_live_database_has_one_scrape_stamp_per_theater_day():
+    """The invariant the restore filter's exactness rests on.
+
+    `scraped_at` is computed once per theater per worker iteration and
+    stamped on every row that theater writes, having first deleted the whole
+    affected range — so MAX(scraped_at) per (theater, day) is an exact
+    reconstruction rather than an approximation. If a future scraper change
+    breaks this, the restore filter stops being exact and this fails first.
+    """
+    path = Path(__file__).resolve().parent.parent / "data" / "cinepolis.db"
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        for table in ("showtimes", "showings"):
+            n = conn.execute(
+                f"SELECT COUNT(*) FROM (SELECT theater_id, show_date FROM {table} "
+                f"GROUP BY 1, 2 HAVING COUNT(DISTINCT scraped_at) > 1)"
+            ).fetchone()[0]
+            assert n == 0, f"{table}: {n} (theater, day) groups have >1 scrape stamp"
+    finally:
+        conn.close()
+
+
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parent.parent / "data" / "cinepolis.db").is_file(),
+    reason="no local database to check",
+)
+def test_restore_filter_is_the_identity_on_the_live_database():
+    """The live file already IS the as-of-latest-scrape view, so a correct
+    filter must return all of it.
+
+    This is the regression test for the grain. A per-theater MAX(scraped_at)
+    keeps 146,186 of 437,918 rows — it drops every past date, which is
+    exactly the 28-day baseline the dashboard's median is computed from.
+    """
+    path = Path(__file__).resolve().parent.parent / "data" / "cinepolis.db"
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        for name, template in restore.RESTORE_SQL.items():
+            cols = ", ".join(f"s.{c}" for c in sync.BY_NAME[name].col_names)
+            total = conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+            kept = len(conn.execute(template.format(cols=cols)).fetchall())
+            assert kept == total, (
+                f"{name}: filter kept {kept:,} of {total:,} — the grain is wrong"
+            )
     finally:
         conn.close()

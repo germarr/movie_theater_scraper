@@ -17,17 +17,24 @@ fixed by running it again.
     # Rescan every row (still idempotent, just slower).
     uv run python scripts/sync_postgres.py --full
 
-    # Exact mirror: also delete showings/showtimes that SQLite no longer has.
-    uv run python scripts/sync_postgres.py --full --prune
-
     # Compare row counts on both sides.
     uv run python scripts/sync_postgres.py --verify
 
-Deletion note: `showings` and `showtimes` are delete-and-reinsert in SQLite
-(each scrape replaces a theater's rows from today onward), so SQLite drops
-old rows as its window slides. By default this script never deletes from
-Postgres — the mirror accumulates the history SQLite discards. Pass
-`--prune` if you want Postgres to match SQLite exactly instead.
+Deletion note: this script NEVER deletes from Postgres. `showings` and
+`showtimes` are delete-and-reinsert in SQLite (each scrape replaces a
+theater's rows from today onward), so SQLite drops rows as its window slides
+and as screenings are cancelled or relabelled; the mirror accumulates that
+history. Postgres holding more rows than SQLite is the expected steady state,
+not drift.
+
+That surplus is reconciled at *restore* time instead —
+`scripts/sync_from_postgres.py` reconstructs the as-of-latest-scrape view via
+`RESTORE_SQL`. Deleting here was previously possible via `--prune`; it was
+removed deliberately. Postgres is the system of record and SQLite lives on an
+unreliable Pi, so an anti-join delete driven by a stale or partially-scraped
+local file could silently destroy the durable copy. If you ever genuinely
+need an exact mirror, build one with `sync_from_postgres.py --full-history`
+into a scratch file and diff it by hand.
 """
 from __future__ import annotations
 
@@ -36,7 +43,7 @@ import os
 import sqlite3
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -69,8 +76,6 @@ class Table:
     update: tuple[str, ...] = ()
     # SQLite column driving `--incremental`. None => always copied in full.
     watermark: str | None = None
-    # Natural-key columns used by --prune. Empty => table is never pruned.
-    prune_key: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def col_names(self) -> tuple[str, ...]:
@@ -83,18 +88,6 @@ class Table:
     @property
     def types(self) -> dict[str, str]:
         return dict(self.columns)
-
-    def prune_join(self) -> str:
-        """Anti-join predicate matching a live row against the staging set.
-
-        `IS NOT DISTINCT FROM` rather than `=` so a nullable key part
-        (showtimes.format / language / screen) matches NULL-to-NULL instead
-        of silently failing to match and deleting the row.
-        """
-        types = self.types
-        return " AND ".join(
-            f"t.{k} IS NOT DISTINCT FROM s.{k}::{types[k]}" for k in self.prune_key
-        )
 
 
 TABLES: tuple[Table, ...] = (
@@ -194,7 +187,6 @@ TABLES: tuple[Table, ...] = (
         conflict="(theater_id, movie_id, show_date)",
         update=("formats", "languages", "scraped_at", "run_id"),
         watermark="scraped_at",
-        prune_key=("theater_id", "movie_id", "show_date"),
     ),
     Table(
         name="showtimes",
@@ -220,10 +212,6 @@ TABLES: tuple[Table, ...] = (
             "movie_vista_id", "cinema_vista_id", "scraped_at", "run_id",
         ),
         watermark="scraped_at",
-        prune_key=(
-            "theater_id", "movie_id", "show_datetime",
-            "format", "language", "screen",
-        ),
     ),
     Table(
         name="theater_scrape_failures",
@@ -308,9 +296,12 @@ def sync_table(
     table: Table,
     *,
     since: str | None,
-    prune: bool,
-) -> tuple[int, int, int, str | None]:
-    """Copy one table across. Returns (read, affected, pruned, new_watermark)."""
+) -> tuple[int, int, str | None]:
+    """Copy one table across. Returns (read, affected, new_watermark).
+
+    Never deletes: see the module docstring. The mirror is append-only and
+    the surplus is reconciled by sync_from_postgres.py at restore time.
+    """
     cols = table.col_names
     col_list = ", ".join(cols)
     stg = f"stg_{table.name}"
@@ -353,17 +344,6 @@ def sync_table(
         )
         affected = cur.rowcount
 
-        pruned = 0
-        if prune and table.prune_key:
-            # Anti-join on the natural key: drop anything Postgres holds that
-            # the (full) staging set doesn't. Guarded to full syncs by the
-            # caller — pruning against a partial set would delete history.
-            cur.execute(
-                f"DELETE FROM {table.name} t WHERE NOT EXISTS ("
-                f"SELECT 1 FROM {stg} s WHERE {table.prune_join()})"
-            )
-            pruned = cur.rowcount
-
         new_watermark = None
         if table.watermark:
             cur.execute(f"SELECT max({table.watermark}) FROM {stg}")
@@ -378,7 +358,7 @@ def sync_table(
                 (table.name, new_watermark, read),
             )
 
-    return read, affected, pruned, new_watermark
+    return read, affected, new_watermark
 
 
 def verify(conn, sqlite_conn: sqlite3.Connection) -> int:
@@ -402,9 +382,10 @@ def verify(conn, sqlite_conn: sqlite3.Connection) -> int:
         print("Postgres is BEHIND on at least one table — run a sync.")
     elif surplus:
         print(
-            "Postgres holds more rows than SQLite. Expected for showings /\n"
-            "showtimes: SQLite's window slides forward and drops old rows,\n"
-            "while the mirror keeps them. Use --full --prune for an exact match."
+            "Postgres holds more rows than SQLite. This is the expected steady\n"
+            "state for showings / showtimes, not drift: SQLite's window slides\n"
+            "forward and drops cancelled and relabelled rows, while the mirror\n"
+            "keeps them. sync_from_postgres.py filters them out on restore."
         )
     else:
         print("In sync.")
@@ -458,9 +439,6 @@ def main() -> int:
                     help="only rows at/after this timestamp (e.g. 2026-07-30)")
     ap.add_argument("--tables", default=None,
                     help="comma-separated subset of tables to sync")
-    ap.add_argument("--prune", action="store_true",
-                    help="delete showings/showtimes rows SQLite no longer has "
-                         "(exact mirror); requires --full")
     ap.add_argument("--verify", action="store_true",
                     help="print row counts on both sides and exit")
     ap.add_argument("--create-database", action="store_true",
@@ -470,9 +448,6 @@ def main() -> int:
     args = ap.parse_args()
 
     load_dotenv(args.env)
-
-    if args.prune and not args.full:
-        ap.error("--prune requires --full (pruning a partial set deletes history)")
 
     try:
         import psycopg  # noqa: F401
@@ -520,21 +495,17 @@ def main() -> int:
 
         watermarks = {} if args.full else read_watermarks(conn)
         started = time.monotonic()
-        totals = {"read": 0, "affected": 0, "pruned": 0}
+        totals = {"read": 0, "affected": 0}
 
         for t in selected:
             since = args.since or (None if args.full else watermarks.get(t.name))
             t0 = time.monotonic()
-            read, affected, pruned, wm = sync_table(
-                conn, sqlite_conn, t, since=since, prune=args.prune,
-            )
+            read, affected, wm = sync_table(conn, sqlite_conn, t, since=since)
             totals["read"] += read
             totals["affected"] += affected
-            totals["pruned"] += pruned
             scope = f"since {since}" if since else "full"
-            extra = f", {pruned:,} pruned" if pruned else ""
             print(
-                f"{t.name:<24} {read:>8,} read  {affected:>8,} written{extra}"
+                f"{t.name:<24} {read:>8,} read  {affected:>8,} written"
                 f"  ({scope}, {time.monotonic() - t0:.1f}s)"
             )
             # Commit per table so an interruption keeps the work already done
@@ -551,8 +522,8 @@ def main() -> int:
             conn.commit()
 
         print(
-            f"\n{totals['read']:,} rows read, {totals['affected']:,} written, "
-            f"{totals['pruned']:,} pruned in {time.monotonic() - started:.1f}s"
+            f"\n{totals['read']:,} rows read, {totals['affected']:,} written "
+            f"in {time.monotonic() - started:.1f}s"
         )
 
     sqlite_conn.close()

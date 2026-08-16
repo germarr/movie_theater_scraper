@@ -222,9 +222,14 @@ Tables:
 
 ## Postgres mirror (`movies_prod`)
 
-SQLite stays the system of record. `scripts/sync_postgres.py` replicates it
-into Postgres out-of-band, so a database outage can never fail a scrape —
-the next sync just catches up.
+**Postgres is the system of record.** The SQLite file is the scraper's local
+working store and is treated as disposable — it lives on an SD card in a
+machine that loses power, and `scripts/sync_from_postgres.py` can rebuild it
+from the mirror at any time.
+
+`scripts/sync_postgres.py` pushes SQLite into Postgres out-of-band, so a
+database outage can never fail a scrape — the next sync just catches up, and
+the watermark makes an arbitrarily long gap a no-op to recover from.
 
 Credentials come from `./.env` (gitignored; copy `.env.example`):
 
@@ -266,10 +271,47 @@ up. `showings.id` and `showtimes.id` churn — those tables are
 delete-and-reinsert per scrape — so Postgres generates its own and the sync
 matches on the natural key instead.
 
-**Deletions.** `showings` and `showtimes` lose old rows in SQLite as the
-scrape window slides forward. By default the mirror *never* deletes, so
-Postgres accumulates the history SQLite discards. Pass `--full --prune` if
-you want Postgres to match SQLite exactly instead.
+**Deletions — there are none.** `sync_postgres.py` can never delete from the
+mirror; the capability was removed deliberately, and
+`test_the_sync_can_never_delete_from_the_mirror` keeps it that way. Postgres
+is the durable copy and SQLite sits on an unreliable Pi, so a delete driven
+by a stale or partially-scraped local file could silently destroy history.
+
+Consequently **Postgres holding more rows than SQLite is the expected steady
+state, not drift.** `showings` and `showtimes` are delete-and-reinsert per
+scrape, so SQLite drops rows the mirror keeps. Two kinds:
+
+- **cancellations** — a screening pulled from the billboard.
+- **relabels** — the natural key excludes `session_id`, so a re-scrape that
+  changes `screen` (NULL → `'5'`) or `format` (2D → 3D) at the same
+  `show_datetime` *inserts a second row* rather than updating.
+
+That surplus is reconciled at **restore** time instead. `RESTORE_SQL` in
+`sync_from_postgres.py` reconstructs the as-of-latest-scrape view, keeping
+one row per `(theater_id, show_date)` at that day's newest scrape stamp:
+
+```bash
+# Rebuild SQLite from the mirror (dashboard-safe: cancelled and superseded
+# rows are filtered out)
+uv run python scripts/sync_from_postgres.py
+uv run python scripts/sync_from_postgres.py --dry-run    # build, don't swap
+
+# Every mirrored row, surplus included. Analysis only — NOT dashboard-safe.
+uv run python scripts/sync_from_postgres.py --full-history
+```
+
+Restore is non-destructive to the system of record: it only reads, and the
+next forward sync is append-only, so it neither deletes the filtered-out rows
+nor re-imports them.
+
+The filter's grain matters and is easy to get wrong. It must be
+`MAX(scraped_at)` per **`(theater_id, show_date)`**, never per theater: the
+scraper only deletes `show_date >= today`, so past dates keep the stamp of
+the day they were last scraped, and a per-theater maximum judges the whole
+28-day dashboard baseline stale — measured, it keeps 146,186 of 437,918 rows.
+`theaters.last_scrape_at` is likewise wrong for this: it is written only by
+the catalog worker, never the showtimes worker.
+`test_restore_filter_is_the_identity_on_the_live_database` pins both.
 
 Schema drift between `db.SCHEMA`, `pg.PG_SCHEMA` and the sync's table specs
 is caught by `tests/test_pg_sync.py` — no database connection needed. **Add a
