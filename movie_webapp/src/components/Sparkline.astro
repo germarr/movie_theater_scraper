@@ -1,0 +1,26 @@
+---
+/**
+ * Bar strip over `spark` (list of ints), last bar highlighted.
+ * Bars scale lo..hi into 20..100% of the box so a flat series still
+ * reads as bars rather than a solid block.
+ * Port of theater_scraper/web/templates/_sparkline.html.
+ */
+interface Props {
+  spark: number[];
+  height?: string; // Tailwind h-* class
+}
+const { spark, height = 'h-8' } = Astro.props;
+const lo = spark.length ? Math.min(...spark) : 0;
+const hi = spark.length ? Math.max(...spark) : 0;
+const span = hi - lo || 1;
+---
+{spark.length > 0 && (
+  <div class={`flex ${height} items-end gap-px`} aria-hidden="true">
+    {spark.map((n, i) => (
+      <div
+        class={`flex-1 rounded-sm ${i === spark.length - 1 ? 'bg-indigo-500 dark:bg-indigo-400' : 'bg-slate-200 dark:bg-slate-700'}`}
+        style={`height: ${20 + (80 * (n - lo)) / span}%`}
+      />
+    ))}
+  </div>
+)}

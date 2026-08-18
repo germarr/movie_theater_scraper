@@ -1,0 +1,51 @@
+---
+/**
+ * A labelled bar list. `panel` is one entry from snapshot.breakdowns.
+ * Port of _breakdown.html.
+ */
+import { thousands } from '../lib/format.ts';
+import type { BreakdownPanel } from '../lib/types.ts';
+
+interface Props {
+  title: string;
+  panel: BreakdownPanel;
+  limit?: number;
+}
+const { title, panel, limit = 12 } = Astro.props;
+const unit = panel.basis === 'genre_tags' ? 'etiquetas' : 'funciones';
+---
+<section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+  <div class="mb-1 flex items-baseline justify-between gap-3">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+    <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500">
+      {thousands(panel.total)} {unit}
+    </span>
+  </div>
+  {panel.note && (
+    <p class="mb-3 text-xs leading-snug text-slate-400 dark:text-slate-500">{panel.note}</p>
+  )}
+  <ul class="space-y-2.5">
+    {panel.items.slice(0, limit).map((item) => {
+      const width = item.pct > 0.6 ? item.pct : 0.6;
+      return (
+        <li>
+          <div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
+            <span class="truncate text-slate-700 dark:text-slate-300">{item.label}</span>
+            <span class="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">
+              <span class="font-medium text-slate-900 dark:text-slate-100">
+                {item.pct}%<span class="sr-only"> de las {unit}</span>
+              </span>
+              <span class="text-xs"> · {thousands(item.count)}<span class="sr-only"> {unit}</span></span>
+            </span>
+          </div>
+          <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              class="h-full rounded-full bg-indigo-500 dark:bg-indigo-400"
+              style={`width: ${width}%`}
+            />
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</section>
