@@ -139,37 +139,52 @@ All settings are optional environment variables:
 doesn't open a browser; only the api-key refresh does, and it forces
 headed because the site blocks headless.)
 
-## Cron (daily)
+## Schedule (daily)
 
 Two machines run this project (see the Dashboard section below for the
-split). Cron on each looks like:
+split). Each is scheduled differently:
 
 ### Pi (scraper + sync)
 
-Currently installed. `$REPO` below is `/home/gerardomartinez/movie_theater_scraper`
-and `$UV` is `/home/gerardomartinez/.local/bin/uv` — cron gets a minimal PATH,
-so both need to be absolute:
+The daily chain runs 10:00 → 11:00, in dependency order:
+
+| When  | What | Installed as |
+|-------|------|--------------|
+| 10:00 | Cinépolis catalog + showtimes (~15-25 min) | cron |
+| 10:30 | Cinemex catalog + showtimes (~2 min) | `cinemex-scrape.timer` |
+| 10:45 | SQLite-backed snapshot for the legacy FastAPI | `cinepolis-dashboard-snapshot.timer` |
+| 11:00 | SQLite → Postgres mirror | `cinepolis-sync-postgres.timer` |
+
+Everything except the Cinépolis scrape has moved off cron to systemd timers,
+for `Persistent=true`: cron silently drops a slot the machine was down for
+(that is what skipped the Postgres sync Aug 11-16), whereas a persistent timer
+fires the missed run on the next boot.
+
+The 10:45 snapshot rebuild is only useful while `theater_scraper/web/` is
+still deployed here; drop the timer once ADR-0001 Task 18 retires it.
+
+The units live in `deploy/`. Install one with:
+
+```bash
+sudo cp deploy/cinemex-scrape.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now cinemex-scrape.timer
+systemctl list-timers cinemex-scrape.timer     # confirm the next slot
+```
+
+The still-on-cron Cinépolis line. `$REPO` is
+`/home/gerardomartinez/movie_theater_scraper` and `$UV` is
+`/home/gerardomartinez/.local/bin/uv` — cron gets a minimal PATH, so both
+need to be absolute:
 
 ```
-# Cinépolis catalog + showtimes (all theaters, ~15-25 min run)
 0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
-
-# Cinemex catalog + showtimes (~2 minutes, no rate-limit pauses)
-30 10 * * * cd $REPO && $UV run python main.py --chain cinemex --showtimes >> logs/cinemex.log 2>&1
-
-# Rebuild the SQLite-backed snapshot for the Pi's legacy FastAPI. Only
-# useful while `theater_scraper/web/` is still deployed here; delete
-# once Task 18 retires it.
-45 10 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py >> logs/dashboard_snapshot.log 2>&1
-
-# Mirror SQLite -> Postgres, one hour later so both scrapes have finished
-0 11 * * * cd $REPO && $UV run python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
 ```
 
 ### VM (Astro dashboard)
 
-Reads Postgres directly; no SQLite on this machine. Snapshot builders
-run *after* the Pi's Postgres sync completes.
+Reads Postgres directly; no SQLite on this machine. Still on cron here.
+Snapshot builders run *after* the Pi's Postgres sync completes.
 
 ```
 # Rebuild each chain's snapshot JSON from the Postgres mirror
@@ -185,7 +200,8 @@ The VM never scrapes; it only reads from Postgres. Setting
 `CINEPOLIS_DASHBOARD_SOURCE=postgres` in the VM's `.env` makes
 `--source postgres` the default and lets you drop the flag from cron.
 
-Not currently installed — enable if you want automated seat data:
+Back on the Pi, seat capture is not currently installed — enable if you
+want automated seat data:
 
 ```
 # Every-5-min seat snapshot during operating hours (CDMX only)

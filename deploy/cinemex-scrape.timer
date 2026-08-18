@@ -1,0 +1,17 @@
+[Unit]
+Description=Daily Cinemex scrape (catches up after downtime)
+
+[Timer]
+# 10:30, in the gap between the 10:00 Cinepolis scrape (still on cron) and
+# the 10:45 snapshot rebuild, so the day's Cinemex rows are in SQLite before
+# the dashboard snapshot is built from it.
+OnCalendar=*-*-* 10:30:00
+# A missed slot is worth catching up on: `showings` is today-only, so a run
+# that fires late still records today's billboard -- unlike skipping, which
+# leaves the day with no Cinemex rows at all.
+Persistent=true
+RandomizedDelaySec=2min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

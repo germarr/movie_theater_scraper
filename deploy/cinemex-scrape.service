@@ -1,0 +1,31 @@
+# Daily Cinemex scrape. Install with:
+#   sudo cp deploy/cinemex-scrape.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cinemex-scrape.timer
+
+[Unit]
+Description=Cinemex catalog + showtimes scrape
+Documentation=file:///home/gerardomartinez/movie_theater_scraper/README.md
+# Talks to cinemex.com, so wait for a usable network. No dependency on the
+# Cinepolis scrape: they write disjoint rows (distinct `chain`, and the ids
+# they touch never overlap), and SQLite's WAL handles the overlap if a slow
+# Cinepolis run is still going.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=gerardomartinez
+Group=gerardomartinez
+# The CLI resolves ./data/cinepolis.db and ./logs from cwd.
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
+# --chain cinemex also selects that chain's tuned concurrency/batching: plain
+# REST with no Cloudflare in front, so none of the Cinepolis defences apply
+# and the full 279 cinemas take ~2 minutes.
+ExecStart=/home/gerardomartinez/.local/bin/uv run python main.py --chain cinemex --showtimes
+StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/cinemex.log
+StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/cinemex.log
+# ~2 min nominal; the ceiling is only here so a hung socket can't hold the
+# slot open until the next day's run.
+TimeoutStartSec=20min
+Nice=10
