@@ -40,25 +40,30 @@ IS_PREMIUM_SQL = "(s.experience IS NOT NULL AND s.experience <> 'SJ')"
 def _films_only_join(cfg: ChainDashboardConfig) -> tuple[str, list[Any]]:
     """Build the JOIN clause + the extra parameter values for one chain.
 
-    Non-film prefixes are inlined (compile-time constants in
-    `chain_config`, never user input, and there are only a handful). The
-    chain itself is bound as %s so the SQL text is invariant across
-    chains and psycopg escapes it properly.
+    Everything binds. Non-film prefixes are compile-time constants but
+    contain literal ``%`` characters, which psycopg would try to parse as
+    placeholders if inlined -- so the patterns come through the params
+    tuple instead. Chain is also a bound value so the SQL text is
+    invariant across chains.
     """
-    prefix_conds = " AND ".join(
-        f"m.external_id NOT LIKE '{p}%'" for p in cfg.non_film_prefixes
-    )
     clause = "JOIN movies m ON m.id = s.movie_id AND m.chain = %s"
-    if prefix_conds:
-        clause = f"{clause} AND {prefix_conds}"
-    return clause, [cfg.chain]
+    params: list[Any] = [cfg.chain]
+    for prefix in cfg.non_film_prefixes:
+        clause += " AND m.external_id NOT LIKE %s"
+        params.append(f"{prefix}%")
+    return clause, params
 
 
 def _is_vip_sql(cfg: ChainDashboardConfig) -> str:
     """SQL expression usable in SELECT/WHERE. `false` when the chain has
     no VIP-brand concept mapped -- keeps the SELECT shape stable across
-    chains."""
-    return cfg.is_vip_sql or "false"
+    chains.
+
+    The chain_config predicate uses literal `%` inside LIKE patterns
+    (shape shared with the SQLite adapter); psycopg would parse those as
+    placeholder markers, so we escape them to `%%` before returning.
+    """
+    return (cfg.is_vip_sql or "false").replace("%", "%%")
 
 
 def _fetch_one(conn, sql: str, params: tuple[Any, ...]) -> dict[str, Any] | None:
@@ -306,10 +311,14 @@ def movie_week_over_week(
          WHERE s.show_date IN (%s::date, %s::date - 7)
          GROUP BY s.movie_id
     """
+    # SELECT-list %s placeholders (4x show_date) come before _films_only_join's
+    # chain+prefix params in text order. Keep the tuple in text order or
+    # psycopg binds chain into the first CASE WHEN and every count returns 0.
     return _fetch_all(
         conn,
         sql,
-        (*params, show_date, show_date, show_date, show_date, show_date, show_date),
+        (show_date, show_date, show_date, show_date,
+         *params, show_date, show_date),
     )
 
 
@@ -352,7 +361,9 @@ def departed_movies(
          GROUP BY m.id, m.title, m.poster_url
          ORDER BY prev_screenings DESC, m.title
     """
-    return _fetch_all(conn, sql, (*params, show_date, show_date, show_date))
+    # last_show_date subquery in SELECT has one %s before _films_only_join;
+    # keep the tuple in text order.
+    return _fetch_all(conn, sql, (show_date, *params, show_date, show_date))
 
 
 def movie_series(
