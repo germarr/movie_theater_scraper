@@ -1,11 +1,89 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+export const prerender = true;
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Dashboard from '../layouts/Dashboard.astro';
+import StatCard from '../components/StatCard.astro';
+import Breakdown from '../components/Breakdown.astro';
+import MovieCard from '../components/MovieCard.astro';
+import StateTable from '../components/StateTable.astro';
+import TheaterTable from '../components/TheaterTable.astro';
+import { loadSnapshot } from '../lib/snapshot.ts';
+
+const snap = loadSnapshot('cinepolis');
+const todayIso = new Date().toISOString().slice(0, 10);
+const staleDays = Math.max(
+  0,
+  Math.floor((Date.parse(todayIso) - Date.parse(snap.show_date)) / 86_400_000),
+);
+const history = snap.history ?? [];
+const spark = {
+  movies: history.map((h) => h.movies),
+  screenings: history.map((h) => h.screenings),
+  theaters: history.map((h) => h.theaters),
+  auditoriums: history.map((h) => h.auditoriums),
+};
+const mv = snap.movies;
+const topPct = mv?.films?.[0]?.pct ?? 100;
 ---
+<Dashboard
+  chain="cinepolis"
+  showDate={snap.show_date}
+  showDateLabel={snap.show_date_label}
+  todayIso={todayIso}
+  snap={snap}
+  staleDays={staleDays}
+>
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <StatCard
+      label="Películas en cartelera"
+      block={snap.headline.movies}
+      spark={spark.movies}
+      note="la cartelera rota los jueves"
+    />
+    <StatCard label="Funciones" block={snap.headline.screenings} spark={spark.screenings} />
+    <StatCard label="Complejos activos" block={snap.headline.theaters} spark={spark.theaters} />
+    <StatCard label="Salas en uso" block={snap.headline.auditoriums} spark={spark.auditoriums} />
+  </section>
 
-<Layout>
-	<Welcome />
-</Layout>
+  {mv && (
+    <section class="mt-10">
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 class="text-lg font-semibold tracking-tight">Películas</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {mv.film_count} en cartelera
+          {mv.rotation && mv.rotation.new_count > 0 && (
+            <>{' · '}{mv.rotation.new_count} estrenaron el {mv.rotation.label}</>
+          )}
+          {mv.departed && mv.departed.length > 0 && (
+            <>{' · '}{mv.departed.length} salieron</>
+          )}
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {mv.films.slice(0, mv.card_limit).map((f) => (
+          <MovieCard f={f} top_pct={topPct} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <StateTable table={snap.tables.states} />
+    <TheaterTable table={snap.tables.theaters} />
+  </section>
+
+  <section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {snap.breakdowns.screen_type && (
+      <Breakdown title="Tipo de sala" panel={snap.breakdowns.screen_type} />
+    )}
+    {snap.breakdowns.language && (
+      <Breakdown title="Idioma" panel={snap.breakdowns.language} />
+    )}
+    {snap.breakdowns.genre && (
+      <Breakdown title="Género" panel={snap.breakdowns.genre} limit={10} />
+    )}
+    {snap.breakdowns.complex_type && (
+      <Breakdown title="Tipo de complejo" panel={snap.breakdowns.complex_type} />
+    )}
+  </section>
+</Dashboard>

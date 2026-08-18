@@ -12,22 +12,27 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import type { Chain, Snapshot } from './types.ts';
 import { SNAPSHOT_VERSION } from './types.ts';
 
-// The compiled dist/ file lives multiple layers deep, so resolve up
-// from this file's location to the repo root rather than assuming CWD.
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const REPO_ROOT = resolve(HERE, '..', '..', '..');
-
+/**
+ * Resolve the snapshot path. Absolute paths (from env) win outright.
+ * Relative paths resolve from the repo root: the Astro build runs
+ * from `movie_webapp/` and the Node server from the same directory
+ * (per the systemd unit's WorkingDirectory), so `../data/...` lands
+ * on the right file in either case.
+ *
+ * `import.meta.url` isn't reliable here -- the compiled dist/ bundle
+ * lives several layers deep and going up N dirs from it gives the
+ * wrong answer.
+ */
 function snapshotPath(chain: Chain): string {
   const template =
     process.env.CINEPOLIS_SNAPSHOT_PATH_TEMPLATE ??
-    './data/dashboard_snapshot_{chain}.json';
+    '../data/dashboard_snapshot_{chain}.json';
   const rel = template.replace('{chain}', chain);
-  return rel.startsWith('/') ? rel : resolve(REPO_ROOT, rel);
+  return rel.startsWith('/') ? rel : resolve(process.cwd(), rel);
 }
 
 export function loadSnapshot(chain: Chain): Snapshot {
