@@ -76,6 +76,27 @@ function notFilmFragment(chain: Chain, s: ReturnType<typeof sql>) {
   );
 }
 
+/**
+ * All dates for which this chain has any showtime, oldest first, as
+ * `YYYY-MM-DD` strings. Powers the calendar picker: every returned
+ * date is a clickable cell; every date not in this list is greyed.
+ *
+ * Currently ~2 months of data, so the whole list is a few dozen rows.
+ * When the archive grows, consider adding a min/max window to the
+ * signature to bound render size.
+ */
+export async function availableDates(chain: Chain): Promise<string[]> {
+  const s = sql();
+  const nf = notFilmFragment(chain, s);
+  const rows = await s<Array<{ d: string }>>`
+    SELECT DISTINCT s.show_date::text AS d
+      FROM showtimes s
+      JOIN movies m ON m.id = s.movie_id AND m.chain = ${chain} ${nf}
+     WHERE s.show_date <= CURRENT_DATE
+     ORDER BY d`;
+  return rows.map((r) => r.d);
+}
+
 export async function reducedSnapshot(
   chain: Chain,
   showDate: string,

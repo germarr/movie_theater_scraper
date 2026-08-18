@@ -1,0 +1,165 @@
+---
+/**
+ * Calendar-style date picker. A native <details>/<summary> disclosure
+ * with a scrollable panel of month grids. Available dates (any date
+ * the scraper has data for) are clickable links; every other cell is
+ * greyed out and unclickable. Zero JS.
+ *
+ * `available` is expected in ascending YYYY-MM-DD order (that's what
+ * queries.availableDates returns).
+ *
+ * Historical dates link to `/day/[date]` (or `/cinemex/day/...`);
+ * today's cell links to the chain landing so the user goes to the
+ * richer static page rather than the reduced SSR view.
+ */
+import type { Chain } from '../lib/types.ts';
+import { dayPathFor, landingFor } from '../lib/urls.ts';
+
+interface Props {
+  chain: Chain;
+  selected: string;   // YYYY-MM-DD currently displayed
+  todayIso: string;
+  available: string[]; // sorted ascending
+}
+const { chain, selected, todayIso, available } = Astro.props;
+
+const MONTH_LABELS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+const WEEKDAYS_ES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
+interface CellData {
+  day: number | null;      // null for the padding cells that align the first weekday
+  iso: string | null;
+  available: boolean;
+  selected: boolean;
+  today: boolean;
+  href: string | null;
+}
+
+interface MonthGrid {
+  key: string;
+  label: string;
+  cells: CellData[];
+}
+
+function daysInMonth(year: number, m0: number): number {
+  return new Date(year, m0 + 1, 0).getDate();
+}
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+// Group available dates into months. The archive is only a couple of
+// months today; scales fine to a year without needing to slice.
+const monthBuckets = new Map<string, { year: number; m0: number; days: Set<number> }>();
+for (const iso of available) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const key = `${y}-${pad2(m)}`;
+  let bucket = monthBuckets.get(key);
+  if (!bucket) {
+    bucket = { year: y, m0: m - 1, days: new Set<number>() };
+    monthBuckets.set(key, bucket);
+  }
+  bucket.days.add(d);
+}
+
+const [selY, selM, selD] = selected.split('-').map(Number);
+const [todayY, todayM, todayD] = todayIso.split('-').map(Number);
+
+// Newest month first so the user's "recent dates" case is zero-scroll.
+const orderedMonths = Array.from(monthBuckets.entries()).sort((a, b) =>
+  b[0].localeCompare(a[0]),
+);
+
+const months: MonthGrid[] = orderedMonths.map(([key, mo]) => {
+  const total = daysInMonth(mo.year, mo.m0);
+  const offset = new Date(mo.year, mo.m0, 1).getDay();
+  const cells: CellData[] = [];
+  for (let i = 0; i < offset; i++) {
+    cells.push({ day: null, iso: null, available: false, selected: false, today: false, href: null });
+  }
+  for (let d = 1; d <= total; d++) {
+    const iso = `${mo.year}-${pad2(mo.m0 + 1)}-${pad2(d)}`;
+    const isAvail = mo.days.has(d);
+    const isSelected = mo.year === selY && mo.m0 === selM - 1 && d === selD;
+    const isToday = mo.year === todayY && mo.m0 === todayM - 1 && d === todayD;
+    const href = !isAvail
+      ? null
+      : iso === todayIso
+        ? landingFor(chain)
+        : dayPathFor(chain, iso);
+    cells.push({ day: d, iso, available: isAvail, selected: isSelected, today: isToday, href });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: null, iso: null, available: false, selected: false, today: false, href: null });
+  }
+  return { key, label: `${MONTH_LABELS[mo.m0]} ${mo.year}`, cells };
+});
+
+const CELL_BASE = 'flex h-8 w-8 items-center justify-center rounded-md tabular-nums mx-auto';
+const CELL_SELECTED = 'bg-indigo-500 text-white font-semibold hover:bg-indigo-600 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300';
+const CELL_TODAY = 'ring-1 ring-indigo-400 text-slate-900 hover:bg-indigo-50 dark:text-slate-100 dark:hover:bg-indigo-950';
+const CELL_AVAILABLE = 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800';
+const CELL_DISABLED = 'text-slate-300 dark:text-slate-700 cursor-not-allowed';
+
+function toneFor(c: CellData): string {
+  if (!c.available) return CELL_DISABLED;
+  if (c.selected) return CELL_SELECTED;
+  if (c.today) return CELL_TODAY;
+  return CELL_AVAILABLE;
+}
+---
+<details class="relative text-sm">
+  <summary
+    class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+  >
+    <span class="text-slate-500 dark:text-slate-400">Fecha</span>
+    <span class="font-medium tabular-nums text-slate-900 dark:text-slate-100">{selected}</span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      class="h-4 w-4 text-slate-400"
+      aria-hidden="true"
+    >
+      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.06l3.71-3.83a.75.75 0 1 1 1.08 1.04l-4.25 4.39a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+    </svg>
+  </summary>
+
+  <div
+    class="absolute right-0 z-10 mt-2 max-h-96 w-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-800 dark:bg-slate-900"
+    role="dialog"
+    aria-label="Selector de fecha"
+  >
+    {months.length === 0 && (
+      <p class="text-xs text-slate-500 dark:text-slate-400">Sin fechas disponibles.</p>
+    )}
+
+    {months.map((mo) => (
+      <section class="mb-4 last:mb-0">
+        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          {mo.label}
+        </h3>
+        <div class="grid grid-cols-7 gap-y-1 text-center text-xs">
+          {WEEKDAYS_ES.map((w) => (
+            <div class="text-[10px] font-medium text-slate-400 dark:text-slate-500">{w}</div>
+          ))}
+          {mo.cells.map((cell) => {
+            if (cell.day === null) return <div />;
+            const cls = `${CELL_BASE} ${toneFor(cell)}`;
+            if (cell.href) {
+              return (
+                <a href={cell.href} class={cls} aria-current={cell.selected ? 'date' : undefined}>
+                  {cell.day}
+                </a>
+              );
+            }
+            return <span class={cls} aria-disabled="true">{cell.day}</span>;
+          })}
+        </div>
+      </section>
+    ))}
+  </div>
+</details>
