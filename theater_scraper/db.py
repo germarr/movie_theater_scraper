@@ -510,7 +510,13 @@ class Database:
         the movies table — this filters out non-movie entries like themed
         food menus that Cinepolis serves through the same billboard call.
 
-        Returns (written, skipped_unknown_movie).
+        Duplicate sessions for one screening are dropped too, logged as
+        `showtimes.duplicate_session`. Note the dedupe can't fire when
+        `screen` is NULL, since SQLite (like Postgres) treats NULLs in a
+        UNIQUE key as distinct — no chain has produced that case so far.
+
+        Returns (written, skipped_unknown_movie); `written` counts rows
+        actually inserted, so duplicates are excluded from it.
         """
         theater_row = self.conn.execute(
             "SELECT id FROM theaters WHERE chain=? AND external_id=?",
@@ -544,7 +550,7 @@ class Database:
                 if mid is None:
                     skipped += 1
                     continue
-                self.conn.execute(
+                cur = self.conn.execute(
                     """
                     INSERT INTO showtimes (theater_id, movie_id, show_date,
                                            show_time, show_datetime, format,
@@ -552,12 +558,32 @@ class Database:
                                            experience, movie_vista_id,
                                            cinema_vista_id, scraped_at, run_id)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(theater_id, movie_id, show_datetime,
+                                format, language, screen) DO NOTHING
                     """,
                     (theater_id, mid, s.show_date, s.show_time, s.show_datetime,
                      s.format, s.language, s.screen, s.session_id, s.experience,
                      s.movie_vista_id, s.cinema_vista_id, scraped_at, run_id),
                 )
-                written += 1
+                if cur.rowcount:
+                    written += 1
+                else:
+                    # Same film, minute, screen, format and language under two
+                    # Vista session ids -- one screening published twice, not
+                    # two screenings. Keeping the first preserves the table's
+                    # one-row-per-screening grain, which the seat snapshots and
+                    # every occupancy figure downstream assume. Before the
+                    # conflict target was here the duplicate aborted the whole
+                    # transaction, rolling back the DELETE too, so one ghost
+                    # session cost a theater its entire billboard on every run.
+                    log.warning(
+                        "showtimes.duplicate_session",
+                        theater_id=theater_id,
+                        movie_id=mid,
+                        show_datetime=s.show_datetime,
+                        screen=s.screen,
+                        session_id=s.session_id,
+                    )
             return written, skipped
 
     def insert_seat_snapshot(

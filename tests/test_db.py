@@ -504,3 +504,59 @@ def test_freshness_helpers_compare_utc_stamps_against_the_local_date(tz_new_york
 
     assert db.get_fresh_theater_slugs() == {"cnp-this-morning"}
     assert db.get_theaters_with_fresh_showtimes() == {"cnp-this-morning"}
+
+
+def test_duplicate_session_does_not_abort_the_theaters_whole_billboard():
+    """Cinemex publishes the same screening under two Vista session ids
+    (seen at cinema 364: sessions 65323616 and 65323658, both `Superman`
+    at 12:40 in screen 4). The bare INSERT let that one row's UNIQUE
+    violation roll back the surrounding transaction — DELETE included —
+    so the theater kept yesterday's rows and lost all of today's, on
+    every run, since the retry hit the same deterministic collision."""
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    times = [
+        Showtime("t1", "m1", "2026-07-25T12:40:00", "2026-07-25", "12:40",
+                 format="2D", language="ESP", screen="4", session_id="65323616"),
+        # The ghost: same film, minute, screen, format, language.
+        Showtime("t1", "m1", "2026-07-25T12:40:00", "2026-07-25", "12:40",
+                 format="2D", language="ESP", screen="4", session_id="65323658"),
+        Showtime("t1", "m1", "2026-07-25T18:00:00", "2026-07-25", "18:00",
+                 format="2D", language="ESP", screen="5", session_id="s2"),
+    ]
+    written, skipped = db.replace_showtimes_for_theater(
+        theater_external_id="t1", from_date="2026-07-25",
+        showtimes=times, run_id=run_id, scraped_at="2026-07-25T06:00:00",
+    )
+
+    # The rest of the billboard survives, and `written` counts real rows.
+    assert (written, skipped) == (2, 0)
+    rows = db.conn.execute(
+        "SELECT show_time, screen, session_id FROM showtimes ORDER BY show_datetime"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("12:40", "4", "65323616"),   # first wins, ghost dropped
+        ("18:00", "5", "s2"),
+    ]
+
+
+def test_duplicate_session_is_dropped_not_stored_under_a_wider_key():
+    """Guards the fix's shape: dedupe, never a second row. Widening the
+    UNIQUE key with session_id would keep both and double-count a
+    screening that physically happens once, which every occupancy figure
+    downstream would then read as two."""
+    db = _fresh_db()
+    run_id = _seed_run_theater_movie(db)
+
+    dupe = [
+        Showtime("t1", "m1", "2026-07-25T12:40:00", "2026-07-25", "12:40",
+                 format="2D", language="ESP", screen="4", session_id=sid)
+        for sid in ("a", "b", "c")
+    ]
+    written, _ = db.replace_showtimes_for_theater(
+        theater_external_id="t1", from_date="2026-07-25",
+        showtimes=dupe, run_id=run_id, scraped_at="2026-07-25T06:00:00",
+    )
+    assert written == 1
+    assert db.conn.execute("SELECT COUNT(*) FROM showtimes").fetchone()[0] == 1
