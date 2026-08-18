@@ -1,8 +1,12 @@
 """Turn raw query rows into the snapshot the web app serves.
 
-Everything above `build_snapshot` is a pure function over plain data, so the
-interesting logic — labelling, genre unnesting, baseline verdicts — is
-testable without touching SQLite.
+Everything above `build_snapshot` is a pure function over plain data, so
+the interesting logic — labelling, genre unnesting, baseline verdicts —
+is testable without touching a database.
+
+The builder is data-source-agnostic: pass `source=queries` (SQLite) for
+the Pi's cron, `source=queries_pg` (Postgres) for the VM. Both modules
+expose the same public API so build.py never branches. See ADR-0001.
 """
 from __future__ import annotations
 import datetime as dt
@@ -13,59 +17,21 @@ from typing import Any, Iterable, Sequence
 import structlog
 
 from ..config import Config
-from ..db import Database
-from . import queries
+from . import queries as _default_source
+from .chain_config import ChainDashboardConfig, get_chain_config
 
 log = structlog.get_logger(__name__)
 
-SNAPSHOT_VERSION = 2
-
-# Display names for the combined format/experience dimension. Unknown codes
-# fall through unchanged: a new Cinepolis brand should render as its raw code,
-# not crash a 10:45 cron job.
-SCREEN_TYPE_LABELS = {
-    "2D": "2D",
-    # 4DX and IMAX screenings in 3D are counted under their experience, so
-    # what lands here is 3D in an otherwise ordinary hall.
-    "3D": "3D (sala regular)",
-    "SP": "Sala Platino",
-    "SJ": "Sala Junior",
-    "XE": "Macro XE",
-    "SCREENX": "ScreenX",
-    "XESCREENX": "Macro XE ScreenX",
-    "LED": "Sala LED",
-    "IMAX": "IMAX",
-    "4DX": "4DX",
-}
-
-LANGUAGE_LABELS = {
-    "ESP": "Español (doblada)",
-    "SUB": "Subtitulada",
-    "ORIGINAL": "Idioma original",
-}
-
-COMPLEX_TYPE_LABELS = {
-    "regular": "Complejos regulares",
-    "vip": "Cinépolis VIP",
-}
+# Snapshot v3 carries `chain` at the top level and may omit optional
+# panel sections (Cinemex ships a reduced set). v2 readers ignore the
+# new `chain` key and lose no data.
+SNAPSHOT_VERSION = 3
 
 _MONTHS_ES = (
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 )
 _DAYS_ES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-
-
-def screen_type_label(key: str) -> str:
-    return SCREEN_TYPE_LABELS.get(key, key)
-
-
-def language_label(key: str) -> str:
-    return LANGUAGE_LABELS.get(key, key)
-
-
-def complex_type_label(key: str) -> str:
-    return COMPLEX_TYPE_LABELS.get(key, key)
 
 
 def date_label_es(show_date: str) -> str:
@@ -346,19 +312,65 @@ def _group(rows: Iterable[Any], key: str = "movie_id") -> dict[int, list[Any]]:
     return out
 
 
+# ---- backward-compat shims for existing tests that imported labels directly ---
+# The three label functions used to live at module scope, keyed on the (implicit
+# Cinépolis) vocabulary. They're now methods on ChainDashboardConfig; these
+# shims delegate to the Cinépolis config so the existing test_dashboard_build
+# suite keeps passing without edits.
+
+def screen_type_label(key: str) -> str:
+    return get_chain_config("cinepolis").screen_type_label(key)
+
+
+def language_label(key: str) -> str:
+    return get_chain_config("cinepolis").language_label(key)
+
+
+def complex_type_label(key: str) -> str:
+    return get_chain_config("cinepolis").complex_type_label(key)
+
+
+# ---- assembly ---------------------------------------------------------------
+
+
 def build_movies_section(
-    db: Database, *, show_date: str, cfg: Config, series_dates: Sequence[str]
+    db,
+    *,
+    show_date: str,
+    chain: str,
+    cfg: Config,
+    series_dates: Sequence[str],
+    source=_default_source,
 ) -> dict[str, Any]:
-    """The per-film section: what is playing, what moved, what is new, what is coming."""
-    rows = queries.by_movie(db, show_date=show_date)
+    """The per-film section: what is playing, what moved, what is new, what is coming.
+
+    Optional panels (rotation, coming-soon, departed, format-owners,
+    week-over-week) are gated on `chain_config.supports(...)`. Cinemex v1
+    ships headline + film list only; those panels appear as absent keys.
+    """
+    cfg_chain = get_chain_config(chain)
+    rows = source.by_movie(db, show_date=show_date, chain=chain)
     total = sum(r["screenings"] for r in rows)
 
-    formats = _group(queries.movie_screen_type(db, show_date=show_date))
-    langs = _group(queries.movie_language(db, show_date=show_date))
-    wow = {r["movie_id"]: r for r in queries.movie_week_over_week(db, show_date=show_date)}
-    debuts = {r["movie_id"]: r for r in queries.movie_debuts(db, show_date=show_date)}
+    formats = _group(source.movie_screen_type(db, show_date=show_date, chain=chain))
+    langs = _group(source.movie_language(db, show_date=show_date, chain=chain))
+
+    wants_rotation = cfg_chain.supports("rotation_and_new")
+
+    wow = {
+        r["movie_id"]: r
+        for r in source.movie_week_over_week(db, show_date=show_date, chain=chain)
+    } if wants_rotation else {}
+
+    debuts = {
+        r["movie_id"]: r
+        for r in source.movie_debuts(db, show_date=show_date, chain=chain)
+    } if wants_rotation else {}
+
     series: dict[int, dict[str, int]] = {}
-    for r in queries.movie_series(db, show_date=show_date, window_days=cfg.movies_series_days):
+    for r in source.movie_series(
+        db, show_date=show_date, chain=chain, window_days=cfg.movies_series_days
+    ):
         series.setdefault(r["movie_id"], {})[r["show_date"]] = r["count"]
 
     data_floor = next(iter(debuts.values()))["data_floor"] if debuts else None
@@ -368,27 +380,32 @@ def build_movies_section(
     ).isoformat()
     # With under a week of history every film would look "departed" and every
     # comparison would be against nothing. Say so rather than publish noise.
-    has_prior = data_floor is not None and compare_date >= data_floor
+    has_prior = wants_rotation and data_floor is not None and compare_date >= data_floor
 
     films: list[dict[str, Any]] = []
     for r in rows:
         mid = r["movie_id"]
         d = debuts.get(mid)
-        status, censored = movie_status(
-            release_date=r["release_date"],
-            debut_date=d["debut_date"] if d else None,
-            rotation=rotation,
-            data_floor=data_floor,
-            preview_lead_days=cfg.billboard_preview_lead_days,
-        )
+        if wants_rotation:
+            status, censored = movie_status(
+                release_date=r["release_date"],
+                debut_date=d["debut_date"] if d else None,
+                rotation=rotation,
+                data_floor=data_floor,
+                preview_lead_days=cfg.billboard_preview_lead_days,
+            )
+        else:
+            status, censored = "holdover", False
         n = r["screenings"]
         # A percentage off a handful of screenings is not a fact about a film.
         show_pct = n >= cfg.movies_min_screenings_for_pct
         fmt_items = breakdown(
-            [(x["key"], screen_type_label(x["key"]), x["count"]) for x in formats.get(mid, [])]
+            [(x["key"], cfg_chain.screen_type_label(x["key"]), x["count"])
+             for x in formats.get(mid, [])]
         )
         lang_items = breakdown(
-            [(x["key"], language_label(x["key"]), x["count"]) for x in langs.get(mid, [])]
+            [(x["key"], cfg_chain.language_label(x["key"]), x["count"])
+             for x in langs.get(mid, [])]
         )
         w = wow.get(mid)
         prev = w["prev_screenings"] if w else 0
@@ -424,88 +441,109 @@ def build_movies_section(
             "series": align_series(series.get(mid, {}), series_dates),
         })
 
-    # Per film, format is sparse -- most play only 2D. Per format, films are
-    # concentrated, and that is the finding worth showing: the premium circuit
-    # today is one blockbuster plus a single IMAX title.
-    owners: dict[str, dict[str, Any]] = {}
-    for mid, items in formats.items():
-        title = next((f["title"] for f in films if f["movie_id"] == mid), None)
-        for x in items:
-            if x["key"] == "2D":
-                continue
-            o = owners.setdefault(x["key"], {"key": x["key"],
-                                             "label": screen_type_label(x["key"]),
-                                             "count": 0, "films": []})
-            o["count"] += x["count"]
-            o["films"].append({"title": title, "count": x["count"]})
-    for o in owners.values():
-        o["films"].sort(key=lambda f: -f["count"])
-    format_owners = sorted(owners.values(), key=lambda o: -o["count"])
-
-    depth = [dict(r) for r in queries.forward_billboard_depth(
-        db, show_date=show_date, horizon_days=cfg.movies_coming_soon_days)]
-    reliable_through = full_billboard_through(depth, len(rows))
-    soon = []
-    for r in queries.coming_soon(db, show_date=show_date,
-                                 horizon_days=cfg.movies_coming_soon_days):
-        soon.append({
-            "movie_id": r["movie_id"],
-            "title": (r["title"] or "").strip(),
-            "poster_url": r["poster_url"],
-            "distributor": r["distributor"],
-            "rating": r["rating"],
-            "debut_date": r["debut_date"],
-            "debut_screenings": r["debut_screenings"],
-            "debut_theaters": r["debut_theaters"],
-            # Past the reliable window these are advance sales for one-off
-            # events, and their numbers will keep growing.
-            "presale_only": bool(reliable_through and r["debut_date"] > reliable_through),
-        })
-
-    departed = [] if not has_prior else [
-        {"movie_id": r["movie_id"], "title": (r["title"] or "").strip(),
-         "poster_url": r["poster_url"], "prev_screenings": r["prev_screenings"],
-         "prev_theaters": r["prev_theaters"], "last_show_date": r["last_show_date"]}
-        for r in queries.departed_movies(db, show_date=show_date)
-    ]
-
-    return {
+    out: dict[str, Any] = {
         "basis": "screenings",
         "total_screenings": total,
         "film_count": len(films),
         "card_limit": cfg.movies_card_limit,
         "series_dates": list(series_dates),
-        "rotation": {
+        "concentration": concentration([f["pct"] for f in films]),
+        "films": films,
+    }
+
+    if wants_rotation:
+        out["rotation"] = {
             "date": rotation,
             "label": date_label_es(rotation),
             "preview_lead_days": cfg.billboard_preview_lead_days,
             "new_count": sum(1 for f in films if f["status"] == "new"),
             "start_unknown_count": sum(1 for f in films if f["start_unknown"]),
             "data_floor": data_floor,
-        },
-        "week_over_week": {
+        }
+        out["week_over_week"] = {
             "compare_date": compare_date if has_prior else None,
             "available": has_prior,
-        },
-        "concentration": concentration([f["pct"] for f in films]),
-        "films": films,
-        "departed": departed,
-        "format_owners": format_owners,
-        "coming_soon": {
+        }
+
+        # Per film, format is sparse -- most play only 2D. Per format, films are
+        # concentrated, and that is the finding worth showing: the premium
+        # circuit today is one blockbuster plus a single IMAX title.
+        owners: dict[str, dict[str, Any]] = {}
+        for mid, items in formats.items():
+            title = next((f["title"] for f in films if f["movie_id"] == mid), None)
+            for x in items:
+                if x["key"] == "2D":
+                    continue
+                o = owners.setdefault(x["key"], {"key": x["key"],
+                                                 "label": cfg_chain.screen_type_label(x["key"]),
+                                                 "count": 0, "films": []})
+                o["count"] += x["count"]
+                o["films"].append({"title": title, "count": x["count"]})
+        for o in owners.values():
+            o["films"].sort(key=lambda f: -f["count"])
+        out["format_owners"] = sorted(owners.values(), key=lambda o: -o["count"])
+
+    if cfg_chain.supports("coming_soon"):
+        depth = [dict(r) for r in source.forward_billboard_depth(
+            db, show_date=show_date, chain=chain,
+            horizon_days=cfg.movies_coming_soon_days)]
+        reliable_through = full_billboard_through(depth, len(rows))
+        soon = []
+        for r in source.coming_soon(
+            db, show_date=show_date, chain=chain,
+            horizon_days=cfg.movies_coming_soon_days,
+        ):
+            soon.append({
+                "movie_id": r["movie_id"],
+                "title": (r["title"] or "").strip(),
+                "poster_url": r["poster_url"],
+                "distributor": r["distributor"],
+                "rating": r["rating"],
+                "debut_date": r["debut_date"],
+                "debut_screenings": r["debut_screenings"],
+                "debut_theaters": r["debut_theaters"],
+                "presale_only": bool(reliable_through and r["debut_date"] > reliable_through),
+            })
+        out["coming_soon"] = {
             "horizon_days": cfg.movies_coming_soon_days,
             "reliable_through": reliable_through,
             "rows": soon,
-        },
-    }
+        }
+
+    if cfg_chain.supports("departed"):
+        out["departed"] = [] if not has_prior else [
+            {"movie_id": r["movie_id"], "title": (r["title"] or "").strip(),
+             "poster_url": r["poster_url"], "prev_screenings": r["prev_screenings"],
+             "prev_theaters": r["prev_theaters"], "last_show_date": r["last_show_date"]}
+            for r in source.departed_movies(db, show_date=show_date, chain=chain)
+        ]
+
+    return out
 
 
-def build_snapshot(db: Database, *, show_date: str, cfg: Config, top_n: int = 10) -> dict[str, Any]:
-    """Assemble the whole snapshot for one day."""
-    head = queries.headline(db, show_date=show_date)
+def build_snapshot(
+    db,
+    *,
+    show_date: str,
+    cfg: Config,
+    chain: str = "cinepolis",
+    source=_default_source,
+    top_n: int = 10,
+) -> dict[str, Any]:
+    """Assemble the whole snapshot for one day of one chain.
+
+    `source` is a queries module exposing the shape of
+    `theater_scraper.dashboard.queries` / `queries_pg`. `db` is opaque to
+    build.py -- whatever the source module expects (a `Database` wrapper
+    for SQLite, a `psycopg.Connection` for Postgres).
+    """
+    cfg_chain = get_chain_config(chain)
+
+    head = source.headline(db, show_date=show_date, chain=chain)
     screenings_total = head["screenings"]
 
-    rows_history = queries.history(
-        db, show_date=show_date, window_days=cfg.baseline_window_days
+    rows_history = source.history(
+        db, show_date=show_date, chain=chain, window_days=cfg.baseline_window_days
     )
     history: list[dict[str, Any]] = []
     for r in rows_history:
@@ -533,32 +571,72 @@ def build_snapshot(db: Database, *, show_date: str, cfg: Config, top_n: int = 10
             band_pct=cfg.baseline_band_pct, excluded_days=excluded, **kw,
         )
 
-    genre_rows = queries.genre_source(db, show_date=show_date)
-    genre_counts = split_genres(genre_rows)
-    genre_total = sum(genre_counts.values())
-    genre_items = breakdown(
-        [(k, k, v) for k, v in genre_counts.items()],
-        total=genre_total,
-        extra={
-            k: {"pct_of_screenings": round(100.0 * v / screenings_total, 2)
-                if screenings_total else 0.0}
-            for k, v in genre_counts.items()
-        },
-    )
+    state_rows = source.by_state(db, show_date=show_date, chain=chain)
+    theater_rows = source.by_theater(db, show_date=show_date, chain=chain, limit=top_n)
+    latest = source.latest_run(db, chain=chain)
 
-    state_rows = queries.by_state(db, show_date=show_date)
-    theater_rows = queries.by_theater(db, show_date=show_date, limit=top_n)
-    complex_rows = queries.by_complex_type(db, show_date=show_date)
-    latest = queries.latest_run(db)
+    # Build the breakdowns dict from only the panels this chain supports.
+    breakdowns: dict[str, dict[str, Any]] = {}
 
-    return {
+    if cfg_chain.supports("screen_type_breakdown"):
+        breakdowns["screen_type"] = {
+            "total": screenings_total, "basis": "screenings",
+            "items": breakdown(
+                [(r["key"], cfg_chain.screen_type_label(r["key"]), r["count"])
+                 for r in source.by_screen_type(db, show_date=show_date, chain=chain)]
+            ),
+        }
+
+    if cfg_chain.supports("language_breakdown"):
+        breakdowns["language"] = {
+            "total": screenings_total, "basis": "screenings",
+            "items": breakdown(
+                [(r["key"], cfg_chain.language_label(r["key"]), r["count"])
+                 for r in source.by_language(db, show_date=show_date, chain=chain)]
+            ),
+        }
+
+    if cfg_chain.supports("genre_breakdown"):
+        genre_rows = source.genre_source(db, show_date=show_date, chain=chain)
+        genre_counts = split_genres(genre_rows)
+        genre_total = sum(genre_counts.values())
+        breakdowns["genre"] = {
+            "total": genre_total, "basis": "genre_tags",
+            "note": ("Una función puede tener varios géneros; los porcentajes "
+                     "suman sobre etiquetas, no sobre funciones."),
+            "items": breakdown(
+                [(k, k, v) for k, v in genre_counts.items()],
+                total=genre_total,
+                extra={
+                    k: {"pct_of_screenings": round(100.0 * v / screenings_total, 2)
+                        if screenings_total else 0.0}
+                    for k, v in genre_counts.items()
+                },
+            ),
+        }
+
+    if cfg_chain.supports("complex_type_breakdown"):
+        complex_rows = source.by_complex_type(db, show_date=show_date, chain=chain)
+        breakdowns["complex_type"] = {
+            "total": screenings_total, "basis": "screenings",
+            "items": breakdown(
+                [(r["key"], cfg_chain.complex_type_label(r["key"]), r["count"])
+                 for r in complex_rows],
+                extra={r["key"]: {"theaters": r["theaters"]} for r in complex_rows},
+            ),
+        }
+
+    snap: dict[str, Any] = {
         "version": SNAPSHOT_VERSION,
+        "chain": chain,
         "generated_at": dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds"),
         "show_date": show_date,
         "show_date_label": date_label_es(show_date),
         "source": {
             "latest_run_id": latest["id"] if latest else None,
-            "showtimes_last_scraped_at": queries.last_scraped_at(db, show_date=show_date),
+            "showtimes_last_scraped_at": source.last_scraped_at(
+                db, show_date=show_date, chain=chain
+            ),
         },
         "headline": {
             # The movie count swings with the release calendar - four titles
@@ -573,51 +651,34 @@ def build_snapshot(db: Database, *, show_date: str, cfg: Config, top_n: int = 10
             "auditoriums": block("auditoriums", head["auditoriums"]),
         },
         "history": history,
-        # Per-film series share the headline sparklines' date axis, so the two
-        # read against each other and there is only one axis to reason about.
-        "movies": build_movies_section(
-            db, show_date=show_date, cfg=cfg,
-            series_dates=[d["show_date"] for d in history],
-        ),
-        "breakdowns": {
-            "screen_type": {
-                "total": screenings_total, "basis": "screenings",
-                "items": breakdown([(r["key"], screen_type_label(r["key"]), r["count"])
-                                    for r in queries.by_screen_type(db, show_date=show_date)]),
-            },
-            "language": {
-                "total": screenings_total, "basis": "screenings",
-                "items": breakdown([(r["key"], language_label(r["key"]), r["count"])
-                                    for r in queries.by_language(db, show_date=show_date)]),
-            },
-            "genre": {
-                "total": genre_total, "basis": "genre_tags",
-                "note": "Una función puede tener varios géneros; los porcentajes "
-                        "suman sobre etiquetas, no sobre funciones.",
-                "items": genre_items,
-            },
-            "complex_type": {
-                "total": screenings_total, "basis": "screenings",
-                "items": breakdown(
-                    [(r["key"], complex_type_label(r["key"]), r["count"]) for r in complex_rows],
-                    extra={r["key"]: {"theaters": r["theaters"]} for r in complex_rows},
-                ),
-            },
-        },
+        "breakdowns": breakdowns,
         "tables": {
             "states": {
                 "truncated_to": top_n,
                 "total_states": len(state_rows),
-                "unmapped_screenings": queries.unmapped_screenings(db, show_date=show_date),
+                "unmapped_screenings": source.unmapped_screenings(
+                    db, show_date=show_date, chain=chain
+                ),
                 "rows": [dict(r) for r in state_rows[:top_n]],
             },
             "theaters": {
                 "truncated_to": top_n,
                 "sort": "auditoriums",
                 # Names repeat across regular and VIP complexes (Perisur,
-                # Universidad, Galerias Monterrey...), so city and the VIP flag
-                # are what keep the table from looking like duplicate rows.
+                # Universidad, Galerias Monterrey...), so city and the VIP
+                # flag are what keep the table from looking like duplicate rows.
                 "rows": [{**dict(r), "is_vip": bool(r["is_vip"])} for r in theater_rows],
             },
         },
     }
+
+    if cfg_chain.supports("movie_cards"):
+        snap["movies"] = build_movies_section(
+            db, show_date=show_date, chain=chain, cfg=cfg, source=source,
+            # Per-film series share the headline sparklines' date axis, so the
+            # two read against each other and there is only one axis to reason
+            # about.
+            series_dates=[d["show_date"] for d in history],
+        )
+
+    return snap

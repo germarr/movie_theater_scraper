@@ -41,6 +41,18 @@ class ChainDashboardConfig:
     def supports(self, panel: str) -> bool:
         return panel in self.supported_panels
 
+    def screen_type_label(self, key: str) -> str:
+        """Display label for a screen-type code. Unknown codes fall through
+        unchanged so a new brand renders as its raw code rather than crash
+        the 10:45 cron job."""
+        return self.screen_type_labels.get(key, key)
+
+    def language_label(self, key: str) -> str:
+        return self.language_labels.get(key, key)
+
+    def complex_type_label(self, key: str) -> str:
+        return self.complex_type_labels.get(key, key)
+
 
 CINEPOLIS = ChainDashboardConfig(
     chain="cinepolis",

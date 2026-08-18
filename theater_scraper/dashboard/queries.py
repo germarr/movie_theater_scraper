@@ -1,12 +1,19 @@
-"""Read-only aggregate queries behind the dashboard snapshot.
+"""Read-only aggregate queries behind the SQLite-based dashboard snapshot.
 
-Every function takes an open `Database` and returns `list[sqlite3.Row]`,
-matching the house pattern in `scripts/snapshot_upcoming.py`. Nothing here
-transforms or labels anything — that lives in `build.py`, so it stays
-testable without a database.
+Sibling to `queries_pg.py` (Postgres). Same public function names,
+kwargs and return shapes so `build.py` can be data-source-agnostic --
+see ADR-0001. This adapter runs on the Pi where the scraper's SQLite
+lives; the VM uses the Postgres sibling.
 
-`ix_showtimes_date` covers all of these; the whole set runs in well under a
-second against the full 106 MB file.
+Every function takes an open `Database` and returns `list[sqlite3.Row]`
+(dict-like by column name). Chain is a bound `?` parameter so the SQL
+text stays invariant. In practice this adapter is only wired to
+Cinépolis today -- the non-film prefixes and VIP predicate below are
+still Cinépolis-shaped constants. If Cinemex ever consumes this
+adapter, promote both to `chain_config` first.
+
+`ix_showtimes_date` covers all of these; the whole set runs in well
+under a second against the full 106 MB file.
 """
 from __future__ import annotations
 import sqlite3
@@ -16,27 +23,23 @@ from ..db import Database
 # `movies` is a catalog of things that have showtimes, not strictly of films.
 # A themed food combo and a festival accreditation both live in there and
 # both would otherwise inflate "movies playing today" and pollute the genre
-# mix. Matched on external_id prefix; add new ones here.
+# mix. Cinépolis-flavour list; Cinemex has no equivalent pattern in its
+# fixtures. See `chain_config.CINEPOLIS.non_film_prefixes`.
 NON_FILM_PREFIXES = ("menu-tematico-", "acreditaciones-")
 
 _NOT_A_FILM = " AND ".join(f"m.external_id NOT LIKE '{p}%'" for p in NON_FILM_PREFIXES)
 
 # Every panel filters non-films the same way, so each number on the page
 # describes the same set of screenings. Skip it anywhere and that panel's
-# percentages stop reconciling with the headline.
-# The dashboard reports on one chain at a time. Cinemex's screen-type
-# vocabulary (platinum/premium/confort) and its `state` values (marketing
-# regions like "CDMX y Área Metropolitana", not federal entities) don't line
-# up with Cinepolis's, so mixing the two would produce numbers that look
-# comparable and aren't. Filtering on `movies` is enough to scope the whole
-# page: a showtime's movie belongs to exactly one chain, so this transitively
-# constrains every screening-level aggregate below.
-DASHBOARD_CHAIN = "cinepolis"
-
-FILMS_ONLY = (
-    f"JOIN movies m ON m.id = s.movie_id AND {_NOT_A_FILM} "
-    f"AND m.chain = '{DASHBOARD_CHAIN}'"
+# percentages stop reconciling with the headline. Chain is bound at query
+# time so the same clause serves both chains without SQL rewriting.
+_FILMS_ONLY = (
+    f"JOIN movies m ON m.id = s.movie_id AND {_NOT_A_FILM} AND m.chain = ?"
 )
+
+# Kept as `DASHBOARD_CHAIN` for the Pi FastAPI's default when nobody passes
+# a chain explicitly. All new callers should pass one.
+DASHBOARD_CHAIN = "cinepolis"
 
 # Cinepolis VIP is a separate complex brand, not a hall type inside a regular
 # complex (that's `experience`, e.g. Sala Platino). 78 theaters are slugged
@@ -56,7 +59,7 @@ _AUDITORIUMS = "COUNT(DISTINCT s.theater_id || '-' || COALESCE(s.screen, 'na'))"
 IS_PREMIUM_SQL = "(s.experience IS NOT NULL AND s.experience <> 'SJ')"
 
 
-def headline(db: Database, *, show_date: str) -> sqlite3.Row:
+def headline(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> sqlite3.Row:
     """Totals for one day, excluding non-films."""
     return db.conn.execute(
         f"""
@@ -65,14 +68,14 @@ def headline(db: Database, *, show_date: str) -> sqlite3.Row:
                COUNT(DISTINCT s.theater_id) AS theaters,
                {_AUDITORIUMS}               AS auditoriums
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchone()
 
 
-def by_state(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def by_state(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     return db.conn.execute(
         f"""
         SELECT t.state                AS state,
@@ -80,31 +83,33 @@ def by_state(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                COUNT(DISTINCT t.id)   AS theaters,
                ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         JOIN theaters t ON t.id = s.theater_id
         WHERE s.show_date = ? AND t.state IS NOT NULL
         GROUP BY t.state
         ORDER BY screenings DESC, state ASC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def unmapped_screenings(db: Database, *, show_date: str) -> int:
+def unmapped_screenings(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> int:
     """Screenings at theaters with no state. Surfaced rather than dropped, so
     a theater added after the last state backfill shows up as a number."""
     return db.conn.execute(
         f"""
         SELECT COUNT(*) FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         JOIN theaters t ON t.id = s.theater_id
         WHERE s.show_date = ? AND t.state IS NULL
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchone()[0]
 
 
-def by_theater(db: Database, *, show_date: str, limit: int = 10) -> list[sqlite3.Row]:
+def by_theater(
+    db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN, limit: int = 10
+) -> list[sqlite3.Row]:
     """Ranked by auditoriums in use, screenings breaking ties.
 
     Within a single theater `COUNT(DISTINCT s.screen)` is the honest count of
@@ -119,18 +124,18 @@ def by_theater(db: Database, *, show_date: str, limit: int = 10) -> list[sqlite3
                COUNT(*)                   AS screenings,
                COUNT(DISTINCT s.movie_id) AS movies
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         JOIN theaters t ON t.id = s.theater_id
         WHERE s.show_date = ?
         GROUP BY t.id
         ORDER BY auditoriums DESC, screenings DESC, t.name ASC
         LIMIT ?
         """,
-        (show_date, limit),
+        (chain, show_date, limit),
     ).fetchall()
 
 
-def by_screen_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def by_screen_type(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """Format and premium experience collapsed into one dimension.
 
     `format` only ever holds 2D/3D; anything premium lives in `experience`,
@@ -144,31 +149,31 @@ def by_screen_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                COUNT(*) AS count,
                ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY key
         ORDER BY count DESC, key ASC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def by_language(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def by_language(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     return db.conn.execute(
         f"""
         SELECT s.language AS key, COUNT(*) AS count,
                ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY s.language
         ORDER BY count DESC, key ASC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def by_complex_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def by_complex_type(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     return db.conn.execute(
         f"""
         SELECT CASE WHEN {IS_VIP_SQL} THEN 'vip' ELSE 'regular' END AS key,
@@ -176,17 +181,17 @@ def by_complex_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                COUNT(DISTINCT t.id) AS theaters,
                ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         JOIN theaters t ON t.id = s.theater_id
         WHERE s.show_date = ?
         GROUP BY key
         ORDER BY count DESC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def genre_source(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def genre_source(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """One row per film with its raw comma-joined genre string and screening
     count. SQLite has no split, and this is ~25 rows, so `build.split_genres`
     does the unnesting in Python where it can be unit tested."""
@@ -194,16 +199,18 @@ def genre_source(db: Database, *, show_date: str) -> list[sqlite3.Row]:
         f"""
         SELECT m.id AS movie_id, m.title, m.genre, COUNT(*) AS count
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY m.id
         ORDER BY count DESC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def history(db: Database, *, show_date: str, window_days: int) -> list[sqlite3.Row]:
+def history(
+    db: Database, *, show_date: str, window_days: int, chain: str = DASHBOARD_CHAIN
+) -> list[sqlite3.Row]:
     """Daily totals up to and including `show_date`, for baselines and the
     sparkline. `last_scraped_at` lets `build` drop days whose scrape ran too
     late in the day to have seen the full billboard."""
@@ -217,16 +224,16 @@ def history(db: Database, *, show_date: str, window_days: int) -> list[sqlite3.R
                {_AUDITORIUMS}               AS auditoriums,
                MAX(s.scraped_at)            AS last_scraped_at
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date <= ? AND s.show_date >= date(?, '-' || ? || ' days')
         GROUP BY s.show_date
         ORDER BY s.show_date
         """,
-        (show_date, show_date, window_days),
+        (chain, show_date, show_date, window_days),
     ).fetchall()
 
 
-def by_movie(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def by_movie(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """One row per film showing today, ranked by screenings.
 
     `auditoriums / theaters` is the most legible "how wide is this" number on
@@ -243,16 +250,16 @@ def by_movie(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                SUM(CASE WHEN {IS_PREMIUM_SQL} THEN 1 ELSE 0 END) AS premium,
                ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY m.id
         ORDER BY screenings DESC, m.title ASC
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def movie_screen_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def movie_screen_type(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """Per-film format mix, using the same experience-wins rule as the
     site-wide panel so the two reconcile."""
     return db.conn.execute(
@@ -261,30 +268,30 @@ def movie_screen_type(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                CASE WHEN s.experience IS NULL THEN s.format ELSE s.experience END AS key,
                COUNT(*) AS count
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY s.movie_id, key
         ORDER BY s.movie_id, count DESC, key
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def movie_language(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def movie_language(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     return db.conn.execute(
         f"""
         SELECT s.movie_id, s.language AS key, COUNT(*) AS count
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = ?
         GROUP BY s.movie_id, s.language
         ORDER BY s.movie_id, count DESC, key
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchall()
 
 
-def movie_week_over_week(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def movie_week_over_week(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """Today and the same weekday a week ago, in one pass over two dates.
 
     Same weekday rather than a rolling mean: billboard rotations land on
@@ -302,15 +309,18 @@ def movie_week_over_week(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                COUNT(DISTINCT CASE WHEN s.show_date = {prev} THEN s.theater_id END)
                                                                        AS prev_theaters
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date IN (?, {prev})
         GROUP BY s.movie_id
         """,
-        (show_date, show_date, show_date, show_date, show_date, show_date),
+        # SELECT-list placeholders (4x show_date) come before _FILMS_ONLY's
+        # chain in text order; keep the tuple in text order or SQLite binds
+        # `chain` into the first CASE and every count returns 0.
+        (show_date, show_date, show_date, show_date, chain, show_date, show_date),
     ).fetchall()
 
 
-def movie_debuts(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def movie_debuts(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """First observed show_date per film currently playing, plus the earliest
     date in the whole table.
 
@@ -325,17 +335,17 @@ def movie_debuts(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                MIN(s.show_date) AS debut_date,
                (SELECT MIN(x.show_date) FROM showtimes x
                   JOIN movies xm ON xm.id = x.movie_id
-                 WHERE xm.chain = '{DASHBOARD_CHAIN}') AS data_floor
+                 WHERE xm.chain = ?) AS data_floor
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.movie_id IN (SELECT movie_id FROM showtimes WHERE show_date = ?)
         GROUP BY s.movie_id
         """,
-        (show_date,),
+        (chain, chain, show_date),
     ).fetchall()
 
 
-def departed_movies(db: Database, *, show_date: str) -> list[sqlite3.Row]:
+def departed_movies(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> list[sqlite3.Row]:
     """Films that played a week ago and play nothing today.
 
     `last_show_date` matters: a film can stop days before the comparison date,
@@ -349,35 +359,41 @@ def departed_movies(db: Database, *, show_date: str) -> list[sqlite3.Row]:
                (SELECT MAX(x.show_date) FROM showtimes x
                  WHERE x.movie_id = m.id AND x.show_date <= ?) AS last_show_date
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date = date(?, '-7 days')
           AND NOT EXISTS (SELECT 1 FROM showtimes y
                            WHERE y.movie_id = s.movie_id AND y.show_date = ?)
         GROUP BY m.id
         ORDER BY prev_screenings DESC, m.title
         """,
-        (show_date, show_date, show_date),
+        # last_show_date subquery in SELECT has one ? before _FILMS_ONLY;
+        # keep the tuple in text order to bind correctly.
+        (show_date, chain, show_date, show_date),
     ).fetchall()
 
 
-def movie_series(db: Database, *, show_date: str, window_days: int) -> list[sqlite3.Row]:
+def movie_series(
+    db: Database, *, show_date: str, window_days: int, chain: str = DASHBOARD_CHAIN
+) -> list[sqlite3.Row]:
     """Daily screenings per film for the sparklines. Ragged -- a film that
     opened yesterday has two points -- so `build.align_series` densifies it."""
     return db.conn.execute(
         f"""
         SELECT s.movie_id, s.show_date, COUNT(*) AS count
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date <= ?
           AND s.show_date >= date(?, '-' || ? || ' days')
           AND s.movie_id IN (SELECT movie_id FROM showtimes WHERE show_date = ?)
         GROUP BY s.movie_id, s.show_date
         """,
-        (show_date, show_date, window_days, show_date),
+        (chain, show_date, show_date, window_days, show_date),
     ).fetchall()
 
 
-def coming_soon(db: Database, *, show_date: str, horizon_days: int) -> list[sqlite3.Row]:
+def coming_soon(
+    db: Database, *, show_date: str, horizon_days: int, chain: str = DASHBOARD_CHAIN
+) -> list[sqlite3.Row]:
     """Films with no showtime yet but a dated one ahead.
 
     Metrics are debut-day, not lifetime: PAW Patrol reaches 422 distinct
@@ -389,7 +405,7 @@ def coming_soon(db: Database, *, show_date: str, horizon_days: int) -> list[sqli
         WITH debut AS (
             SELECT s.movie_id, MIN(s.show_date) AS debut_date
             FROM showtimes s
-            {FILMS_ONLY}
+            {_FILMS_ONLY}
             GROUP BY s.movie_id
             HAVING MIN(s.show_date) > ?
         )
@@ -404,12 +420,13 @@ def coming_soon(db: Database, *, show_date: str, horizon_days: int) -> list[sqli
         GROUP BY d.movie_id
         ORDER BY d.debut_date, debut_screenings DESC
         """,
-        (show_date, show_date, horizon_days),
+        (chain, show_date, show_date, horizon_days),
     ).fetchall()
 
 
-def forward_billboard_depth(db: Database, *, show_date: str,
-                            horizon_days: int) -> list[sqlite3.Row]:
+def forward_billboard_depth(
+    db: Database, *, show_date: str, horizon_days: int, chain: str = DASHBOARD_CHAIN
+) -> list[sqlite3.Row]:
     """Films and screenings per future date.
 
     The forward billboard is only about a week deep; past that the rows are
@@ -420,16 +437,16 @@ def forward_billboard_depth(db: Database, *, show_date: str,
         f"""
         SELECT s.show_date, COUNT(DISTINCT s.movie_id) AS movies, COUNT(*) AS screenings
         FROM showtimes s
-        {FILMS_ONLY}
+        {_FILMS_ONLY}
         WHERE s.show_date > ? AND s.show_date <= date(?, '+' || ? || ' days')
         GROUP BY s.show_date
         ORDER BY s.show_date
         """,
-        (show_date, show_date, horizon_days),
+        (chain, show_date, show_date, horizon_days),
     ).fetchall()
 
 
-def latest_run(db: Database) -> sqlite3.Row | None:
+def latest_run(db: Database, *, chain: str = DASHBOARD_CHAIN) -> sqlite3.Row | None:
     """The most recent run *for this chain*.
 
     Without the filter the footer would credit the page to whichever chain
@@ -438,18 +455,18 @@ def latest_run(db: Database) -> sqlite3.Row | None:
     return db.conn.execute(
         "SELECT id, started_at, finished_at, status FROM scrape_runs "
         "WHERE chain = ? ORDER BY id DESC LIMIT 1",
-        (DASHBOARD_CHAIN,),
+        (chain,),
     ).fetchone()
 
 
-def last_scraped_at(db: Database, *, show_date: str) -> str | None:
+def last_scraped_at(db: Database, *, show_date: str, chain: str = DASHBOARD_CHAIN) -> str | None:
     row = db.conn.execute(
-        f"""
+        """
         SELECT MAX(s.scraped_at)
           FROM showtimes s
-          JOIN movies m ON m.id = s.movie_id AND m.chain = '{DASHBOARD_CHAIN}'
+          JOIN movies m ON m.id = s.movie_id AND m.chain = ?
          WHERE s.show_date = ?
         """,
-        (show_date,),
+        (chain, show_date),
     ).fetchone()
     return row[0] if row else None
