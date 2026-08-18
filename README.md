@@ -127,8 +127,10 @@ All settings are optional environment variables:
 | `CINEPOLIS_BATCH_SLEEP`        | `45`                   | Seconds to pause between batches |
 | `CINEPOLIS_MAX_CONSECUTIVE_429`| `5`                    | Abort run after N consecutive 429s|
 | `CINEPOLIS_RECYCLE_AFTER`      | `140`                  | Recycle HTTP session after N requests |
-| `CINEPOLIS_SNAPSHOT_PATH`      | `./data/dashboard_snapshot.json` | Dashboard snapshot file |
-| `CINEPOLIS_STATIC_DIR`         | `./frontend/src`       | Directory served at `/static`     |
+| `CINEPOLIS_SNAPSHOT_PATH`      | `./data/dashboard_snapshot.json` | Pi FastAPI's legacy unchained snapshot path |
+| `CINEPOLIS_SNAPSHOT_PATH_TEMPLATE` | `./data/dashboard_snapshot_{chain}.json` | Template; VM writes per-chain files |
+| `CINEPOLIS_DASHBOARD_SOURCE`   | `sqlite`               | Where the builder reads from (`sqlite` on Pi, `postgres` on VM) |
+| `CINEPOLIS_STATIC_DIR`         | `./frontend/src`       | Directory served at `/static` by the legacy FastAPI |
 | `CINEPOLIS_BASELINE_WINDOW_DAYS`| `28`                  | Days of history behind a baseline |
 | `CINEPOLIS_BASELINE_BAND_PCT`  | `5.0`                  | Delta within this reads "typical" |
 | `CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC`| `19:00`         | Days scraped later than this are excluded from baselines |
@@ -139,29 +141,49 @@ headed because the site blocks headless.)
 
 ## Cron (daily)
 
+Two machines run this project (see the Dashboard section below for the
+split). Cron on each looks like:
+
+### Pi (scraper + sync)
+
 Currently installed. `$REPO` below is `/home/gerardomartinez/movie_theater_scraper`
 and `$UV` is `/home/gerardomartinez/.local/bin/uv` — cron gets a minimal PATH,
 so both need to be absolute:
 
 ```
-# Daily catalog + showtimes (all theaters, ~15-25 min run)
+# Cinépolis catalog + showtimes (all theaters, ~15-25 min run)
 0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
 
-# Rebuild the dashboard snapshot once the scrape has finished. Read-only plus
-# one atomic write; a couple of seconds, safe to re-run.
+# Cinemex catalog + showtimes (~2 minutes, no rate-limit pauses)
+30 10 * * * cd $REPO && $UV run python main.py --chain cinemex --showtimes >> logs/cinemex.log 2>&1
+
+# Rebuild the SQLite-backed snapshot for the Pi's legacy FastAPI. Only
+# useful while `theater_scraper/web/` is still deployed here; delete
+# once Task 18 retires it.
 45 10 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py >> logs/dashboard_snapshot.log 2>&1
 
-# Mirror SQLite -> Postgres, one hour later so the scrape has finished
+# Mirror SQLite -> Postgres, one hour later so both scrapes have finished
 0 11 * * * cd $REPO && $UV run python scripts/sync_postgres.py >> logs/sync_postgres.log 2>&1
 ```
 
-Cinemex is not yet installed in cron. A full run is ~2 minutes (279 cinemas,
-no rate-limit pauses), so it fits comfortably before the snapshot rebuild:
+### VM (Astro dashboard)
+
+Reads Postgres directly; no SQLite on this machine. Snapshot builders
+run *after* the Pi's Postgres sync completes.
 
 ```
-# Cinemex catalog + showtimes
-30 10 * * * cd $REPO && $UV run python main.py --chain cinemex --showtimes >> logs/cinemex.log 2>&1
+# Rebuild each chain's snapshot JSON from the Postgres mirror
+15 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres >> logs/dashboard_snapshot.log 2>&1
+16 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinemex   --source postgres >> logs/dashboard_snapshot.log 2>&1
+
+# Rebuild the Astro app so the SSG landings pick up the fresh JSONs,
+# then restart the service so the SSR routes reload compiled code
+20 11 * * * cd $REPO/movie_webapp && /usr/bin/npm run build >> logs/webapp_build.log 2>&1 && sudo systemctl restart movie-webapp
 ```
+
+The VM never scrapes; it only reads from Postgres. Setting
+`CINEPOLIS_DASHBOARD_SOURCE=postgres` in the VM's `.env` makes
+`--source postgres` the default and lets you drop the flag from cron.
 
 Not currently installed — enable if you want automated seat data:
 
@@ -361,14 +383,46 @@ uv run python scripts/backfill_state_from_csv.py
 
 ## Dashboard
 
-A single page summarising today's billboard: films playing, screenings by
-state, the largest complexes, and the mix by screen type, language, genre and
-regular-vs-VIP — each headline number next to a baseline and a 14-day
-sparkline.
+Two services, one being replaced by the other. See ADR-0001
+(`docs/adr/0001-astro-hybrid-dashboard-with-typescript-postgres-path.md`)
+for the architecture and the retirement plan.
 
-The page reads a precomputed JSON snapshot and never opens the 106 MB SQLite
-file from a request thread. `tests/test_web_isolation.py` enforces that by
-asserting `theater_scraper.web` doesn't import the database layer at all.
+### The new dashboard (VM, Astro)
+
+`movie_webapp/` is a hybrid Astro app. `/` and `/cinemex` are
+prerendered daily from
+`data/dashboard_snapshot_{chain}.json`. `/day/[date]` and
+`/cinemex/day/[date]` are SSR — they read Postgres directly. A chain
+toggle switches between Cinépolis (full panel set) and Cinemex (reduced
+view: headline + films + tables + language breakdown, no rotation /
+coming-soon / departed / screen-type / genre / complex-type breakdowns
+until Cinemex's vocab table lands). The date picker submits to `/pick`,
+which 302s to the correct landing/historical URL.
+
+Runs on a fresh VM, systemd unit `movie-webapp`, port 8011, reading
+Postgres via the same `.env` credentials the sync scripts use. See
+`movie_webapp/README.md` for the fresh-VM bootstrap and dev commands.
+
+```bash
+# Local dev (Postgres creds must be exported)
+cd movie_webapp && npx astro dev --host 0.0.0.0 --port 8011
+
+# Build snapshots against the mirror
+uv run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres
+uv run python scripts/build_dashboard_snapshot.py --chain cinemex   --source postgres
+```
+
+### The legacy dashboard (Pi, FastAPI — being retired)
+
+A single page summarising today's Cinépolis billboard: films playing,
+screenings by state, the largest complexes, and the mix by screen type,
+language, genre and regular-vs-VIP — each headline number next to a
+baseline and a 14-day sparkline.
+
+The page reads a precomputed JSON snapshot and never opens the 106 MB
+SQLite file from a request thread. `tests/test_web_isolation.py`
+enforces that by asserting `theater_scraper.web` doesn't import the
+database layer at all.
 
 ```bash
 # Build the snapshot by hand (cron already does this at 10:45)
@@ -386,10 +440,12 @@ Routes: `/` (the page), `/api/snapshot` (the raw JSON), `/healthz` (returns
 503 when the snapshot is missing or more than 36 h old, so a silently failed
 cron gets caught).
 
-### Service
+### Legacy service
 
 Installed and enabled at boot as `cinepolis-dashboard`, listening on **8010**
 (80, 443, 8000, 8080, 6001 and 6002 all belong to the Coolify/Traefik stack).
+Scheduled for decommission once the Astro app has run solo for two weeks
+(see ADR-0001 Task 18).
 
 ```bash
 sudo systemctl status cinepolis-dashboard
