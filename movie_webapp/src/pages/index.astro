@@ -8,10 +8,13 @@ import MovieCard from '../components/MovieCard.astro';
 import StateTable from '../components/StateTable.astro';
 import TheaterTable from '../components/TheaterTable.astro';
 import { loadSnapshot } from '../lib/snapshot.ts';
-import { availableDates } from '../lib/queries.ts';
 
 const snap = loadSnapshot('cinepolis');
-const dates = await availableDates('cinepolis');
+// Available dates for the calendar come from the snapshot's history
+// array (up to 28 days back) rather than a live PG query. Landings
+// stay Postgres-free at build time; the SSR historical pages still
+// call availableDates() for the full archive.
+const dates = snap.history.map((h) => h.show_date).sort();
 const todayIso = new Date().toISOString().slice(0, 10);
 const staleDays = Math.max(
   0,
