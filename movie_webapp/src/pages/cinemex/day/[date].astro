@@ -1,0 +1,94 @@
+---
+export const prerender = false;
+
+import Dashboard from '../../../layouts/Dashboard.astro';
+import StatCard from '../../../components/StatCard.astro';
+import Breakdown from '../../../components/Breakdown.astro';
+import StateTable from '../../../components/StateTable.astro';
+import TheaterTable from '../../../components/TheaterTable.astro';
+import { thousands, dateLabelEs } from '../../../lib/format.ts';
+import { reducedSnapshot } from '../../../lib/queries.ts';
+import { landingFor, isValidDate } from '../../../lib/urls.ts';
+
+const date = Astro.params.date!;
+if (!isValidDate(date)) return new Response('bad date', { status: 400 });
+
+const todayIso = new Date().toISOString().slice(0, 10);
+if (date === todayIso) return Astro.redirect(landingFor('cinemex'), 302);
+
+const snap = await reducedSnapshot('cinemex', date);
+
+function block(value: number) {
+  return {
+    value,
+    baseline: {
+      samples: 0,
+      median: null,
+      delta_pct: null,
+      verdict: null,
+      confidence: 'low' as const,
+      excluded_days: [] as string[],
+    },
+  };
+}
+---
+<Dashboard chain="cinemex" showDate={date} showDateLabel={dateLabelEs(date)} todayIso={todayIso}>
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <StatCard label="Películas en cartelera" block={block(snap.headline.movies)}      spark={[]} />
+    <StatCard label="Funciones"              block={block(snap.headline.screenings)}  spark={[]} />
+    <StatCard label="Complejos activos"      block={block(snap.headline.theaters)}    spark={[]} />
+    <StatCard label="Salas en uso"           block={block(snap.headline.auditoriums)} spark={[]} />
+  </section>
+
+  <section class="mt-10">
+    <h2 class="mb-4 text-lg font-semibold tracking-tight">Películas</h2>
+    <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
+            <th class="pb-2 font-medium">Película</th>
+            <th class="pb-2 text-right font-medium">Funciones</th>
+            <th class="pb-2 text-right font-medium">Complejos</th>
+            <th class="pb-2 text-right font-medium">%</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          {snap.films.map((f) => (
+            <tr>
+              <td class="py-1.5 pr-2">{f.title}</td>
+              <td class="py-1.5 pl-2 text-right tabular-nums">{thousands(f.screenings)}</td>
+              <td class="py-1.5 pl-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{f.theaters}</td>
+              <td class="py-1.5 pl-2 text-right tabular-nums text-slate-500 dark:text-slate-400">{f.pct}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <StateTable table={{
+      truncated_to: snap.states.length,
+      total_states: snap.states.length,
+      unmapped_screenings: 0,
+      rows: snap.states,
+    }} />
+    <TheaterTable table={{
+      truncated_to: snap.theaters.length,
+      sort: 'auditoriums' as const,
+      rows: snap.theaters.map((t) => ({ ...t, is_vip: false })),
+    }} />
+  </section>
+
+  {snap.language_breakdown.length > 0 && (
+    <section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Breakdown title="Idioma" panel={{
+        total: snap.language_breakdown.reduce((n, i) => n + i.count, 0),
+        basis: 'screenings' as const,
+        items: snap.language_breakdown.map((i) => ({
+          key: i.key, label: i.key, count: i.count, pct: i.pct,
+        })),
+      }} />
+    </section>
+  )}
+</Dashboard>
