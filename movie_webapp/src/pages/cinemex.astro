@@ -8,8 +8,10 @@ import MovieCard from '../components/MovieCard.astro';
 import StateTable from '../components/StateTable.astro';
 import TheaterTable from '../components/TheaterTable.astro';
 import { loadSnapshot } from '../lib/snapshot.ts';
+import { availableDates } from '../lib/queries.ts';
 
 const snap = loadSnapshot('cinemex');
+const dates = await availableDates('cinemex');
 const todayIso = new Date().toISOString().slice(0, 10);
 const staleDays = Math.max(
   0,
@@ -30,6 +32,7 @@ const topPct = mv?.films?.[0]?.pct ?? 100;
   showDate={snap.show_date}
   showDateLabel={snap.show_date_label}
   todayIso={todayIso}
+  availableDates={dates}
   snap={snap}
   staleDays={staleDays}
 >

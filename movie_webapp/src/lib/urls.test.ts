@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landingFor, dayPathFor, isToday, pickTarget, isValidDate } from './urls.ts';
+import { landingFor, dayPathFor, isToday, isValidDate } from './urls.ts';
 
 describe('landingFor', () => {
   it('routes cinepolis to /', () => {
@@ -26,17 +26,6 @@ describe('isToday', () => {
   it('is false otherwise', () => {
     expect(isToday('2026-08-17', '2026-08-18')).toBe(false);
     expect(isToday('2026-08-19', '2026-08-18')).toBe(false);
-  });
-});
-
-describe('pickTarget', () => {
-  it('routes today to the chain landing (richer static page)', () => {
-    expect(pickTarget('cinepolis', '2026-08-18', '2026-08-18')).toBe('/');
-    expect(pickTarget('cinemex', '2026-08-18', '2026-08-18')).toBe('/cinemex');
-  });
-  it('routes any other date to the historical SSR URL', () => {
-    expect(pickTarget('cinepolis', '2026-05-01', '2026-08-18')).toBe('/day/2026-05-01');
-    expect(pickTarget('cinemex', '2026-05-01', '2026-08-18')).toBe('/cinemex/day/2026-05-01');
   });
 });
 

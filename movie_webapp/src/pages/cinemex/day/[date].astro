@@ -7,7 +7,7 @@ import Breakdown from '../../../components/Breakdown.astro';
 import StateTable from '../../../components/StateTable.astro';
 import TheaterTable from '../../../components/TheaterTable.astro';
 import { thousands, dateLabelEs } from '../../../lib/format.ts';
-import { reducedSnapshot } from '../../../lib/queries.ts';
+import { availableDates, reducedSnapshot } from '../../../lib/queries.ts';
 import { landingFor, isValidDate } from '../../../lib/urls.ts';
 
 const date = Astro.params.date!;
@@ -16,7 +16,10 @@ if (!isValidDate(date)) return new Response('bad date', { status: 400 });
 const todayIso = new Date().toISOString().slice(0, 10);
 if (date === todayIso) return Astro.redirect(landingFor('cinemex'), 302);
 
-const snap = await reducedSnapshot('cinemex', date);
+const [snap, dates] = await Promise.all([
+  reducedSnapshot('cinemex', date),
+  availableDates('cinemex'),
+]);
 
 function block(value: number) {
   return {
@@ -32,7 +35,7 @@ function block(value: number) {
   };
 }
 ---
-<Dashboard chain="cinemex" showDate={date} showDateLabel={dateLabelEs(date)} todayIso={todayIso}>
+<Dashboard chain="cinemex" showDate={date} showDateLabel={dateLabelEs(date)} todayIso={todayIso} availableDates={dates}>
   <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <StatCard label="Películas en cartelera" block={block(snap.headline.movies)}      spark={[]} />
     <StatCard label="Funciones"              block={block(snap.headline.screenings)}  spark={[]} />

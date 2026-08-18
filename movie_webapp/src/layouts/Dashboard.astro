@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import ChainToggle from '../components/ChainToggle.astro';
-import DatePicker from '../components/DatePicker.astro';
+import CalendarPicker from '../components/CalendarPicker.astro';
 import type { Chain, Snapshot } from '../lib/types.ts';
 
 interface Props {
@@ -9,10 +9,11 @@ interface Props {
   showDate: string;         // yyyy-mm-dd being viewed
   showDateLabel: string;    // Spanish long-form label
   todayIso: string;
+  availableDates: string[]; // sorted YYYY-MM-DD, for the calendar picker
   snap?: Snapshot;          // optional -- historical SSR pages may skip it
   staleDays?: number | null;
 }
-const { chain, showDate, showDateLabel, todayIso, snap, staleDays } = Astro.props;
+const { chain, showDate, showDateLabel, todayIso, availableDates, snap, staleDays } = Astro.props;
 const brand = chain === 'cinepolis' ? 'Cinépolis' : 'Cinemex';
 const title = `Cartelera ${brand} · ${showDate}`;
 ---
@@ -34,7 +35,7 @@ const title = `Cartelera ${brand} · ${showDate}`;
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <ChainToggle chain={chain} date={showDate} todayIso={todayIso} />
-        <DatePicker chain={chain} selected={showDate} todayIso={todayIso} />
+        <CalendarPicker chain={chain} selected={showDate} todayIso={todayIso} available={availableDates} />
       </div>
     </header>
 
