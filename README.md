@@ -399,13 +399,13 @@ coming-soon / departed / screen-type / genre / complex-type breakdowns
 until Cinemex's vocab table lands). The date picker submits to `/pick`,
 which 302s to the correct landing/historical URL.
 
-Runs on a fresh VM, systemd unit `movie-webapp`, port 8011, reading
+Runs on a fresh VM, systemd unit `movie-webapp`, port 8321, reading
 Postgres via the same `.env` credentials the sync scripts use. See
 `movie_webapp/README.md` for the fresh-VM bootstrap and dev commands.
 
 ```bash
 # Local dev (Postgres creds must be exported)
-cd movie_webapp && npx astro dev --host 0.0.0.0 --port 8011
+cd movie_webapp && npx astro dev --host 0.0.0.0 --port 8321
 
 # Build snapshots against the mirror
 uv run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres

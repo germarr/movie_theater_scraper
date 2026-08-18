@@ -22,7 +22,7 @@ npm ci
 # Postgres creds required only for the SSR routes; the static landings
 # read the snapshot JSONs on disk.
 export $(grep -E '^PG' ../.env | xargs)
-npm run dev              # http://localhost:8011
+npm run dev              # http://localhost:8321
 ```
 
 The AGENTS.md convention: `astro dev --background`; manage via
@@ -43,7 +43,7 @@ node ./dist/server/entry.mjs          # standalone Node server
 ```
 
 The systemd unit at `../deploy/movie-webapp.service` runs the second
-command as `movie-webapp` on port 8011. See `../deploy/README.md` for
+command as `movie-webapp` on port 8321. See `../deploy/README.md` for
 the fresh-VM runbook.
 
 ## Snapshots
@@ -83,4 +83,4 @@ The Astro process reads:
 - `CINEPOLIS_SNAPSHOT_PATH_TEMPLATE` — optional override of the JSON path,
   default `../data/dashboard_snapshot_{chain}.json` relative to the process
   CWD (which is `movie_webapp/`).
-- `HOST` / `PORT` — server bind, defaults `0.0.0.0` / `8011`.
+- `HOST` / `PORT` — server bind, defaults `0.0.0.0` / `8321`.
