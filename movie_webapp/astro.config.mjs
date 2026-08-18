@@ -10,6 +10,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
-  server: { host: '0.0.0.0', port: 8011 },
+  // 8321 rather than Astro's default 4321 or the plan's original 8011:
+  // both of those collide with VS Code Helper on some macOS installs and
+  // silently steal `npm run dev` traffic.
+  server: { host: '0.0.0.0', port: 8321 },
   vite: { plugins: [tailwindcss()] },
 });

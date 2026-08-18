@@ -76,8 +76,8 @@ cd movie_webapp && npm run build && cd ..
 sudo cp deploy/movie-webapp.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now movie-webapp
-sudo systemctl status movie-webapp        # active, listening on :8011
-curl -si http://127.0.0.1:8011/ | head -3 # 200 OK
+sudo systemctl status movie-webapp        # active, listening on :8321
+curl -si http://127.0.0.1:8321/ | head -3 # 200 OK
 ```
 
 ### 7. Cron
@@ -115,7 +115,7 @@ entry:
 
 ### 8. Reverse proxy (Traefik/Caddy/nginx)
 
-The Astro service binds `0.0.0.0:8011`; expose it behind whatever
+The Astro service binds `0.0.0.0:8321`; expose it behind whatever
 reverse proxy this VM already runs. This repo doesn't ship a Traefik
 config -- the routing lives in your platform's own configuration.
 

@@ -34,7 +34,7 @@ EnvironmentFile=/home/gerardomartinez/movie_theater_scraper/.env
 # plain Node script with no Vite in the loop.
 ExecStart=/usr/bin/node ./dist/server/entry.mjs
 Environment=HOST=0.0.0.0
-Environment=PORT=8011
+Environment=PORT=8321
 Restart=on-failure
 RestartSec=5
 
