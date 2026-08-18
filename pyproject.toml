@@ -33,8 +33,9 @@ dev = [
 asyncio_mode = "auto"
 markers = [
     "e2e: end-to-end test that hits a live chain API (opt-in; not run by default)",
+    "pg_live: test that hits the live Postgres mirror (opt-in; not run by default)",
 ]
-addopts = "-m 'not e2e'"
+addopts = "-m 'not e2e and not pg_live'"
 
 [tool.uv]
 package = false
