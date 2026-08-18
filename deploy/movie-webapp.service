@@ -1,0 +1,42 @@
+# Astro dashboard (Node standalone). Runs on the VM that reads the
+# Postgres mirror; the Pi keeps running the scraper and its legacy
+# FastAPI at :8010 until Task 18 retires it.
+#
+# Install:
+#   sudo cp deploy/movie-webapp.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now movie-webapp
+#
+# Reads:
+#   - /home/<user>/movie_theater_scraper/data/dashboard_snapshot_{chain}.json
+#     (baked into dist/ at build time via `npm run build`)
+#   - Postgres via .env for the SSR historical routes and for the
+#     Python snapshot builders that cron invokes here.
+#
+# Rollback:
+#   sudo systemctl stop movie-webapp
+#   ( restore the previous dist/ if needed and start again )
+
+[Unit]
+Description=Movie dashboard (Astro/Node)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gerardomartinez
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper/movie_webapp
+# .env sits at repo root, one level up from movie_webapp/; systemd
+# EnvironmentFile= wants the resolved absolute path.
+EnvironmentFile=/home/gerardomartinez/movie_theater_scraper/.env
+# The build step at deploy time produces ./dist/server/entry.mjs.
+# We do NOT `npm run dev` in production -- the standalone build is a
+# plain Node script with no Vite in the loop.
+ExecStart=/usr/bin/node ./dist/server/entry.mjs
+Environment=HOST=0.0.0.0
+Environment=PORT=8011
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
