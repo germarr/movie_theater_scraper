@@ -32,7 +32,15 @@ class Config:
     # --- dashboard ---
     # Precomputed aggregates the web app serves. Rebuilt daily by
     # scripts/build_dashboard_snapshot.py; the app never opens the database.
+    # `snapshot_path` is the Pi's Cinepolis-only default (unchanged for
+    # deploy safety). New callers use `snapshot_path_for(chain)` which
+    # substitutes `{chain}` into the template.
     snapshot_path: str = "./data/dashboard_snapshot.json"
+    snapshot_path_template: str = "./data/dashboard_snapshot_{chain}.json"
+    # Where the builder reads from. sqlite is the Pi's fast local path;
+    # postgres is the VM's canonical read from the mirror. Overridable
+    # via --source on the command line or CINEPOLIS_DASHBOARD_SOURCE env.
+    dashboard_source: str = "sqlite"
     static_dir: str = "./frontend/src"
     # Baselines compare today against the median of recent complete days.
     baseline_window_days: int = 28
@@ -58,6 +66,12 @@ class Config:
     # its own opening week.
     billboard_preview_lead_days: int = 1
 
+    def snapshot_path_for(self, chain: str) -> str:
+        """Fill the chain into the snapshot-path template. The VM's
+        cron writes one file per chain via this helper; the Pi's legacy
+        cron keeps writing to the unchained `snapshot_path` default."""
+        return self.snapshot_path_template.replace("{chain}", chain)
+
     @classmethod
     def from_env(cls) -> "Config":
         return cls(
@@ -78,6 +92,12 @@ class Config:
                 os.environ.get("CINEPOLIS_RECYCLE_AFTER", cls.recycle_session_after)
             ),
             snapshot_path=os.environ.get("CINEPOLIS_SNAPSHOT_PATH", cls.snapshot_path),
+            snapshot_path_template=os.environ.get(
+                "CINEPOLIS_SNAPSHOT_PATH_TEMPLATE", cls.snapshot_path_template
+            ),
+            dashboard_source=os.environ.get(
+                "CINEPOLIS_DASHBOARD_SOURCE", cls.dashboard_source
+            ),
             static_dir=os.environ.get("CINEPOLIS_STATIC_DIR", cls.static_dir),
             baseline_window_days=int(
                 os.environ.get("CINEPOLIS_BASELINE_WINDOW_DAYS", cls.baseline_window_days)

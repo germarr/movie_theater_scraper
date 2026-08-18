@@ -24,6 +24,29 @@ def test_defaults(monkeypatch):
     assert cfg.recycle_session_after == 140
 
 
+def test_snapshot_path_template_defaults_to_per_chain_file():
+    cfg = Config()
+    assert cfg.snapshot_path_for("cinepolis") == "./data/dashboard_snapshot_cinepolis.json"
+    assert cfg.snapshot_path_for("cinemex") == "./data/dashboard_snapshot_cinemex.json"
+
+
+def test_snapshot_path_template_env_override(monkeypatch):
+    monkeypatch.setenv("CINEPOLIS_SNAPSHOT_PATH_TEMPLATE", "/srv/snap_{chain}.json")
+    cfg = Config.from_env()
+    assert cfg.snapshot_path_for("cinemex") == "/srv/snap_cinemex.json"
+
+
+def test_dashboard_source_defaults_to_sqlite_for_the_pi():
+    # The Pi's cron keeps reading SQLite; the VM overrides via env.
+    assert Config().dashboard_source == "sqlite"
+
+
+def test_dashboard_source_env_override(monkeypatch):
+    monkeypatch.setenv("CINEPOLIS_DASHBOARD_SOURCE", "postgres")
+    cfg = Config.from_env()
+    assert cfg.dashboard_source == "postgres"
+
+
 def test_env_overrides(monkeypatch):
     monkeypatch.setenv("CINEPOLIS_DB_PATH", "/tmp/x.db")
     monkeypatch.setenv("CINEPOLIS_CONCURRENCY", "7")
