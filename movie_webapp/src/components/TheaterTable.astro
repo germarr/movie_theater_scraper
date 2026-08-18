@@ -1,0 +1,45 @@
+---
+import { thousands } from '../lib/format.ts';
+import type { Snapshot } from '../lib/types.ts';
+
+interface Props {
+  table: Snapshot['tables']['theaters'];
+}
+const { table } = Astro.props;
+---
+<div class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+  <div class="mb-4 flex items-baseline justify-between gap-3">
+    <h2 class="text-sm font-semibold">Complejos con más salas</h2>
+    <span class="text-xs text-slate-400 dark:text-slate-500">top {table.truncated_to}</span>
+  </div>
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        <th scope="col" class="pb-2 font-medium">Complejo</th>
+        <th scope="col" class="pb-2 text-right font-medium">Salas</th>
+        <th scope="col" class="pb-2 text-right font-medium">Funciones</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+      {table.rows.map((r) => (
+        <tr>
+          <td class="py-2 pr-2">
+            <span class="font-medium">{r.name}</span>
+            {r.is_vip && (
+              <span class="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                VIP
+              </span>
+            )}
+            <span class="block text-xs text-slate-400 dark:text-slate-500">
+              {r.city}, {r.state}
+            </span>
+          </td>
+          <td class="py-2 text-right font-medium tabular-nums">{r.auditoriums}</td>
+          <td class="py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">
+            {thousands(r.screenings)}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
