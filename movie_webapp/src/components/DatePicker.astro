@@ -1,0 +1,37 @@
+---
+/**
+ * Native <input type="date"> inside a GET form pointing at /pick.
+ * The /pick endpoint inspects ?chain=&date= and 302s to the right
+ * target (today -> chain landing, else -> historical page). No JS
+ * island, no framework runtime -- works with JS disabled.
+ */
+import type { Chain } from '../lib/types.ts';
+
+interface Props {
+  chain: Chain;
+  selected: string;
+  todayIso: string;
+}
+const { chain, selected, todayIso } = Astro.props;
+
+// Hardcoded floor equal to the approximate earliest data date. Revisit
+// when the archive grows further back.
+const MIN_DATE = '2026-07-01';
+---
+<form action="/pick" method="get" class="inline-flex items-center gap-2 text-sm">
+  <input type="hidden" name="chain" value={chain} />
+  <label for="pick-date" class="text-slate-500 dark:text-slate-400">Fecha</label>
+  <input
+    id="pick-date"
+    type="date"
+    name="date"
+    value={selected}
+    max={todayIso}
+    min={MIN_DATE}
+    class="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-800 dark:bg-slate-900"
+  />
+  <button
+    type="submit"
+    class="rounded-md bg-indigo-500 px-3 py-1 text-sm font-medium text-white hover:bg-indigo-600"
+  >Ver</button>
+</form>

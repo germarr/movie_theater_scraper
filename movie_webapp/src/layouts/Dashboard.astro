@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+import ChainToggle from '../components/ChainToggle.astro';
+import DatePicker from '../components/DatePicker.astro';
+import type { Chain, Snapshot } from '../lib/types.ts';
+
+interface Props {
+  chain: Chain;
+  showDate: string;         // yyyy-mm-dd being viewed
+  showDateLabel: string;    // Spanish long-form label
+  todayIso: string;
+  snap?: Snapshot;          // optional -- historical SSR pages may skip it
+  staleDays?: number | null;
+}
+const { chain, showDate, showDateLabel, todayIso, snap, staleDays } = Astro.props;
+const brand = chain === 'cinepolis' ? 'Cinépolis' : 'Cinemex';
+const title = `Cartelera ${brand} · ${showDate}`;
+---
+<!doctype html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+</head>
+<body class="min-h-full bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Cartelera</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {showDateLabel} · {brand} México
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <ChainToggle chain={chain} date={showDate} todayIso={todayIso} />
+        <DatePicker chain={chain} selected={showDate} todayIso={todayIso} />
+      </div>
+    </header>
+
+    {staleDays && staleDays > 0 && (
+      <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        Estos datos son del <strong>{showDate}</strong>, hace {staleDays} día{staleDays !== 1 ? 's' : ''}.
+      </div>
+    )}
+
+    <slot />
+
+    {snap && (
+      <footer class="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        Snapshot generado {snap.generated_at}
+        {snap.source.latest_run_id && <> · run #{snap.source.latest_run_id}</>}.
+      </footer>
+    )}
+  </main>
+</body>
+</html>
