@@ -212,7 +212,8 @@ def test_snapshot_is_internally_consistent_and_serializable():
     snap = build_snapshot(db, show_date=DAY, cfg=Config(), top_n=10)
     db.close()
 
-    assert snap["version"] == 2
+    assert snap["version"] == 3
+    assert snap["chain"] == "cinepolis"
     assert snap["show_date"] == DAY
     assert set(snap) >= {"headline", "history", "breakdowns", "tables", "source"}
 

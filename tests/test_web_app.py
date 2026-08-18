@@ -327,16 +327,18 @@ def test_format_owners_panel_names_the_film(snap_file, tmp_path):
     assert "IMAX" in body
 
 
-def test_a_version_1_snapshot_still_renders_without_the_movies_section(tmp_path):
+def test_an_older_snapshot_without_the_movies_section_still_renders(tmp_path):
     """The deploy-safety guard.
 
     The snapshot on disk is only rebuilt by cron, so new code always starts
     against an older file. It must render everything it does understand and
     silently omit the rest -- not fall back to the "no data" page for a day.
+
+    v1 has aged out of SUPPORTED_VERSIONS; v2 is still accepted alongside
+    the current v3 for exactly this reason.
     """
     p = tmp_path / "s.json"
-    old = _snapshot(movies=False)
-    old["version"] = 1
+    old = _snapshot(movies=False)   # already v2
     p.write_text(json.dumps(old), encoding="utf-8")
     r = _client(p, tmp_path).get("/")
     assert r.status_code == 200

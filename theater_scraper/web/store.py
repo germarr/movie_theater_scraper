@@ -16,14 +16,14 @@ import structlog
 log = structlog.get_logger(__name__)
 
 # What the builder writes today.
-SNAPSHOT_VERSION = 2
+SNAPSHOT_VERSION = 3
 # What this server still agrees to render. Kept wider than SNAPSHOT_VERSION on
 # purpose: the snapshot on disk is only rebuilt by cron, so on the morning of a
 # deploy the running code is always newer than the file it finds. Accepting the
 # previous version means new code can start against an old snapshot and simply
 # omit the sections it doesn't have, instead of showing "no data" until the next
 # cron run. Drop a version from this set once every deployment has cycled past it.
-SUPPORTED_VERSIONS = frozenset({1, 2})
+SUPPORTED_VERSIONS = frozenset({2, 3})
 
 
 class SnapshotStore:
