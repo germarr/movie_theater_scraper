@@ -4,7 +4,12 @@ Two machines run this project:
 
 - **Pi** (existing) — scrapes both chains into local SQLite, syncs to
   Postgres, still runs the legacy FastAPI at `:8010`. Deploy artefacts
-  in this directory that concern the Pi: `cinepolis-dashboard.service`.
+  in this directory that concern the Pi: `cinepolis-dashboard.service`
+  plus three timer/service pairs — `cinemex-scrape.*` (10:30),
+  `cinepolis-dashboard-snapshot.*` (10:45) and
+  `cinepolis-sync-postgres.*` (11:00). Each `.service` carries its own
+  install commands in a header comment. The 10:00 Cinépolis scrape is
+  the one job still on cron; see the root README for the full chain.
 - **VM** (new) — reads the Postgres mirror and serves the Astro
   dashboard. Deploy artefact: `movie-webapp.service`.
 

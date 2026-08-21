@@ -1,0 +1,27 @@
+# Daily SQLite -> Postgres mirror. Install with:
+#   sudo cp deploy/cinepolis-sync-postgres.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cinepolis-sync-postgres.timer
+
+[Unit]
+Description=Mirror SQLite into Postgres (movies_prod)
+Documentation=file:///home/gerardomartinez/movie_theater_scraper/README.md
+# Hits Azure, so don't fire before the network is actually usable. On this
+# Pi the clock is also stale at boot until timesyncd corrects it, but the
+# sync is watermark-driven and never reads the wall clock, so a catch-up
+# run during that window is still correct.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=gerardomartinez
+Group=gerardomartinez
+# The script resolves ./.env and ./data/cinepolis.db relative to cwd.
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
+ExecStart=/home/gerardomartinez/.local/bin/uv run python scripts/sync_postgres.py
+StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/sync_postgres.log
+StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/sync_postgres.log
+# Append-only and idempotent, but don't let a hung network hold a slot open.
+TimeoutStartSec=30min
+Nice=10

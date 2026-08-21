@@ -1,0 +1,15 @@
+[Unit]
+Description=Daily SQLite -> Postgres mirror (catches up after downtime)
+
+[Timer]
+OnCalendar=*-*-* 11:00:00
+# The whole point of the move off cron: if the Pi was down (or its clock
+# jumped past the slot, which is what silently skipped Aug 11-16) the run
+# fires on the next boot instead of being lost until tomorrow.
+Persistent=true
+# Let the network and NTP settle before a boot catch-up fires.
+RandomizedDelaySec=2min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

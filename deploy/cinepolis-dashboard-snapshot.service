@@ -1,0 +1,22 @@
+# Daily dashboard snapshot rebuild. Install with:
+#   sudo cp deploy/cinepolis-dashboard-snapshot.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cinepolis-dashboard-snapshot.timer
+
+[Unit]
+Description=Rebuild the dashboard snapshot the web app serves
+Documentation=file:///home/gerardomartinez/movie_theater_scraper/README.md
+# Purely local: reads SQLite, writes data/dashboard_snapshot.json. No
+# network dependency, unlike the Postgres mirror.
+
+[Service]
+Type=oneshot
+User=gerardomartinez
+Group=gerardomartinez
+# The script resolves ./data/cinepolis.db and the output path from cwd.
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
+ExecStart=/home/gerardomartinez/.local/bin/uv run python scripts/build_dashboard_snapshot.py
+StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/dashboard_snapshot.log
+StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/dashboard_snapshot.log
+TimeoutStartSec=10min
+Nice=10
