@@ -7,18 +7,26 @@ import Breakdown from '../components/Breakdown.astro';
 import MovieCard from '../components/MovieCard.astro';
 import StateTable from '../components/StateTable.astro';
 import TheaterTable from '../components/TheaterTable.astro';
-import { loadSnapshot } from '../lib/snapshot.ts';
+import { archiveDays, currentBillboard } from '../lib/billboard.ts';
+import { configFromEnv } from '../lib/build/config.ts';
+import { buildSnapshot } from '../lib/build/snapshot.ts';
 
-const snap = loadSnapshot('cinepolis');
-// Available dates for the calendar come from the snapshot's history
-// array (up to 28 days back) rather than a live PG query. Landings
-// stay Postgres-free at build time; the SSR historical pages still
-// call availableDates() for the full archive.
-const dates = snap.history.map((h) => h.show_date).sort();
-const todayIso = new Date().toISOString().slice(0, 10);
+const chain = 'cinepolis';
+// The day this landing is about, and the day the picker marks as current.
+// Derived from scrape evidence, never from a clock -- see lib/billboard.ts.
+const todayIso = await currentBillboard(chain);
+const snap = await buildSnapshot({ chain, showDate: todayIso, cfg: configFromEnv() });
+// The picker offers the whole archive now that every day is prerendered. It
+// used to be capped at the snapshot's 28-day history window because the
+// landing had no database access at build time.
+const dates = await archiveDays(chain);
+// Staleness is the one place a real clock is the right question: how far
+// behind the wall calendar is the newest complete day? Baked in at build
+// time, so it answers "when this was published", not "right now".
+const wallToday = new Date().toISOString().slice(0, 10);
 const staleDays = Math.max(
   0,
-  Math.floor((Date.parse(todayIso) - Date.parse(snap.show_date)) / 86_400_000),
+  Math.floor((Date.parse(wallToday) - Date.parse(snap.show_date)) / 86_400_000),
 );
 const history = snap.history ?? [];
 const spark = {
