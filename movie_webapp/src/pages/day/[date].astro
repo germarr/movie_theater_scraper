@@ -1,5 +1,5 @@
 ---
-export const prerender = false;
+export const prerender = true;
 
 import Dashboard from '../../layouts/Dashboard.astro';
 import StatCard from '../../components/StatCard.astro';
@@ -7,19 +7,34 @@ import Breakdown from '../../components/Breakdown.astro';
 import StateTable from '../../components/StateTable.astro';
 import TheaterTable from '../../components/TheaterTable.astro';
 import { thousands, dateLabelEs } from '../../lib/format.ts';
-import { availableDates, reducedSnapshot } from '../../lib/queries.ts';
-import { landingFor, isValidDate } from '../../lib/urls.ts';
+import { archiveDays, currentBillboard } from '../../lib/billboard.ts';
+import { reducedSnapshots } from '../../lib/queries.ts';
 
-const date = Astro.params.date!;
-if (!isValidDate(date)) return new Response('bad date', { status: 400 });
+/**
+ * One batched pass builds every historical page for this chain.
+ *
+ * All the data is fetched here, not in the page body: `getStaticPaths` runs
+ * once per build while the body runs once per page, so querying here is what
+ * keeps the publish at ~5 statements instead of 5 per day. See ADR-0002.
+ *
+ * There is no date validation and no today-redirect any more. Unrouted dates
+ * simply do not exist as files and 404 at the CDN, and the current billboard
+ * is prerendered here too, so a bookmarked /day/<current> still resolves.
+ */
+export async function getStaticPaths() {
+  const [dates, todayIso] = await Promise.all([
+    archiveDays('cinepolis'),
+    currentBillboard('cinepolis'),
+  ]);
+  const snaps = await reducedSnapshots('cinepolis', dates);
+  return dates.map((date) => ({
+    params: { date },
+    props: { snap: snaps.get(date)!, dates, todayIso },
+  }));
+}
 
-const todayIso = new Date().toISOString().slice(0, 10);
-if (date === todayIso) return Astro.redirect(landingFor('cinepolis'), 302);
-
-const [snap, dates] = await Promise.all([
-  reducedSnapshot('cinepolis', date),
-  availableDates('cinepolis'),
-]);
+const { date } = Astro.params;
+const { snap, dates, todayIso } = Astro.props;
 
 /**
  * The reduced view has raw totals but no baselines. Fabricate a
