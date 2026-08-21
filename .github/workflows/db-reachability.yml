@@ -22,7 +22,15 @@
 name: db-reachability
 
 on:
+  # workflow_dispatch alone is not enough: GitHub only offers manual dispatch
+  # for workflows already on the default branch, and this one is deliberately
+  # being answered before anything merges. The push trigger is scoped to this
+  # branch and to this file, so it fires when the probe changes and not on
+  # every commit to the migration.
   workflow_dispatch:
+  push:
+    branches: [static-swa-publish]
+    paths: ['.github/workflows/db-reachability.yml']
 
 jobs:
   probe:
