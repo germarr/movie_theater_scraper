@@ -1,0 +1,108 @@
+# Publish the dashboard to Azure Static Web Apps.
+#
+# Every page -- both landings and every historical day for both chains -- is
+# rendered here, from the Postgres mirror, and uploaded as static files. See
+# ADR-0002. Nothing outside this workflow ever opens a database connection.
+#
+# The build connects with the credential in CINEPOLIS_PG_DSN and nothing more.
+# There is no Azure login and no firewall step: the mirror already admits
+# GitHub-hosted runners, which was measured rather than assumed (see
+# db-reachability.yml). If that ever stops being true this workflow fails and
+# the previously deployed site keeps serving, which is the right failure.
+#
+# A publish is triggered by data arriving, not by a clock: the Pi fires a
+# repository_dispatch after a successful mirror. Pushes publish too -- shipping
+# code and refreshing data are the same event here.
+name: publish
+
+on:
+  push:
+    branches: [main, static-swa-publish]
+  repository_dispatch:
+    types: [mirror-updated]
+  workflow_dispatch:
+
+concurrency:
+  # A publish is a whole-site upload; two at once would race on the same
+  # deployment slot. Newer data wins, so the in-flight one is expendable.
+  group: publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: movie_webapp/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: movie_webapp
+        run: npm ci
+
+      # ---- interim: the Python snapshot builder ----------------------------
+      # The two landings still read data/dashboard_snapshot_{chain}.json, which
+      # only the Python builder produces. Running it here keeps the landings at
+      # full fidelity while its TypeScript port is written, and gives the
+      # parallel-run diff both outputs in one place. Deleting these three steps
+      # is the last act of the cutover (ADR-0002).
+      #
+      # Only two dependencies are needed: the import chain from
+      # build_dashboard_snapshot.py is otherwise stdlib. `uv sync` would drag
+      # in playwright, marimo and pandas for nothing.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install builder dependencies
+        run: pip install --quiet "psycopg[binary]" structlog
+
+      - name: Build the snapshot for each chain
+        env:
+          CINEPOLIS_PG_DSN: ${{ secrets.CINEPOLIS_PG_DSN }}
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          for chain in cinepolis cinemex; do
+            # The date comes from the data, not from this runner's UTC clock.
+            date="$(node movie_webapp/scripts/current-billboard.ts "$chain")"
+            echo "$chain: current billboard is $date"
+            python scripts/build_dashboard_snapshot.py \
+              --chain "$chain" --source postgres --date "$date"
+          done
+          ls -l data/dashboard_snapshot_*.json
+      # ---- end interim -----------------------------------------------------
+
+      - name: Build the site
+        working-directory: movie_webapp
+        env:
+          CINEPOLIS_PG_DSN: ${{ secrets.CINEPOLIS_PG_DSN }}
+        run: npm run build
+
+      - name: Report what was built
+        run: |
+          pages=$(find movie_webapp/dist -name '*.html' | wc -l | tr -d ' ')
+          size=$(du -sh movie_webapp/dist | cut -f1)
+          echo "| pages | $pages |"       >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|"                >> "$GITHUB_STEP_SUMMARY"
+          echo "| dist size | $size |"    >> "$GITHUB_STEP_SUMMARY"
+          # SWA Free caps an app at 250 MB; at ~50 KB a page that is years
+          # away, but it should be known rather than discovered.
+          echo "pages=$pages size=$size"
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_DEPLOYMENT_TOKEN }}
+          action: upload
+          # Already built above; Oryx must not try to build it again. It would
+          # fail anyway -- it has no database credential.
+          skip_app_build: true
+          skip_api_build: true
+          app_location: movie_webapp/dist
+          output_location: ''
