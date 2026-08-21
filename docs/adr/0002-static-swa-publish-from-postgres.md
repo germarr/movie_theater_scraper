@@ -49,8 +49,16 @@ its chain-rollout and reduced-view decisions still stand.
   whose `scrape_runs` row for that chain has `status = 'ok'` and a
   `finished_at` at or before the cutoff, joined through `showtimes.run_id`.
   Never `date.today()` and never `CURRENT_DATE`.
-- **The site is gated.** `allowedRoles: ["authenticated"]` on `/*` via the
-  built-in GitHub provider, on the Free tier.
+- **The site is public.** No authentication, no roles, no login. Anyone with
+  the URL reads it.
+
+  This reverses an earlier decision to gate it behind an invited `reader`
+  role. That configuration worked, but only for someone holding an
+  invitation: signing in does not grant a custom role, so an authenticated
+  visitor without one 401s, gets redirected to a login that is already
+  satisfied, and loops. The choice was between explaining that to every
+  reader and not having readers at all. Publishing the scraped billboards
+  openly is a deliberate trade, not an oversight.
 - **Publishes are unattended; silence is what gets alerted.** GitHub is the
   audit trail, not the approval gate — every publish is a run that can be
   inspected, diffed and re-run. A separate scheduled workflow checks that the

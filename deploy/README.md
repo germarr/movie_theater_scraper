@@ -61,15 +61,15 @@ failing the sync.
 
 ### Site access
 
-The site is gated behind a `reader` role (`movie_webapp/public/staticwebapp.config.json`).
-Invite someone with:
+The site is public. `movie_webapp/public/staticwebapp.config.json` declares no
+routes and no roles, so every URL is served to anyone who asks.
 
-```bash
-az staticwebapp users invite \
-  --name movie-dashboard --resource-group miscellaneous_projects \
-  --authentication-provider GitHub --user-details <github-username> \
-  --role reader --domain <hostname> --invitation-expiration-in-hours 168
-```
+It was briefly gated behind an invited `reader` role. Worth knowing why that
+came out, in case anyone reaches for it again: a custom role is granted only
+by an accepted invitation, never by signing in. So an authenticated visitor
+without one still 401s -- and if the 401 is mapped to a login redirect, they
+bounce to a login that is already satisfied and loop forever. Gating that
+works needs the 401 to serve a page explaining the situation, not a redirect.
 
 ### Monitoring
 
