@@ -1,0 +1,67 @@
+# Can a GitHub-hosted runner reach the Postgres mirror?
+#
+# The publish workflow renders every page from the mirror at build time, so
+# the build must connect. Whether it *can* depends on the server's firewall,
+# which filters by source IP before authentication happens -- a correct
+# username and password are not sufficient and never were.
+#
+# Rather than assume the answer, this asks. Run it manually:
+#
+#     gh workflow run db-reachability.yml --ref static-swa-publish
+#     gh run watch
+#
+# Three outcomes, and each implies a different publish workflow:
+#
+#   reachable        the firewall already admits GitHub's runners. The publish
+#                    workflow needs no Azure login and no firewall automation.
+#   blocked          the runner's IP is refused. The publish workflow must open
+#                    a rule for its own IP, build, and remove it -- which needs
+#                    an Azure identity with rights over the server.
+#   auth failed      the network path is open but the credential is wrong.
+#                    A firewall problem this is not.
+name: db-reachability
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Show the runner's public IP
+        run: |
+          echo "runner egress IP: $(curl -s --max-time 10 https://api.ipify.org || echo unknown)"
+
+      - name: Attempt a Postgres connection
+        env:
+          # Never echoed. Actions masks registered secrets in logs, but the
+          # value is also only ever passed to psql via the environment.
+          DSN: ${{ secrets.CINEPOLIS_PG_DSN }}
+          PGCONNECT_TIMEOUT: '20'
+        run: |
+          set +e
+          out="$(psql "$DSN" -tAc 'select version(), current_user' 2>&1)"
+          code=$?
+          set -e
+
+          if [ $code -eq 0 ]; then
+            echo "RESULT: reachable"
+            echo "$out"
+            echo "verdict=reachable" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "RESULT: could not connect (exit $code)"
+          echo "$out"
+
+          # Distinguish "the firewall dropped us" from "the password is wrong".
+          case "$out" in
+            *"no pg_hba.conf entry"*|*timeout*|*"Connection timed out"*|*"could not connect to server"*)
+              echo "verdict=blocked by firewall" >> "$GITHUB_STEP_SUMMARY" ;;
+            *"password authentication failed"*|*"role \""*)
+              echo "verdict=network open, credential rejected" >> "$GITHUB_STEP_SUMMARY" ;;
+            *)
+              echo "verdict=unclear, read the log" >> "$GITHUB_STEP_SUMMARY" ;;
+          esac
+          exit 1
