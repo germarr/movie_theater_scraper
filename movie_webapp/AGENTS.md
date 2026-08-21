@@ -1,6 +1,7 @@
 # movie_webapp
 
-Hybrid Astro app. See `README.md` for the full project doc.
+Fully static Astro site, published to Azure Static Web Apps. See `README.md`
+for the full project doc and ADR-0002 for the architecture.
 
 ## Development
 
@@ -15,20 +16,34 @@ Manage with `astro dev status`, `astro dev logs`, `astro dev stop`.
 
 ## Data flow
 
-- `/` and `/cinemex` are SSG (`export const prerender = true`) and read
-  `../data/dashboard_snapshot_{chain}.json` via `src/lib/snapshot.ts`
-  at build time.
-- `/day/[date]`, `/cinemex/day/[date]`, `/pick` are SSR and reach the
-  Postgres mirror via `src/lib/db.ts` and `src/lib/queries.ts`.
+Every page is prerendered at build time against the Postgres mirror. There is
+no server and no runtime database access.
 
-The `chain` toggle and `date` picker in `src/components/` cover the
-two filter dimensions. Reduced-view semantics for both Cinemex and
-historical dates are documented in ADR-0001.
+- `/` and `/cinemex` render the Current billboard via
+  `src/lib/build/snapshot.ts` (a port of `theater_scraper/dashboard`).
+- `/day/[date]` and `/cinemex/day/[date]` prerender every archive day via
+  `getStaticPaths`, using the reduced view in `src/lib/queries.ts`.
+
+Two invariants worth not breaking:
+
+- **Dates never come from a clock.** `src/lib/billboard.ts` derives them from
+  scrape evidence. `archiveDays()` feeds the picker, `currentBillboard()`
+  feeds the landings, and they are deliberately different predicates.
+- **Query cost is flat in the size of the archive.** Data is fetched in
+  `getStaticPaths`, which runs once, not in page bodies, which run per page.
+  Check with `CINEPOLIS_PG_DEBUG=1 npm run build`.
+
+The `chain` toggle and `date` picker in `src/components/` cover the two filter
+dimensions. Reduced-view semantics for both Cinemex and historical dates are
+documented in ADR-0001.
 
 ## Testing
 
-- `npm test` — unit tests (URL helpers, formatters). Fast, no network.
+- `npm test` — unit tests. Fast, no network.
 - `npm run test:e2e` — hits the live Postgres mirror. Opt-in.
+- `npm run diff:snapshot` — TypeScript builder vs the Python one. This is the
+  cutover gate; needs Python 3.13.
+- `npm run check:staleness` — is the Current billboard still advancing?
 
 ## Astro docs
 
