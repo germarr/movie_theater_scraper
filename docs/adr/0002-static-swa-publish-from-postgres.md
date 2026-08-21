@@ -23,16 +23,28 @@ its chain-rollout and reduced-view decisions still stand.
   a `repository_dispatch` on the Pi after a successful mirror; that starts the
   build. Code pushes publish too — shipping code and refreshing data are the
   same event.
-- **The build reaches Postgres through an ephemeral firewall rule.** The
-  workflow authenticates to Azure with an OIDC federated credential, opens a
-  rule for the runner's own IP, builds, and removes it in an `if: always()`
-  step. No standing network exposure and no stored Azure credential.
-- **The build authenticates as a read-only role.** Reaching the server and
-  logging into it are separate problems, and OIDC solves only the first. A
-  SELECT-only Postgres role exists for CI and its password lives in GitHub
-  Secrets; CI never uses the full-privilege user from `.env`. The credential
-  is long-lived, but it is useless without a build to run inside the firewall
-  window, and read-only even then.
+- **The build connects with the existing credential, and nothing more.** No
+  Azure login, no firewall automation, no separate database role. The mirror's
+  firewall already admits GitHub-hosted runners, so a DSN in GitHub Secrets is
+  the whole of it.
+
+  This was measured, not assumed. `.github/workflows/db-reachability.yml`
+  connected from a runner at `172.172.206.16` in under a second — an Azure
+  address, because GitHub's hosted runners run on Azure and the server admits
+  Azure traffic. The reachability is therefore incidental rather than
+  guaranteed: GitHub could move runner capacity off Azure and the build would
+  stop connecting. That is survivable, because the build fails rather than
+  publishing a partial site, and SWA keeps serving the previous deploy. Rerun
+  the probe if a publish ever starts failing to connect — it distinguishes a
+  firewall drop from a rejected credential.
+
+  Two things were considered and dropped once the measurement came in: an
+  **ephemeral firewall rule** opened via an OIDC federated credential, and a
+  **SELECT-only role** for CI. Both solve problems this setup does not have —
+  and the first was not even available, since the server lives in a different
+  Azure tenant from the one the SWA is in, so no principal here can manage its
+  firewall. The accepted cost is that the CI credential can write to the
+  mirror, and that the mirror is reachable from anywhere inside Azure.
 - **The Current billboard is data-derived, from run evidence.** The newest day
   whose `scrape_runs` row for that chain has `status = 'ok'` and a
   `finished_at` at or before the cutoff, joined through `showtimes.run_id`.
@@ -95,17 +107,17 @@ its chain-rollout and reduced-view decisions still stand.
   baselines" to "what the landing shows" raised its blast radius enough to
   justify replacing inference with evidence: a run still in flight has no
   `finished_at`, so the day simply is not current yet.
-- **Entra ID tokens for the database**, minted from the same OIDC identity, so
-  no database credential is stored at all. Genuinely stronger, and rejected
-  only on sequencing: it needs Entra auth enabled on the flexible server, the
-  service principal granted a Postgres role, and a third auth branch in
-  `db.ts` — front-loaded onto a migration that already carries a 1,100-line
-  port. The read-only role is the cheaper 90%; this stays the upgrade path.
-- **Self-hosted GitHub runner on the VM.** Removes the firewall problem
-  entirely, but keeps alive the machine the migration exists to retire.
-- **Allowing all Azure services through the firewall.** GitHub-hosted runners
-  do execute on Azure, so it usually works — undocumented, breaks silently
-  when GitHub moves capacity, and opens the server to every Azure tenant.
+- **Entra ID tokens for the database**, minted from an OIDC identity, so no
+  database credential is stored at all. Genuinely stronger, and moot here: the
+  server is in a different tenant from the SWA, so there is no local identity
+  to federate, and the build already connects without one. It remains the
+  upgrade path if the credential story ever needs hardening.
+- **Self-hosted GitHub runner on the VM.** Would have removed a firewall
+  problem that turned out not to exist, at the price of keeping alive the
+  machine this migration exists to retire.
+- **Opening the firewall for GitHub's published IP ranges.** Hundreds of
+  CIDRs, past the flexible-server rule limit, rotated on GitHub's schedule.
+  Unnecessary in any case — the runners already get through.
 - **A rolling window of recent days.** Bounds output permanently but is
   exactly the silent picker cap ADR-0001 named.
 - **Scheduled cron instead of `repository_dispatch`.** Guesses at a time
@@ -119,10 +131,13 @@ its chain-rollout and reduced-view decisions still stand.
 - Every publish re-renders all of history even though only one day is new.
   Cheap now, linear in the archive's age.
 - A GitHub token on the Pi becomes a way to trigger production publishes.
-- The mirror grows a second role, and GitHub Secrets becomes a place database
-  credentials live. Both need to appear in whatever rotation habit exists.
+- GitHub Secrets becomes a place a write-capable database credential lives,
+  and it is the same credential the Pi and the VM use. Rotating it means
+  rotating it in three places at once.
 - `scrape_runs` stops being diagnostic-only and becomes load-bearing: if the
   scraper ever stops writing a finish row, or writes one with a status other
   than `ok`, the affected chain's landing quietly stops advancing.
-- Nothing outside the build ever reads the mirror, so the Postgres firewall
-  can stay shut by default rather than allowing a standing application host.
+- Nothing outside a build ever reads the mirror, so the only thing keeping the
+  firewall as permissive as it is now is the build itself. If that permissive
+  rule is ever tightened, the publish breaks — loudly, at build time, which is
+  the right place for it to break.
