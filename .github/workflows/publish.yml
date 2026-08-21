@@ -33,9 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -55,7 +55,7 @@ jobs:
       # Only two dependencies are needed: the import chain from
       # build_dashboard_snapshot.py is otherwise stdlib. `uv sync` would drag
       # in playwright, marimo and pandas for nothing.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 
@@ -103,6 +103,5 @@ jobs:
           # Already built above; Oryx must not try to build it again. It would
           # fail anyway -- it has no database credential.
           skip_app_build: true
-          skip_api_build: true
           app_location: movie_webapp/dist
           output_location: ''
