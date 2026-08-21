@@ -2,7 +2,6 @@
 import { defineConfig } from 'astro/config';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
 
 /**
@@ -13,9 +12,10 @@ import tailwindcss from '@tailwindcss/vite';
  * Loads the repo-root .env (one directory up from movie_webapp/) so
  * `npm run dev` and `astro build` inherit the same PG credentials the
  * Python sync uses, without needing to export them manually every
- * session. The production Node process uses systemd's EnvironmentFile
- * instead and never runs this code path.
+ * session. CI supplies the read-only role's DSN through the workflow
+ * environment instead and never finds a file here.
  */
+/** @param {string} path */
 function loadEnvFile(path) {
   if (!existsSync(path)) return;
   let contents;
@@ -43,16 +43,20 @@ function loadEnvFile(path) {
 }
 loadEnvFile(resolve(process.cwd(), '..', '.env'));
 
-// Hybrid mode: pages default to SSR unless they set
-// `export const prerender = true`. That inverts the default from Astro's
-// SSG-first mode; we set prerender=true explicitly on the two landings and
-// leave the historical `[date]` pages as SSR.
+// Fully static (ADR-0002). Every page -- both landings and every historical
+// day for both chains -- is rendered at build time against the Postgres
+// mirror and served from the CDN. There is no adapter and no server: nothing
+// outside a build ever opens a database connection.
+//
+// This replaces the previous hybrid setup, which needed `output: 'server'`
+// and @astrojs/node because the `[date]` routes rendered per request. Azure
+// Static Web Apps has no Astro adapter, so SSR there would have meant
+// hand-rolling one; static is both the supported path and the faster one.
 export default defineConfig({
-  output: 'server',
-  adapter: node({ mode: 'standalone' }),
-  // 8321 rather than Astro's default 4321 or the plan's original 8011:
-  // both of those collide with VS Code Helper on some macOS installs and
-  // silently steal `npm run dev` traffic.
+  output: 'static',
+  // Only used by `astro dev` / `astro preview` now. 8321 rather than Astro's
+  // default 4321 or the original 8011: both collide with VS Code Helper on
+  // some macOS installs and silently steal the dev server's traffic.
   server: { host: '0.0.0.0', port: 8321 },
   vite: { plugins: [tailwindcss()] },
 });

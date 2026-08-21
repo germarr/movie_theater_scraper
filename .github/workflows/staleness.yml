@@ -1,0 +1,41 @@
+# Is the dashboard still being fed?
+#
+# The publish pipeline is a chain of things that can quietly stop: the scrape,
+# the SQLite -> Postgres sync, and the repository_dispatch the sync fires. If
+# any link breaks, no workflow fails -- nothing runs at all. The site keeps
+# serving its last successful publish, which looks entirely healthy apart from
+# a date nobody scrutinises.
+#
+# This is the only thing that turns that silence into a red run.
+name: staleness
+
+on:
+  schedule:
+    # 18:00 UTC, well after the Pi's daily chain (scrape ~14:00, sync ~15:00
+    # UTC) and its publish. Late enough that a healthy day has always landed,
+    # early enough to still be a same-day signal.
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: movie_webapp/package-lock.json
+
+      - name: Install dependencies
+        working-directory: movie_webapp
+        run: npm ci
+
+      - name: Check that the Current billboard is advancing
+        working-directory: movie_webapp
+        env:
+          CINEPOLIS_PG_DSN: ${{ secrets.CINEPOLIS_PG_DSN }}
+        run: npm run check:staleness

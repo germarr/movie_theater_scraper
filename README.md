@@ -181,24 +181,31 @@ need to be absolute:
 0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
 ```
 
-### VM (Astro dashboard)
+### Dashboard (GitHub Actions → Azure Static Web Apps)
 
-Reads Postgres directly; no SQLite on this machine. Still on cron here.
-Snapshot builders run *after* the Pi's Postgres sync completes.
+Nothing is scheduled for the dashboard. The publish is triggered by data
+arriving: `sync_postgres.py` fires a `repository_dispatch` on GitHub when the
+mirror finishes, and `.github/workflows/publish.yml` renders every page from
+the mirror and uploads the result. Pushing code publishes too — shipping code
+and refreshing data are the same event here (ADR-0002).
+
+That means a failed scrape produces no sync, no dispatch and no publish, so
+the site keeps serving the last good day rather than publishing a hole. The
+cost of that design is silence when something breaks, which is what
+`.github/workflows/staleness.yml` exists to catch: it runs daily and fails
+loudly if the Current billboard stops advancing.
+
+The Pi needs one extra credential for the trigger — a fine-grained PAT with
+`contents: write` — in its `.env`:
 
 ```
-# Rebuild each chain's snapshot JSON from the Postgres mirror
-15 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres >> logs/dashboard_snapshot.log 2>&1
-16 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinemex   --source postgres >> logs/dashboard_snapshot.log 2>&1
-
-# Rebuild the Astro app so the SSG landings pick up the fresh JSONs,
-# then restart the service so the SSR routes reload compiled code
-20 11 * * * cd $REPO/movie_webapp && /usr/bin/npm run build >> logs/webapp_build.log 2>&1 && sudo systemctl restart movie-webapp
+GITHUB_DISPATCH_TOKEN=github_pat_...
+# Optional; defaults to germarr/movie_theater_scraper
+GITHUB_DISPATCH_REPO=germarr/movie_theater_scraper
 ```
 
-The VM never scrapes; it only reads from Postgres. Setting
-`CINEPOLIS_DASHBOARD_SOURCE=postgres` in the VM's `.env` makes
-`--source postgres` the default and lets you drop the flag from cron.
+Without it the sync still runs and simply skips the trigger, which is what
+you want on a laptop. `--no-dispatch` forces that off explicitly.
 
 Back on the Pi, seat capture is not currently installed — enable if you
 want automated seat data:
@@ -403,30 +410,47 @@ Two services, one being replaced by the other. See ADR-0001
 (`docs/adr/0001-astro-hybrid-dashboard-with-typescript-postgres-path.md`)
 for the architecture and the retirement plan.
 
-### The new dashboard (VM, Astro)
+### The new dashboard (Azure Static Web Apps)
 
-`movie_webapp/` is a hybrid Astro app. `/` and `/cinemex` are
-prerendered daily from
-`data/dashboard_snapshot_{chain}.json`. `/day/[date]` and
-`/cinemex/day/[date]` are SSR — they read Postgres directly. A chain
-toggle switches between Cinépolis (full panel set) and Cinemex (reduced
-view: headline + films + tables + language breakdown, no rotation /
-coming-soon / departed / screen-type / genre / complex-type breakdowns
-until Cinemex's vocab table lands). The date picker submits to `/pick`,
-which 302s to the correct landing/historical URL.
+`movie_webapp/` is a fully static Astro site. Every page — both landings and
+every historical day for both chains — is rendered at build time from the
+Postgres mirror and served from a CDN. Nothing outside a build ever opens a
+database connection. See ADR-0002
+(`docs/adr/0002-static-swa-publish-from-postgres.md`).
 
-Runs on a fresh VM, systemd unit `movie-webapp`, port 8321, reading
-Postgres via the same `.env` credentials the sync scripts use. See
-`movie_webapp/README.md` for the fresh-VM bootstrap and dev commands.
+A chain toggle switches between Cinépolis (full panel set) and Cinemex
+(reduced view: headline + films + tables + language breakdown, no rotation /
+coming-soon / departed / screen-type / genre / complex-type breakdowns until
+Cinemex's vocab table lands). The date picker links straight to the
+prerendered day pages; the Current billboard's cell links to the landing,
+which is the richer view of the same day.
+
+Dates come from scrape evidence, never from a clock (`src/lib/billboard.ts`).
+The **archive** is every day up to the last day a scrape actually ran; the
+**Current billboard** is the newest day observed on the day itself, by a run
+that finished before the cutoff. A day whose data was only collected in
+advance is browsable but never headlined.
 
 ```bash
-# Local dev (Postgres creds must be exported)
-cd movie_webapp && npx astro dev --host 0.0.0.0 --port 8321
-
-# Build snapshots against the mirror
-uv run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres
-uv run python scripts/build_dashboard_snapshot.py --chain cinemex   --source postgres
+cd movie_webapp
+npm run dev                # local dev; needs PG creds (auto-loaded from ../.env)
+npm run build              # renders the whole site from the mirror
+npm test                   # unit tests, no network
+npm run test:e2e           # hits the live mirror, opt-in
+npm run diff:snapshot      # TS builder vs the Python one — the cutover gate
+npm run check:staleness    # is the Current billboard still advancing?
 ```
+
+The Python snapshot builder still exists and still runs, but only as the
+reference the TypeScript port is diffed against on every publish. Deleting
+`theater_scraper/dashboard/build.py`, `queries_pg.py`, the diff harness and
+the two interim steps in `publish.yml` is the last act of the cutover.
+
+`npm run diff:snapshot` needs Python **3.13**. On anything below 3.11,
+`datetime.fromisoformat` rejects the `+00` offset Postgres renders,
+`is_complete_day` swallows the `ValueError`, and every baseline silently
+empties — which reads as a port bug. The harness refuses to run there and
+says so.
 
 ### The legacy dashboard (Pi, FastAPI — being retired)
 

@@ -1,5 +1,12 @@
 # Astro hybrid dashboard, TypeScript for the SSR/Postgres path
 
+> **Partly superseded by [ADR-0002](./0002-static-swa-publish-from-postgres.md).**
+> The rendering model, the hosting target and the Python/TypeScript split are
+> no longer current: the dashboard is fully prerendered onto Azure Static Web
+> Apps and reads Postgres only at build time. The chain rollout (β) and the
+> reduced-view semantics below still stand.
+
+
 The FastAPI dashboard at `theater_scraper/web/` serves one page from a
 precomputed JSON snapshot. We want to add a date picker and a chain toggle
 without giving up the "cheap static file rebuilt daily" model — so the
@@ -9,12 +16,12 @@ not on the Pi as originally decided.
 
 ## Decision
 
-- **Rendering: hybrid Astro.** `/` and `/cinemex` are SSG, prerendered daily
+- **Rendering: hybrid Astro.** *(Superseded by ADR-0002 — now fully static.)* `/` and `/cinemex` are SSG, prerendered daily
   from the two snapshot JSONs. `/day/[date]` and `/cinemex/day/[date]` are
   SSR — `export const prerender = false`. A "today" pick from the date UI
   302s to the corresponding static landing rather than running the SSR path
   for a date the snapshot already covers.
-- **Snapshot files: one per chain.** `data/dashboard_snapshot_cinepolis.json`
+- **Snapshot files: one per chain.** *(Superseded by ADR-0002 — no JSON artefact; aggregates are computed at build time.)* `data/dashboard_snapshot_cinepolis.json`
   and `data/dashboard_snapshot_cinemex.json`, written by two invocations of
   the same builder. Independent failure and no cross-chain pollution in a
   single blob.
@@ -31,12 +38,12 @@ not on the Pi as originally decided.
   sense for "now": baseline verdicts, sparklines, rotation banner,
   coming-soon, departed. Rewriting the "as of any historical date" versions
   of those would produce numbers that look meaningful and aren't.
-- **SSR SQL lives in TypeScript**, in the Astro app, against Postgres,
+- **SSR SQL lives in TypeScript** *(Superseded by ADR-0002 — there is no SSR; TypeScript owns all reads.)*, in the Astro app, against Postgres,
   using Porsager's `postgres` driver. Not reused from Python — the reduced
   view is ~5–7 queries, and SQLite date functions in `queries.py` don't
   translate anyway. Split becomes clean: **Python owns batch/cron; TypeScript
   owns request/interactive.**
-- **Hosting: a separate VM.** (Amended — originally "same Pi, port :8011".)
+- **Hosting: a separate VM.** *(Superseded by ADR-0002 — Azure Static Web Apps.)* (Amended — originally "same Pi, port :8011".)
   `movie-webapp.service` runs the Node standalone build on the VM at
   **:8321**, as a peer of the Pi rather than a neighbour of
   `cinepolis-dashboard`. The Pi is untouched: it keeps scraping into SQLite,
@@ -55,7 +62,7 @@ not on the Pi as originally decided.
 
 ## Rejected alternatives
 
-- **Pure SSG with all historical days pre-rendered.** Explodes build time
+- **Pure SSG with all historical days pre-rendered.** *(Reversed by ADR-0002 — batched queries remove the build-cost objection.)* Explodes build time
   and silently caps the picker at N days.
 - **Full SSR always.** Kills the cheap-static-daily-file benefit for zero
   new capability.
@@ -63,7 +70,7 @@ not on the Pi as originally decided.
   instead of one, an extra systemd unit, an extra HTTP hop, and no
   meaningful code reuse from `queries.py` since the SQL dialect is different
   anyway.
-- **Host the Astro app on Cloudflare/Vercel/Netlify.** Would require
+- **Host the Astro app on Cloudflare/Vercel/Netlify.** *(Reversed by ADR-0002 — no request-time database access remains.)* Would require
   opening the Azure Postgres firewall to serverless egress ranges and pay
   latency on every SSR route. A long-lived VM with a warm connection pool is
   worth more than edge deployment for a dashboard with ~one user. (This

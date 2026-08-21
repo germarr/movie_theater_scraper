@@ -1,86 +1,109 @@
 # Movie dashboard (Astro)
 
-Hybrid Astro 7 app. Runs on the VM alongside the Python snapshot
-builder; the Pi still scrapes and syncs to Postgres, untouched.
+Fully static Astro 7 site, published to Azure Static Web Apps by GitHub
+Actions. Every page is rendered at build time from the Postgres mirror, so
+nothing outside a build ever opens a database connection. The Pi still scrapes
+and syncs to Postgres, untouched.
 
-- `/` and `/cinemex` are **prerendered** daily from
-  `../data/dashboard_snapshot_{chain}.json`. Astro reads the JSON at
-  build time and embeds it into static HTML.
-- `/day/[date]` and `/cinemex/day/[date]` are **SSR** — they query the
-  Postgres mirror via `src/lib/queries.ts` and render the reduced view
-  (headline totals, top films, state/theater tables, language
-  breakdown; deliberately no baselines / sparklines / rotation).
-- `/pick?chain=&date=` is a small SSR endpoint that 302s the date-picker
-  submission to the right place (today → landing, else → historical).
+See ADR-0002 for the architecture; ADR-0001 for the hybrid era it replaced.
 
-See ADR-0001 for the architecture and the FastAPI retirement plan.
+- `/` and `/cinemex` render the **Current billboard** — the newest day the
+  scraper observed on the day itself, by a run that finished before the
+  cutoff. Full panel set for Cinépolis; reduced for Cinemex.
+- `/day/[date]` and `/cinemex/day/[date]` are prerendered for **every day in
+  the archive**, showing the reduced view (headline totals, top films,
+  state/theater tables, language breakdown; deliberately no baselines /
+  sparklines / rotation — those are "as of now" and stop meaning anything once
+  the date is not current).
+- Unrouted dates 404 at the CDN. There is no `/pick` endpoint any more: the
+  picker links directly to pages that exist.
+
+## Dates come from data, never from a clock
+
+`src/lib/billboard.ts` is the single source of date truth, and it reads no
+clock at all. This matters because the app previously had three that
+disagreed — `date.today()` on the builder's machine, `CURRENT_DATE` on the
+Postgres server, and `new Date()` in the landing.
+
+| | |
+|---|---|
+| `archiveDays()` | every day up to the last day a scrape actually ran — what the picker offers |
+| `completeDays()` | days observed on the day itself, `status='ok'`, finished before the cutoff |
+| `currentBillboard()` | the newest complete day — what the landings render |
+
+The two predicates differ on purpose. A day whose data was only collected in
+advance (the scraper ran on the 14th, captured the 15th, then never ran on the
+15th) is stale but not *short*, so it stays browsable and never gets
+headlined. Collapsing them would delete a third of the Cinemex archive.
 
 ## Dev
 
 ```bash
 npm ci
-# Postgres creds required only for the SSR routes; the static landings
-# read the snapshot JSONs on disk.
-export $(grep -E '^PG' ../.env | xargs)
 npm run dev              # http://localhost:8321
 ```
 
-The AGENTS.md convention: `astro dev --background`; manage via
-`astro dev status`, `astro dev logs`, `astro dev stop`.
+Postgres credentials are required for every page now, including the landings.
+`astro.config.mjs` auto-loads the repo-root `../.env`, so no manual export is
+needed locally; CI supplies `CINEPOLIS_PG_DSN` instead.
+
+Per AGENTS.md: `astro dev --background`, managed via `astro dev status`,
+`astro dev logs`, `astro dev stop`.
 
 ## Test
 
 ```bash
-npm test                              # unit (formatters + URL helpers)
+npm test                              # unit; no network
 RUN_PG_E2E=1 npm run test:e2e         # hits the live mirror; opt-in
+npm run diff:snapshot                 # TS builder vs Python — the cutover gate
+npm run check:staleness               # is the Current billboard advancing?
 ```
 
-## Production build
+`diff:snapshot` needs Python **3.13** (`PYTHON=../.venv/bin/python`). Below
+3.11, `datetime.fromisoformat` rejects the `+00` offset Postgres renders,
+`is_complete_day` swallows the `ValueError`, and every baseline silently
+empties — which looks exactly like a port bug. The harness refuses to run
+there and explains why.
+
+## Build
 
 ```bash
-npm run build
-node ./dist/server/entry.mjs          # standalone Node server
+npm run build            # renders the whole site into dist/
 ```
 
-The systemd unit at `../deploy/movie-webapp.service` runs the second
-command as `movie-webapp` on port 8321. See `../deploy/README.md` for
-the fresh-VM runbook.
+`dist/` is a plain directory of static files; there is no server to run. The
+publish workflow uploads it as-is.
 
-## Snapshots
+Set `CINEPOLIS_PG_DEBUG=1` to log and count every statement. A publish should
+cost a flat number of queries regardless of how many days the archive holds —
+currently ~48. The way that silently stops holding is a query drifting out of
+`getStaticPaths` into a page body, where it runs once per page.
 
-The two landings are only as fresh as the JSON files on disk. Cron on
-the VM writes them from the Postgres mirror:
+## The snapshot builder
 
-```
-15 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinepolis --source postgres
-16 11 * * * cd $REPO && $UV run python scripts/build_dashboard_snapshot.py --chain cinemex   --source postgres
-20 11 * * * cd $REPO/movie_webapp && npm run build && sudo systemctl restart movie-webapp
-```
+`src/lib/build/` is a port of `theater_scraper/dashboard`. Both still run:
+every publish diffs them and blocks the deploy if they disagree, because the
+failure being guarded is not a crash but a wrong percentile rendering as a
+confident verdict.
 
-The build step re-freezes the two landings against the fresh JSONs and
-restarts the service so the SSR routes reload compiled code too.
+`src/lib/build/num.ts` exists because Python rounds half-to-**even** and
+JavaScript rounds half-away-from-zero. Percentages here are `100 * count /
+base`, so exact binary midpoints appear whenever the base is a power of two.
 
-## Snapshot missing
+Regenerate the helper fixtures after any change to the Python:
 
-`npm run build` will fail loudly if a snapshot file is absent:
-
-```
-snapshot not found at .../data/dashboard_snapshot_cinemex.json.
-Run the Python builder first:
-  uv run python scripts/build_dashboard_snapshot.py --chain cinemex --source postgres
+```bash
+cd .. && PYTHONPATH=. uv run python scripts/gen_dashboard_fixtures.py
 ```
 
-This is intentional — silently rendering "no data" would hide a broken
-cron for a day. On a fresh checkout, run both builders before
-`npm run build`.
+It is seeded, so unchanged Python produces an empty diff.
 
 ## Environment
 
-The Astro process reads:
-
-- `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `PGSSLMODE`
-  (or `CINEPOLIS_PG_DSN`) — for the SSR routes only.
-- `CINEPOLIS_SNAPSHOT_PATH_TEMPLATE` — optional override of the JSON path,
-  default `../data/dashboard_snapshot_{chain}.json` relative to the process
-  CWD (which is `movie_webapp/`).
-- `HOST` / `PORT` — server bind, defaults `0.0.0.0` / `8321`.
+- `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `PGSSLMODE`,
+  or `CINEPOLIS_PG_DSN` — required at build time.
+- `CINEPOLIS_BASELINE_*`, `CINEPOLIS_MOVIES_*`, `CINEPOLIS_ROTATION_WEEKDAY`,
+  `CINEPOLIS_PREVIEW_LEAD_DAYS` — dashboard tuning, shared with the Python
+  builder so one override moves both. Note the last two carry no `BILLBOARD_`
+  prefix, matching `theater_scraper/config.py`.
+- `CINEPOLIS_PG_DEBUG=1` — log every statement.

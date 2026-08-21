@@ -1,9 +1,12 @@
 # Python-generated files
+# Anchored to the repo root: setuptools writes ./build and ./dist here, but an
+# unanchored `build/` also matches source directories at any depth -- it was
+# silently swallowing movie_webapp/src/lib/build/.
 __pycache__/
 *.py[oc]
-build/
-dist/
-wheels/
+/build/
+/dist/
+/wheels/
 *.egg-info
 
 # Virtual environments
@@ -30,3 +33,6 @@ frontend/src/output.css
 
 # Marimo notebook session state (per-user)
 notebooks/__marimo__/
+
+# Astro generated types (created when astro runs from the repo root)
+.astro/

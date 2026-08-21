@@ -425,6 +425,60 @@ def create_database(dbname: str) -> int:
             os.environ["PGDATABASE"] = saved
 
 
+DISPATCH_REPO_DEFAULT = "germarr/movie_theater_scraper"
+DISPATCH_EVENT = "mirror-updated"
+
+
+def notify_publish() -> None:
+    """Tell GitHub the mirror moved, so the dashboard republishes.
+
+    The dashboard is a static site rebuilt from this mirror (ADR-0002), which
+    means a publish has to be triggered by something. Triggering it here ties
+    it to data actually arriving rather than to a clock: if the scrape fails
+    there is no sync, so there is no dispatch, so the site keeps showing the
+    last good day instead of publishing a hole.
+
+    Deliberately never fatal. The mirror succeeded either way, and the sync's
+    exit status is about the sync. A dispatch that silently stops working is
+    caught by the staleness workflow, not by failing this script.
+
+    Configured with GITHUB_DISPATCH_TOKEN (a fine-grained PAT with
+    contents:write) and optionally GITHUB_DISPATCH_REPO. Absent token means
+    absent feature -- useful for a laptop run that should not publish.
+    """
+    import json
+    import urllib.error
+    import urllib.request
+
+    token = os.environ.get("GITHUB_DISPATCH_TOKEN")
+    if not token:
+        print("no GITHUB_DISPATCH_TOKEN; skipping publish trigger")
+        return
+
+    repo = os.environ.get("GITHUB_DISPATCH_REPO", DISPATCH_REPO_DEFAULT)
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/dispatches",
+        data=json.dumps({"event_type": DISPATCH_EVENT}).encode(),
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "cinepolis-sync",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            # 204 No Content is success for this endpoint.
+            print(f"publish triggered: {repo} {DISPATCH_EVENT} ({response.status})")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", "replace")[:200]
+        print(f"publish trigger failed: HTTP {exc.code} {body}", file=sys.stderr)
+    except Exception as exc:  # network down, DNS, timeout
+        print(f"publish trigger failed: {exc}", file=sys.stderr)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         prog="sync_postgres",
@@ -441,6 +495,8 @@ def main() -> int:
                     help="comma-separated subset of tables to sync")
     ap.add_argument("--verify", action="store_true",
                     help="print row counts on both sides and exit")
+    ap.add_argument("--no-dispatch", action="store_true",
+                    help="skip the GitHub publish trigger after a successful sync")
     ap.add_argument("--create-database", action="store_true",
                     help="CREATE DATABASE (from PGDATABASE) on the server and exit")
     ap.add_argument("--dry-run", action="store_true",
@@ -527,6 +583,11 @@ def main() -> int:
         )
 
     sqlite_conn.close()
+
+    # A dry run changed nothing, so there is nothing to publish.
+    if not args.dry_run and not args.no_dispatch:
+        notify_publish()
+
     return 0
 
 
