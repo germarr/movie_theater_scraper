@@ -3,8 +3,9 @@
 The FastAPI dashboard at `theater_scraper/web/` serves one page from a
 precomputed JSON snapshot. We want to add a date picker and a chain toggle
 without giving up the "cheap static file rebuilt daily" model — so the
-FastAPI service is being replaced by a hybrid Astro app in `movie_webapp/`
-running on the same Pi, alongside the existing Python cron and scrape stack.
+FastAPI service is being replaced by a hybrid Astro app in `movie_webapp/`.
+See the Hosting bullet and Amendment 1 — the app ships on a separate VM,
+not on the Pi as originally decided.
 
 ## Decision
 
@@ -35,16 +36,22 @@ running on the same Pi, alongside the existing Python cron and scrape stack.
   view is ~5–7 queries, and SQLite date functions in `queries.py` don't
   translate anyway. Split becomes clean: **Python owns batch/cron; TypeScript
   owns request/interactive.**
-- **Hosting: same Pi.** New `movie-webapp.service` systemd unit next to
-  `cinepolis-dashboard`, port :8011. Node 22 alongside Python. Reads snapshot
-  JSONs from the shared filesystem; reads Postgres credentials from the same
-  `.env` the sync scripts already use. Traefik/Coolify routes both.
+- **Hosting: a separate VM.** (Amended — originally "same Pi, port :8011".)
+  `movie-webapp.service` runs the Node standalone build on the VM at
+  **:8321**, as a peer of the Pi rather than a neighbour of
+  `cinepolis-dashboard`. The Pi is untouched: it keeps scraping into SQLite,
+  syncing to Postgres, and serving the legacy FastAPI at :8010 until Task 18
+  retires it. The VM runs Node 22 plus the Python snapshot builders its cron
+  invokes with `--source postgres`; it has no SQLite. Snapshot JSONs are baked
+  into `dist/` at build time; Postgres credentials come from the repo-root
+  `.env` via systemd `EnvironmentFile=`. The repo ships no reverse-proxy
+  config — the VM's existing proxy fronts :8321.
 - **Cutover: parallel then delete.** Both services run in parallel through
-  the buildout. When Astro reaches parity, Traefik's `/` route flips to
-  :8011. `theater_scraper/web/` and its Jinja templates get deleted two
-  weeks after the flip. The `frontend/` Tailwind pipeline goes with it —
-  Astro runs its own Tailwind via `@tailwindcss/vite` against Astro
-  components.
+  the buildout. When Astro reaches parity, the public `/` route flips from
+  the Pi's :8010 to the VM's :8321. `theater_scraper/web/` and its Jinja
+  templates get deleted two weeks after the flip. The `frontend/` Tailwind
+  pipeline goes with it — Astro runs its own Tailwind via
+  `@tailwindcss/vite` against Astro components.
 
 ## Rejected alternatives
 
@@ -58,8 +65,9 @@ running on the same Pi, alongside the existing Python cron and scrape stack.
   anyway.
 - **Host the Astro app on Cloudflare/Vercel/Netlify.** Would require
   opening the Azure Postgres firewall to serverless egress ranges and pay
-  latency on every SSR route. Data locality on the Pi is worth more than
-  edge deployment for a dashboard with ~one user.
+  latency on every SSR route. A long-lived VM with a warm connection pool is
+  worth more than edge deployment for a dashboard with ~one user. (This
+  argued for the Pi originally; it applies unchanged to the VM.)
 - **One combined snapshot JSON with `{cinepolis: ..., cinemex: ...}`
   branches.** A Cinemex data bug could take Cinépolis off the air. Two
   files keep the failures independent.
@@ -76,6 +84,27 @@ running on the same Pi, alongside the existing Python cron and scrape stack.
 - SQL knowledge lives in two languages — Python for the batch snapshot,
   TypeScript for the reduced historical view. Not identical logic, but
   overlapping: if the top-movies query shape changes, both files touch.
-- The Pi grows a Node 22 runtime and a daily Astro build step in cron.
+- The VM grows a Node 22 runtime and a daily Astro build step in cron. The
+  Pi's runtime is unchanged.
 - Postgres credentials read from `.env` by three processes now
   (`sync_postgres.py`, `sync_from_postgres.py`, and the Astro Node process).
+
+## Amendments
+
+### 1. Hosting moved from the Pi to a separate VM, port :8011 → :8321
+
+*2026-08-21.* The original decision put the Astro service on the Pi beside
+the scraper. It ships on its own VM instead: the Pi keeps the scrape/sync
+workload and its SQLite working store, while the VM reads only the Postgres
+mirror. This is coherent — the mirror is already the system of record, so
+the app needs nothing the Pi holds — but the move was made in `8fe46e7`
+without a recorded rationale, and this amendment documents the topology
+rather than reconstructing the reasoning behind it.
+
+The port moved separately, in `c12cadf`: VS Code Helper binds :8011 (and
+:4321) on macOS, silently stealing the traffic `npm run dev` expects, which
+surfaced as a blank page in local development. 8321 is the default in
+`astro.config.mjs`, the systemd unit, and the docs.
+
+Superseded text is retained above with an "(Amended)" marker; the deploy
+artefacts in `deploy/` are authoritative for current topology.
