@@ -337,9 +337,28 @@ def sync_table(
         else:
             action = "DO NOTHING"
 
+        # One INSERT can't touch the same conflict key twice, and SQLite's
+        # UNIQUE doesn't always agree with ours: it treats NULLs as distinct,
+        # so two Cinemex showtimes with a NULL screen both land there but
+        # collapse under the COALESCE() key. Keep the newest row per key.
+        key = table.conflict.strip()[1:-1]
+        newest = f"{table.watermark} DESC, " if table.watermark else ""
+        cur.execute(f"SELECT COUNT(*) FROM (SELECT 1 FROM {stg} GROUP BY {key}) k")
+        dupes = read - cur.fetchone()[0]
+        if dupes:
+            print(
+                f"{table.name}: {dupes:,} row(s) share a conflict key with "
+                "another in this batch; keeping the newest of each",
+                file=sys.stderr,
+            )
+
         cur.execute(
             f"INSERT INTO {table.name} ({col_list}) "
-            f"SELECT {table.select_list} FROM {stg} s "
+            f"SELECT {table.select_list} FROM ("
+            f"  SELECT *, row_number() OVER ("
+            f"    PARTITION BY {key} ORDER BY {newest}ctid DESC) AS _rn"
+            f"  FROM {stg}) s "
+            "WHERE s._rn = 1 "
             f"ON CONFLICT {table.conflict} {action}"
         )
         affected = cur.rowcount
