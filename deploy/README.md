@@ -4,12 +4,11 @@ One machine and one pipeline:
 
 - **Pi** — scrapes both chains into local SQLite, syncs to Postgres, and tells
   GitHub the mirror moved. Still runs the legacy FastAPI at `:8010`. Deploy
-  artefacts here that concern the Pi: `cinepolis-dashboard.service` plus three
-  timer/service pairs — `cinemex-scrape.*` (10:30),
-  `cinepolis-dashboard-snapshot.*` (10:45) and `cinepolis-sync-postgres.*`
-  (11:00). Each `.service` carries its own install commands in a header
-  comment. The 10:00 Cinépolis scrape is the one job still on cron; see the
-  root README for the full chain.
+  artefacts here that concern the Pi: `cinepolis-dashboard.service` plus four
+  timer/service pairs — `cinepolis-scrape.*` (10:00), `cinemex-scrape.*`
+  (10:30), `cinepolis-dashboard-snapshot.*` (10:45) and
+  `cinepolis-sync-postgres.*` (11:00). Each `.service` carries its own install
+  commands in a header comment. See the root README for the full chain.
 - **Dashboard** — no machine. GitHub Actions renders the whole site from the
   Postgres mirror and uploads it to Azure Static Web Apps. See ADR-0002.
 

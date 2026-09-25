@@ -2,7 +2,7 @@
 Description=Daily dashboard snapshot rebuild (catches up after downtime)
 
 [Timer]
-# 10:45, after the 10:00 scrape (still on cron) has finished.
+# 10:45, after the 10:00 scrape has finished.
 OnCalendar=*-*-* 10:45:00
 # Safe to catch up at any hour: it only re-reads whatever SQLite already
 # holds and atomically replaces the JSON. Unlike the scrape, running late

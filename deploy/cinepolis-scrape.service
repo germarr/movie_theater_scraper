@@ -1,0 +1,28 @@
+# Daily Cinepolis scrape. Install with:
+#   sudo cp deploy/cinepolis-scrape.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cinepolis-scrape.timer
+# and remove the old `0 10 * * *` line from the crontab.
+
+[Unit]
+Description=Cinepolis catalog + showtimes scrape
+Documentation=file:///home/gerardomartinez/movie_theater_scraper/README.md
+# Talks to cinepolis.com, so wait for a usable network.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=gerardomartinez
+Group=gerardomartinez
+# The CLI resolves ./data/cinepolis.db and ./logs from cwd.
+WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
+# --skip-fresh compares against the local date, so a retry the same day
+# resumes where an aborted run stopped instead of starting over.
+ExecStart=/home/gerardomartinez/.local/bin/uv run python main.py --skip-fresh --batch-size 150 --showtimes
+StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/showtimes.log
+StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/showtimes.log
+# 15-25 min nominal; generous ceiling for circuit-breaker backoff, but a hung
+# socket can't hold the slot open until tomorrow.
+TimeoutStartSec=90min
+Nice=10

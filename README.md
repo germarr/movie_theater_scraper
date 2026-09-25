@@ -150,15 +150,17 @@ The daily chain runs 10:00 → 11:00, in dependency order:
 
 | When  | What | Installed as |
 |-------|------|--------------|
-| 10:00 | Cinépolis catalog + showtimes (~15-25 min) | cron |
+| 10:00 | Cinépolis catalog + showtimes (~15-25 min) | `cinepolis-scrape.timer` |
 | 10:30 | Cinemex catalog + showtimes (~2 min) | `cinemex-scrape.timer` |
 | 10:45 | SQLite-backed snapshot for the legacy FastAPI | `cinepolis-dashboard-snapshot.timer` |
 | 11:00 | SQLite → Postgres mirror | `cinepolis-sync-postgres.timer` |
 
-Everything except the Cinépolis scrape has moved off cron to systemd timers,
-for `Persistent=true`: cron silently drops a slot the machine was down for
-(that is what skipped the Postgres sync Aug 11-16), whereas a persistent timer
-fires the missed run on the next boot.
+Every job runs from a systemd timer rather than cron, for `Persistent=true`:
+cron silently drops a slot the machine was down for (that is what skipped the
+Postgres sync Aug 11-16, and every scrape Aug 28 - Sep 24), whereas a
+persistent timer fires the missed run on the next boot. After downtime all the
+timers fire together, so the snapshot and sync units are ordered
+`After=` both scrapes and read that day's rows rather than stale ones.
 
 The 10:45 snapshot rebuild is only useful while `theater_scraper/web/` is
 still deployed here; drop the timer once ADR-0001 Task 18 retires it.
@@ -170,15 +172,6 @@ sudo cp deploy/cinemex-scrape.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now cinemex-scrape.timer
 systemctl list-timers cinemex-scrape.timer     # confirm the next slot
-```
-
-The still-on-cron Cinépolis line. `$REPO` is
-`/home/gerardomartinez/movie_theater_scraper` and `$UV` is
-`/home/gerardomartinez/.local/bin/uv` — cron gets a minimal PATH, so both
-need to be absolute:
-
-```
-0 10 * * * cd $REPO && $UV run python main.py --skip-fresh --batch-size 150 --showtimes >> logs/showtimes.log 2>&1
 ```
 
 ### Dashboard (GitHub Actions → Azure Static Web Apps)

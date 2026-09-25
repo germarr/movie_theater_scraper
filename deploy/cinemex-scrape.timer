@@ -2,7 +2,7 @@
 Description=Daily Cinemex scrape (catches up after downtime)
 
 [Timer]
-# 10:30, in the gap between the 10:00 Cinepolis scrape (still on cron) and
+# 10:30, in the gap between the 10:00 Cinepolis scrape and
 # the 10:45 snapshot rebuild, so the day's Cinemex rows are in SQLite before
 # the dashboard snapshot is built from it.
 OnCalendar=*-*-* 10:30:00

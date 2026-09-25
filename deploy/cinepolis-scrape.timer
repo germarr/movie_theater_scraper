@@ -1,0 +1,16 @@
+[Unit]
+Description=Daily Cinepolis scrape (catches up after downtime)
+
+[Timer]
+OnCalendar=*-*-* 10:00:00
+# Moved off cron after the Pi sat down Aug 27 - Sep 24 and came back at 11:17:
+# cron never fires a slot it missed, so no scrape ran even once it was up.
+# A late run is still worth having -- it records a short day, which the
+# baselines already exclude via CINEPOLIS_BASELINE_SCRAPE_CUTOFF_UTC, rather
+# than no day at all.
+Persistent=true
+RandomizedDelaySec=2min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

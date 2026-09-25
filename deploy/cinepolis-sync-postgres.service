@@ -13,6 +13,10 @@ Documentation=file:///home/gerardomartinez/movie_theater_scraper/README.md
 After=network-online.target
 Wants=network-online.target
 
+# Ordering only (no Requires): if the Pi boots after missing the slots, every
+# Persistent timer fires at once; wait for the scrape so this reads today's rows.
+After=cinepolis-scrape.service cinemex-scrape.service
+
 [Service]
 Type=oneshot
 User=gerardomartinez
