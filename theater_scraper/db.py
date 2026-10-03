@@ -273,7 +273,13 @@ class Database:
         self.path = path
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(path)
+        # The Cinepolis and Cinemex scrapes can overlap when Cinepolis runs
+        # long. WAL lets a reader run alongside the writer, and the 60s busy
+        # timeout makes a second writer wait instead of failing immediately
+        # with "database is locked". WAL persists in the file once set.
+        self.conn = sqlite3.connect(path, timeout=60)
+        self.conn.execute("PRAGMA journal_mode = WAL")
+        self.conn.execute("PRAGMA busy_timeout = 60000")
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.row_factory = sqlite3.Row
 
