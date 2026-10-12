@@ -19,7 +19,11 @@ Group=gerardomartinez
 WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
 # --skip-fresh compares against the local date, so a retry the same day
 # resumes where an aborted run stopped instead of starting over.
-ExecStart=/home/gerardomartinez/.local/bin/uv run python main.py --skip-fresh --batch-size 150 --showtimes
+# Default batch size (30 theaters, then a 45s pause). This used to pass
+# --batch-size 150, which was only safe while slow SQLite commits throttled
+# requests by accident; once writes got faster (Oct 11) the showtimes pass ran
+# at ~50 req/min and Cloudflare's 429s aborted it 305 theaters in.
+ExecStart=/home/gerardomartinez/.local/bin/uv run python main.py --skip-fresh --showtimes
 StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/showtimes.log
 StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/showtimes.log
 # 15-25 min nominal; generous ceiling for circuit-breaker backoff, but a hung
