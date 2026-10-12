@@ -25,7 +25,8 @@ WorkingDirectory=/home/gerardomartinez/movie_theater_scraper
 ExecStart=/home/gerardomartinez/.local/bin/uv run python main.py --chain cinemex --showtimes
 StandardOutput=append:/home/gerardomartinez/movie_theater_scraper/logs/cinemex.log
 StandardError=append:/home/gerardomartinez/movie_theater_scraper/logs/cinemex.log
-# ~2 min nominal; the ceiling is only here so a hung socket can't hold the
-# slot open until the next day's run.
-TimeoutStartSec=20min
+# 5-20 min in practice (SQLite writes, not the network, dominate); the
+# ceiling is only here so a hung socket can't hold the slot open until the
+# next day's run. 20min was hit on Oct 8 and 9, killing both runs.
+TimeoutStartSec=60min
 Nice=10

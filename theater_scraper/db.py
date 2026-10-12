@@ -280,6 +280,13 @@ class Database:
         self.conn = sqlite3.connect(path, timeout=60)
         self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.execute("PRAGMA busy_timeout = 60000")
+        # Checkpoint every ~80 MB of WAL instead of SQLite's default 4 MB.
+        # A theater's showtimes replace dirties ~1000 pages, so the default
+        # checkpointed on every other commit, each time writing back pages
+        # scattered across a 500 MB file on the Pi's SD card -- ~4s apiece,
+        # which pushed the Cinemex scrape past its 20 min ceiling. Fewer,
+        # larger checkpoints rewrite hot index pages once instead of each time.
+        self.conn.execute("PRAGMA wal_autocheckpoint = 20000")
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.row_factory = sqlite3.Row
 

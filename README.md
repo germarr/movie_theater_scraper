@@ -151,7 +151,7 @@ The daily chain runs 10:00 → 11:00, in dependency order:
 | When  | What | Installed as |
 |-------|------|--------------|
 | 10:00 | Cinépolis catalog + showtimes (~15-25 min) | `cinepolis-scrape.timer` |
-| 10:30 | Cinemex catalog + showtimes (~2 min) | `cinemex-scrape.timer` |
+| 10:30 | Cinemex catalog + showtimes (~5-20 min) | `cinemex-scrape.timer` |
 | 10:45 | SQLite-backed snapshot for the legacy FastAPI | `cinepolis-dashboard-snapshot.timer` |
 | 11:00 | SQLite → Postgres mirror | `cinepolis-sync-postgres.timer` |
 
